@@ -488,6 +488,15 @@ class TracePipelineTests(unittest.TestCase):
         self.assertEqual(result["summary"]["extra_case_ids"], ["retrieval"])
         self.assertEqual(result["summary"]["status"], "fail")
 
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "report.html"
+            write_html(result, path)
+            rendered = path.read_text(encoding="utf-8")
+
+        self.assertIn("retrieval", rendered)
+        self.assertIn("unexpected-case", rendered)
+        self.assertIn("trace case is absent from the evaluation suite", rendered)
+
     def test_partial_trace_keeps_orphan_span_and_valid_evidence(self):
         raw = json.loads((EXAMPLES / "baseline.otlp.json").read_text())
         raw["resourceSpans"][0]["scopeSpans"][0]["spans"][1]["parentSpanId"] = "f" * 16
