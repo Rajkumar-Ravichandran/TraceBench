@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from .errors import InputError
+from .jsonutil import DuplicateJSONKeyError, reject_duplicate_keys
 from .privacy import redact
 
 MAX_INPUT_BYTES = 25 * 1024 * 1024
@@ -163,8 +164,11 @@ def load_otlp(path: str | Path) -> list[Trace]:
     try:
         raw = json.loads(
             path.read_text(encoding="utf-8"),
+            object_pairs_hook=reject_duplicate_keys,
             parse_constant=lambda value: (_ for _ in ()).throw(InputError(f"invalid JSON numeric constant: {value}")),
         )
+    except DuplicateJSONKeyError as exc:
+        raise InputError(f"trace file contains {exc}") from exc
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise InputError(f"invalid UTF-8 JSON trace file: {path}") from exc
     if not isinstance(raw, dict):

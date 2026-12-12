@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .errors import InputError
+from .jsonutil import DuplicateJSONKeyError, reject_duplicate_keys
 from .otel import Span, Trace, load_otlp
 from .privacy import redact
 
@@ -25,7 +26,11 @@ _ALLOWED = {
 
 def load_suite(path: str | Path) -> dict[str, Any]:
     try:
-        suite = json.loads(Path(path).read_text(encoding="utf-8"))
+        suite = json.loads(
+            Path(path).read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_keys
+        )
+    except DuplicateJSONKeyError as exc:
+        raise InputError(f"evaluation suite contains {exc}") from exc
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise InputError(f"cannot read evaluation suite JSON: {path}") from exc
     if not isinstance(suite, dict) or isinstance(suite.get("schema_version"), bool) or suite.get("schema_version") != 1:

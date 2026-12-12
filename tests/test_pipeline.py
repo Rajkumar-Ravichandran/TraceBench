@@ -280,6 +280,10 @@ class TracePipelineTests(unittest.TestCase):
             malformed.write_text("{")
             with self.assertRaisesRegex(InputError, "invalid UTF-8 JSON"):
                 load_otlp(malformed)
+            duplicate = Path(tmp) / "duplicate.json"
+            duplicate.write_text('{"resourceSpans":[],"resourceSpans":[]}')
+            with self.assertRaisesRegex(InputError, "duplicate JSON key: resourceSpans"):
+                load_otlp(duplicate)
 
     def test_suite_schema_rejects_duplicate_ids_unknown_assertions_and_bad_limits(self):
         base = {"schema_version": 1, "id": "bad", "cases": [{"id": "case", "assertions": [{"type": "required_tool", "tool": "x"}]}]}
@@ -299,6 +303,16 @@ class TracePipelineTests(unittest.TestCase):
                 path.write_text(json.dumps(payload))
                 with self.subTest(message=message), self.assertRaisesRegex(InputError, message):
                     load_suite(path)
+
+    def test_suite_rejects_duplicate_json_keys_instead_of_using_last_value(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "duplicate-suite.json"
+            path.write_text(
+                '{"schema_version":1,"schema_version":1,"id":"suite",'
+                '"cases":[{"id":"case","assertions":[{"type":"required_tool","tool":"x"}]}]}'
+            )
+            with self.assertRaisesRegex(InputError, "duplicate JSON key: schema_version"):
+                load_suite(path)
 
     def test_identical_input_produces_byte_identical_json_and_html(self):
         report = evaluate_file(EXAMPLES / "suite.json", EXAMPLES / "baseline.otlp.json")
