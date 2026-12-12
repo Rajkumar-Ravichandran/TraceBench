@@ -128,6 +128,15 @@ def write_html(report: dict[str, Any], path: str | Path) -> None:
     rows = []
     for case in report.get("cases", []):
         if "assertions" in case:
+            if case.get("unexpected"):
+                rows.append(
+                    "<tr>"
+                    f"<td>{_cell(case.get('id'))}</td>"
+                    "<td>unexpected-case</td><td>fail</td>"
+                    "<td>trace case is absent from the evaluation suite</td>"
+                    "<td>—</td></tr>"
+                )
+                continue
             for assertion in case["assertions"]:
                 evidence = assertion.get("evidence", [])
                 rows.append(
