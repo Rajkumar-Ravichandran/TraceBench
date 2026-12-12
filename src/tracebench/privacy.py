@@ -15,6 +15,7 @@ _SECRET_VALUE = re.compile(
     r"\bsk-(?:proj-)?[A-Za-z0-9_-]{8,}\b|"
     r"([?&](?:api_key|token|access_token|client_secret)=)[^&\s]+"
 )
+_URL_USERINFO = re.compile(r"(?i)([a-z][a-z0-9+.-]*://)[^/?#@\s]*@")
 
 
 def redact_text(value: str) -> str:
@@ -23,6 +24,7 @@ def redact_text(value: str) -> str:
         return f"{prefix}[REDACTED]"
 
     value = _SECRET_VALUE.sub(replace, value)
+    value = _URL_USERINFO.sub(r"\1[REDACTED]@", value)
     return re.sub(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", "[REDACTED EMAIL]", value, flags=re.I)
 
 

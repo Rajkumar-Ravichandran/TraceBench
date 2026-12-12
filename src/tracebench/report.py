@@ -13,6 +13,7 @@ from .privacy import redact
 
 
 def write_json(report: dict[str, Any], path: str | Path) -> None:
+    report = redact(report)
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -122,6 +123,7 @@ def _cell(value: Any) -> str:
 
 
 def write_html(report: dict[str, Any], path: str | Path) -> None:
+    report = redact(report)
     summary = report.get("summary", {})
     rows = []
     for case in report.get("cases", []):

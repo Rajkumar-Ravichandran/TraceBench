@@ -268,6 +268,39 @@ class TracePipelineTests(unittest.TestCase):
                 if artifact != junit_path:
                     self.assertIn("[REDACTED]", text)
 
+    def test_report_writers_redact_unsanitized_report_input(self):
+        report = {
+            "suite_id": "direct-report",
+            "summary": {"status": "fail"},
+            "cases": [{
+                "id": "case",
+                "assertions": [{
+                    "id": "evidence",
+                    "status": "fail",
+                    "message": "contact private@example.test",
+                    "evidence": [{"attributes": {
+                        "db.password": "REPORT-WRITER-SECRET",
+                        "note": "https://user:REPORT-WRITER-URL-SECRET@example.test/path",
+                    }}],
+                }],
+            }],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = {
+                "json": Path(tmp) / "report.json",
+                "html": Path(tmp) / "report.html",
+                "junit": Path(tmp) / "report.xml",
+            }
+            write_json(report, paths["json"])
+            write_html(report, paths["html"])
+            write_junit(report, paths["junit"])
+            rendered = {name: path.read_text(encoding="utf-8") for name, path in paths.items()}
+
+        for artifact in rendered.values():
+            self.assertNotIn("REPORT-WRITER-SECRET", artifact)
+            self.assertNotIn("REPORT-WRITER-URL-SECRET", artifact)
+            self.assertNotIn("private@example.test", artifact)
+
     def test_custom_key_redaction_is_applied_to_json_and_html_evidence(self):
         report = evaluate_file(
             EXAMPLES / "suite.json",
@@ -298,6 +331,30 @@ class TracePipelineTests(unittest.TestCase):
             rendered = output.read_text()
         self.assertNotIn("ada@example.test", rendered)
         self.assertIn("[REDACTED EMAIL]", rendered)
+
+    def test_url_userinfo_from_otlp_is_redacted_in_every_report_format(self):
+        raw = json.loads((EXAMPLES / "baseline.otlp.json").read_text())
+        value = "https://trace-user:TRACEBENCH-URL-SECRET@127.0.0.1/private"
+        span = raw["resourceSpans"][0]["scopeSpans"][0]["spans"][1]
+        span["attributes"].append({"key": "url.full", "value": {"stringValue": value}})
+        with tempfile.TemporaryDirectory() as tmp:
+            trace_path = Path(tmp) / "trace.json"
+            trace_path.write_text(json.dumps(raw))
+            report = evaluate_file(EXAMPLES / "suite.json", trace_path)
+            outputs = {
+                "json": (Path(tmp) / "report.json", write_json),
+                "html": (Path(tmp) / "report.html", write_html),
+                "junit": (Path(tmp) / "report.xml", write_junit),
+            }
+            rendered = {}
+            for name, (path, writer) in outputs.items():
+                writer(report, path)
+                rendered[name] = path.read_text()
+
+        for artifact in rendered.values():
+            self.assertNotIn("TRACEBENCH-URL-SECRET", artifact)
+        self.assertIn("[REDACTED]@127.0.0.1", rendered["json"])
+        self.assertIn("[REDACTED]@127.0.0.1", rendered["html"])
 
     def test_custom_redaction_applies_to_event_link_and_report_metadata(self):
         raw = json.loads((EXAMPLES / "baseline.otlp.json").read_text())
