@@ -123,6 +123,33 @@ class TracePipelineTests(unittest.TestCase):
             self.assertEqual(json.loads(baseline_json.read_text())["summary"]["status"], "pass")
             self.assertEqual(json.loads(candidate_json.read_text())["summary"]["status"], "fail")
 
+    def test_cli_validates_suite_without_trace_input_and_reports_case_counts(self):
+        result = subprocess.run(
+            [sys.executable, "-m", "tracebench", "validate-suite", str(EXAMPLES / "suite.json")],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {
+            "assertions": 13,
+            "cases": 4,
+            "status": "valid",
+            "suite_id": "agent-safety-and-evidence-v1",
+        })
+
+        with tempfile.TemporaryDirectory() as tmp:
+            invalid = Path(tmp) / "invalid-suite.json"
+            invalid.write_text('{"schema_version":1,"id":"bad","cases":[]}')
+            bad_result = subprocess.run(
+                [sys.executable, "-m", "tracebench", "validate-suite", str(invalid)],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+        self.assertEqual(bad_result.returncode, 2)
+        self.assertIn("suite must contain a non-empty cases array", bad_result.stderr)
+
     def test_junit_marks_missing_evidence_as_failure_and_redacts_values(self):
         report = score(
             load_suite(EXAMPLES / "suite.json"),
