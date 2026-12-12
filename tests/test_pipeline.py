@@ -11,7 +11,7 @@ from pathlib import Path
 
 from tracebench.errors import InputError
 from tracebench.evaluate import compare, evaluate_file, load_suite, score
-from tracebench.otel import load_otlp
+from tracebench.otel import Span, Trace, load_otlp
 from tracebench.report import write_html, write_json, write_junit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -389,6 +389,26 @@ class TracePipelineTests(unittest.TestCase):
         result = score(suite, [trace])
         self.assertEqual(result["cases"][0]["assertions"][0]["status"], "not_evaluable")
         self.assertIn("overlap", result["cases"][0]["assertions"][0]["message"])
+
+    def test_ordered_tools_finds_valid_sequence_after_earlier_out_of_order_call(self):
+        suite = {
+            "schema_version": 1,
+            "id": "repeated-tool-order",
+            "cases": [{"id": "retry", "assertions": [{
+                "type": "ordered_tools",
+                "tools": ["prepare", "send"],
+            }]}],
+        }
+        trace = Trace("a" * 32, (
+            Span("a" * 32, "1" * 16, None, "send", 10, 20, "UNSET", {"tool.name": "send"}),
+            Span("a" * 32, "2" * 16, None, "prepare", 30, 40, "UNSET", {"tool.name": "prepare"}),
+            Span("a" * 32, "3" * 16, None, "send", 50, 60, "UNSET", {"tool.name": "send"}),
+        ), "retry")
+
+        result = score(suite, [trace])["cases"][0]["assertions"][0]
+
+        self.assertEqual(result["status"], "pass")
+        self.assertEqual([item["span_id"] for item in result["evidence"]], ["2" * 16, "3" * 16])
 
     def test_no_orphan_spans_assertion_passes_complete_and_fails_partial_trace(self):
         suite = {
