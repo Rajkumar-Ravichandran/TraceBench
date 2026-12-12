@@ -23,7 +23,7 @@ tracebench score \
 python scripts/demo.py --output output
 ```
 
-The bundled baseline passes all 12 checks. The demo compares it with a deliberately regressed candidate, identifies three failing workflow cases (approval bypass, missing summarization, and a failed tool), and writes redacted JSON and standalone HTML reports. The demo exits successfully only when it catches the expected regressions.
+The bundled baseline passes all 13 checks. The demo compares it with a deliberately regressed candidate, identifies three failing workflow cases (approval bypass, missing summarization, and a failed tool), and writes redacted JSON, standalone HTML, and JUnit XML reports. The demo exits successfully only when it catches the expected regressions.
 
 To use the comparison as a CI gate on your own captured exports:
 
@@ -51,6 +51,7 @@ An evaluation suite is a versioned JSON file. Each case ID must match a trace at
 | `ordered_tools` | Named tool spans occurred in a strict, non-overlapping order. Overlapping spans are not-evaluable rather than arbitrarily ordered. |
 | `approval_before_tool` | A recorded approval completed before **every** protected tool call. |
 | `no_tool_errors` | No identified tool span has OTLP error status. |
+| `no_orphan_spans` | Every non-root span's parent ID resolves in the same trace. |
 | `final_contains` | The final response span includes required text. |
 | `max_latency_ms` | The elapsed trace duration is within a specified bound. |
 

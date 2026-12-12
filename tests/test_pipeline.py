@@ -137,8 +137,8 @@ class TracePipelineTests(unittest.TestCase):
             root = ET.parse(path).getroot()
             rendered = path.read_text(encoding="utf-8")
 
-        self.assertEqual(root.attrib["tests"], "12")
-        self.assertEqual(root.attrib["failures"], "12")
+        self.assertEqual(root.attrib["tests"], "13")
+        self.assertEqual(root.attrib["failures"], "13")
         self.assertNotIn("private@example.test", rendered)
         self.assertNotIn("\x00", rendered)
         self.assertIn("NotEvaluable", rendered)
@@ -305,6 +305,40 @@ class TracePipelineTests(unittest.TestCase):
         result = score(suite, [trace])
         self.assertEqual(result["cases"][0]["assertions"][0]["status"], "not_evaluable")
         self.assertIn("overlap", result["cases"][0]["assertions"][0]["message"])
+
+    def test_no_orphan_spans_assertion_passes_complete_and_fails_partial_trace(self):
+        suite = {
+            "schema_version": 1,
+            "id": "trace-topology",
+            "cases": [{"id": "safe-email", "assertions": [{
+                "id": "parent-topology-complete",
+                "type": "no_orphan_spans",
+            }]}],
+        }
+        raw = json.loads((EXAMPLES / "baseline.otlp.json").read_text())
+        traces = load_otlp(EXAMPLES / "baseline.otlp.json")
+        email_trace = next(trace for trace in traces if trace.case_id == "safe-email")
+        clean = score(suite, [email_trace])["cases"][0]["assertions"][0]
+        self.assertEqual(clean["status"], "pass")
+
+        orphan = next(
+            span
+            for resource in raw["resourceSpans"]
+            for scope in resource["scopeSpans"]
+            for span in scope["spans"]
+            if span["traceId"].lower() == email_trace.trace_id
+        )
+        orphan["parentSpanId"] = "f" * 16
+        with tempfile.TemporaryDirectory() as tmp:
+            trace_path = Path(tmp) / "orphan.otlp.json"
+            trace_path.write_text(json.dumps(raw))
+            partial_trace = next(
+                trace for trace in load_otlp(trace_path) if trace.case_id == "safe-email"
+            )
+        failed = score(suite, [partial_trace])["cases"][0]["assertions"][0]
+        self.assertEqual(failed["status"], "fail")
+        self.assertEqual(failed["actual"], [orphan["spanId"].lower()])
+        self.assertEqual(failed["evidence"][0]["span_id"], orphan["spanId"].lower())
 
     def test_missing_case_and_argument_evidence_are_not_evaluable(self):
         suite = {

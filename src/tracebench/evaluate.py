@@ -19,6 +19,7 @@ _ALLOWED = {
     "ordered_tools",
     "approval_before_tool",
     "no_tool_errors",
+    "no_orphan_spans",
     "final_contains",
     "max_latency_ms",
 }
@@ -216,6 +217,18 @@ def _score_assertion(
             return result(assertion, "not_evaluable", "trace contains no identified tool spans")
         failures = [span for span in tools if span.status == "ERROR"]
         return result(assertion, "fail" if failures else "pass", f"{len(failures)} tool span(s) have error status", failures or tools[:1])
+    if kind == "no_orphan_spans":
+        if not trace.orphan_span_ids:
+            return result(assertion, "pass", "all parent span references resolve within the trace")
+        orphan_ids = set(trace.orphan_span_ids)
+        orphans = [span for span in trace.spans if span.span_id in orphan_ids]
+        return result(
+            assertion,
+            "fail",
+            f"{len(orphans)} span(s) reference missing parents",
+            orphans,
+            actual=list(trace.orphan_span_ids),
+        )
     if kind == "final_contains":
         final_spans = [span for span in trace.spans if any(key in span.attributes for key in ("gen_ai.response.output", "response.output", "final_response"))]
         if not final_spans:
