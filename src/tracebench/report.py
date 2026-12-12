@@ -122,51 +122,119 @@ def _cell(value: Any) -> str:
     return html.escape(str(value))
 
 
+def _evidence(value: Any) -> str:
+    """Format and escape structured evidence so it wraps into readable lines."""
+    return html.escape(json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False))
+
+
+def _summary_fields(summary: dict[str, Any]) -> list[tuple[str, str]]:
+    """Return concise, human-readable summary metrics for either report shape."""
+    if "baseline_pass_rate" in summary or "candidate_pass_rate" in summary:
+        fields = [
+            ("Baseline pass rate", summary.get("baseline_pass_rate")),
+            ("Candidate pass rate", summary.get("candidate_pass_rate")),
+            ("Regressed", summary.get("regressed")),
+            ("Improved", summary.get("improved")),
+            ("Unchanged", summary.get("unchanged")),
+            ("Added", summary.get("added")),
+            ("Missing", summary.get("missing")),
+        ]
+    else:
+        fields = [
+            ("Assertions", summary.get("assertions")),
+            ("Passed", summary.get("passed")),
+            ("Failed", summary.get("failed")),
+            ("Not evaluable", summary.get("not_evaluable")),
+            ("Pass rate", summary.get("pass_rate")),
+            ("Extra cases", summary.get("extra_cases")),
+        ]
+
+    rendered = []
+    for label, value in fields:
+        if value is None:
+            continue
+        display = f"{value:.0%}" if "rate" in label.lower() and isinstance(value, (float, int)) else str(value)
+        rendered.append((label, display))
+    return rendered
+
+
 def write_html(report: dict[str, Any], path: str | Path) -> None:
     report = redact(report)
     summary = report.get("summary", {})
+    summary_cards = "".join(
+        f'<div class="metric"><span>{_cell(label)}</span><strong>{_cell(value)}</strong></div>'
+        for label, value in _summary_fields(summary)
+    )
     rows = []
+
+    def row(cells: list[tuple[str, str]]) -> str:
+        return "<tr>" + "".join(
+            f'<td data-label="{_cell(label)}">{content}</td>' for label, content in cells
+        ) + "</tr>"
+
     for case in report.get("cases", []):
         if "assertions" in case:
             if case.get("unexpected"):
-                rows.append(
-                    "<tr>"
-                    f"<td>{_cell(case.get('id'))}</td>"
-                    "<td>unexpected-case</td><td>fail</td>"
-                    "<td>trace case is absent from the evaluation suite</td>"
-                    "<td>—</td></tr>"
-                )
+                rows.append(row([
+                    ("Case", _cell(case.get("id"))),
+                    ("Assertion", "unexpected-case"),
+                    ("Result", "fail"),
+                    ("Finding", "trace case is absent from the evaluation suite"),
+                    ("Span evidence", "—"),
+                ]))
                 continue
             for assertion in case["assertions"]:
                 evidence = assertion.get("evidence", [])
-                rows.append(
-                    "<tr>"
-                    f"<td>{_cell(case.get('id'))}</td>"
-                    f"<td>{_cell(assertion.get('id'))}</td>"
-                    f"<td>{_cell(assertion.get('status'))}</td>"
-                    f"<td>{_cell(assertion.get('message'))}</td>"
-                    f"<td><details><summary>{len(evidence)} span(s)</summary><pre>{_cell(evidence)}</pre></details></td>"
-                    "</tr>"
-                )
+                rows.append(row([
+                    ("Case", _cell(case.get("id"))),
+                    ("Assertion", _cell(assertion.get("id"))),
+                    ("Result", _cell(assertion.get("status"))),
+                    ("Finding", _cell(assertion.get("message"))),
+                    (
+                        "Span evidence",
+                        f"<details><summary>{len(evidence)} span(s)</summary><pre>{_evidence(evidence)}</pre></details>",
+                    ),
+                ]))
         else:
-            rows.append(
-                "<tr>"
-                f"<td>{_cell(case.get('case_id'))}</td>"
-                f"<td>comparison</td><td>{_cell(case.get('change'))}</td>"
-                f"<td>Baseline and candidate case status</td>"
-                f"<td><details><summary>evidence</summary><pre>{_cell(case)}</pre></details></td>"
-                "</tr>"
-            )
+            rows.append(row([
+                ("Case", _cell(case.get("case_id"))),
+                ("Assertion", "comparison"),
+                ("Result", _cell(case.get("change"))),
+                ("Finding", "Baseline and candidate case status"),
+                ("Span evidence", f"<details><summary>evidence</summary><pre>{_evidence(case)}</pre></details>"),
+            ]))
     document = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';">
 <title>TraceBench report: {_cell(report.get('suite_id'))}</title>
-<style>body{{font:15px system-ui,sans-serif;max-width:1200px;margin:2rem auto;padding:0 1rem;color:#172033}}h1{{margin-bottom:.3rem}}.status{{font-weight:700;color:{'#176b3a' if summary.get('status')=='pass' else '#a22929'}}}table{{border-collapse:collapse;width:100%;margin-top:1.5rem}}th,td{{border:1px solid #ccd3df;padding:.65rem;text-align:left;vertical-align:top}}th{{background:#f1f4f8}}pre{{white-space:pre-wrap;overflow-wrap:anywhere}}code{{background:#f1f4f8;padding:.1rem .25rem}}</style></head>
+<style>
+*{{box-sizing:border-box}}
+body{{font:15px/1.5 system-ui,sans-serif;max-width:1200px;margin:2rem auto;padding:0 1rem;color:#172033}}
+h1{{margin-bottom:.3rem}}
+.status{{display:inline-block;margin:.5rem 0;padding:.25rem .65rem;border-radius:999px;font-weight:700;background:{'#e8f5ed' if summary.get('status')=='pass' else '#fcebea'};color:{'#176b3a' if summary.get('status')=='pass' else '#a22929'}}}
+.summary{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8rem,100%),1fr));gap:.65rem;margin:1rem 0}}
+.metric{{display:grid;gap:.2rem;padding:.7rem;border:1px solid #d9dee8;border-radius:.6rem;background:#f8fafc}}
+.metric span{{font-size:.82rem;color:#566176}}.metric strong{{font-size:1.25rem;font-variant-numeric:tabular-nums}}
+table{{border-collapse:collapse;width:100%;margin-top:1.5rem;table-layout:fixed}}
+th,td{{border:1px solid #ccd3df;padding:.65rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}}
+th{{background:#f1f4f8}}
+pre{{max-height:20rem;max-width:100%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 ui-monospace,monospace}}
+code{{background:#f1f4f8;padding:.1rem .25rem;overflow-wrap:anywhere}}
+@media(max-width:640px){{
+  .report-table,.report-table tbody,.report-table tr,.report-table td{{display:block;width:100%}}
+  .report-table thead{{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}}
+  .report-table tr{{margin:1rem 0;border:1px solid #ccd3df;border-radius:.6rem;overflow:hidden;background:white}}
+  .report-table td{{display:grid;grid-template-columns:minmax(6.75rem,35%) minmax(0,1fr);gap:.5rem;border:0;border-bottom:1px solid #e5e9f0;padding:.6rem}}
+  .report-table td::before{{content:attr(data-label);font-weight:650;color:#41506a}}
+  .report-table td:last-child{{border-bottom:0}}
+  .report-table details,.report-table pre{{min-width:0;max-width:100%}}
+}}
+</style></head>
 <body><h1>TraceBench evaluation report</h1>
 <p>Suite: <code>{_cell(report.get('suite_id'))}</code></p>
-<p class="status">Status: {_cell(summary.get('status','unknown'))}</p>
-<p>Summary: {_cell(summary)}</p>
-<table><thead><tr><th>Case</th><th>Assertion</th><th>Result</th><th>Finding</th><th>Span evidence</th></tr></thead>
+<p class="status" aria-label="Report status">Status: {_cell(summary.get('status','unknown'))}</p>
+<section class="summary" aria-label="Evaluation summary">{summary_cards}</section>
+<table class="report-table"><thead><tr><th>Case</th><th>Assertion</th><th>Result</th><th>Finding</th><th>Span evidence</th></tr></thead>
 <tbody>{''.join(rows)}</tbody></table></body></html>
 """
     target = Path(path)
