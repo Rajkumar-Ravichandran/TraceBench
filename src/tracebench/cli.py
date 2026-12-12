@@ -1,0 +1,78 @@
+"""Command line interface for local trace validation and regression checks."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from . import __version__
+from .errors import TraceBenchError
+from .evaluate import compare, evaluate_file, load_suite
+from .otel import load_otlp
+from .report import write_html, write_json
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="tracebench", description="Evaluate saved OTLP agent traces offline.")
+    parser.add_argument("--version", action="version", version=f"tracebench {__version__}")
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    validate = commands.add_parser("validate", help="validate an OTLP JSON export")
+    validate.add_argument("traces", type=Path)
+
+    score = commands.add_parser("score", help="run deterministic assertions against a trace export")
+    score.add_argument("--suite", required=True, type=Path)
+    score.add_argument("--traces", required=True, type=Path)
+    score.add_argument("--json-out", type=Path)
+    score.add_argument("--html-out", type=Path)
+    score.add_argument("--redact-key", action="append", default=[], help="attribute key to redact in reports; repeat as needed")
+
+    comparison = commands.add_parser("compare", help="compare baseline and candidate trace exports")
+    comparison.add_argument("--suite", required=True, type=Path)
+    comparison.add_argument("--baseline", required=True, type=Path)
+    comparison.add_argument("--candidate", required=True, type=Path)
+    comparison.add_argument("--json-out", type=Path)
+    comparison.add_argument("--html-out", type=Path)
+    comparison.add_argument("--redact-key", action="append", default=[], help="attribute key to redact in reports; repeat as needed")
+    return parser
+
+
+def _emit(report: dict, json_path: Path | None, html_path: Path | None) -> None:
+    if json_path:
+        write_json(report, json_path)
+    if html_path:
+        write_html(report, html_path)
+    print(json.dumps(report["summary"], sort_keys=True))
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    try:
+        if args.command == "validate":
+            traces = load_otlp(args.traces)
+            print(json.dumps({
+                "status": "valid",
+                "traces": len(traces),
+                "spans": sum(len(trace.spans) for trace in traces),
+                "cases": sorted(trace.case_id for trace in traces if trace.case_id),
+            }, sort_keys=True))
+            return 0
+        suite = load_suite(args.suite)
+        if args.command == "score":
+            report = evaluate_file(args.suite, args.traces, tuple(args.redact_key))
+        else:
+            redaction_keys = tuple(args.redact_key)
+            baseline = evaluate_file(args.suite, args.baseline, redaction_keys)
+            candidate = evaluate_file(args.suite, args.candidate, redaction_keys)
+            report = compare(suite, baseline, candidate)
+        _emit(report, args.json_out, args.html_out)
+        return 0 if report["summary"]["status"] == "pass" else 1
+    except TraceBenchError as exc:
+        print(f"tracebench: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

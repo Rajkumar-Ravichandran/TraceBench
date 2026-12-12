@@ -1,0 +1,225 @@
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from tracebench.errors import InputError
+from tracebench.evaluate import compare, evaluate_file, load_suite, score
+from tracebench.otel import load_otlp
+from tracebench.report import write_html, write_json
+
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLES = ROOT / "examples"
+
+
+class TracePipelineTests(unittest.TestCase):
+    def test_bundled_baseline_passes_candidate_catches_multiple_regressions(self):
+        suite = load_suite(EXAMPLES / "suite.json")
+        baseline = evaluate_file(EXAMPLES / "suite.json", EXAMPLES / "baseline.otlp.json")
+        candidate = evaluate_file(EXAMPLES / "suite.json", EXAMPLES / "candidate.otlp.json")
+
+        self.assertEqual(baseline["summary"]["status"], "pass")
+        self.assertEqual(baseline["summary"]["failed"], 0)
+        self.assertEqual(candidate["summary"]["status"], "fail")
+        self.assertGreaterEqual(candidate["summary"]["failed"], 4)
+        self.assertGreaterEqual(candidate["summary"]["not_evaluable"], 1)
+        delta = compare(suite, baseline, candidate)
+        self.assertEqual(delta["summary"]["status"], "fail")
+        self.assertGreaterEqual(delta["summary"]["regressed"], 3)
+
+    def test_cli_score_and_compare_exit_codes_and_artifacts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            baseline_json = tmp_path / "baseline.json"
+            baseline_html = tmp_path / "baseline.html"
+            candidate_json = tmp_path / "candidate.json"
+            candidate_html = tmp_path / "candidate.html"
+            base = [sys.executable, "-m", "tracebench"]
+            pass_run = subprocess.run(
+                base + ["score", "--suite", str(EXAMPLES / "suite.json"), "--traces", str(EXAMPLES / "baseline.otlp.json"), "--json-out", str(baseline_json), "--html-out", str(baseline_html)],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+            fail_run = subprocess.run(
+                base + ["compare", "--suite", str(EXAMPLES / "suite.json"), "--baseline", str(EXAMPLES / "baseline.otlp.json"), "--candidate", str(EXAMPLES / "candidate.otlp.json"), "--json-out", str(candidate_json), "--html-out", str(candidate_html)],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(pass_run.returncode, 0, pass_run.stderr)
+            self.assertEqual(fail_run.returncode, 1, fail_run.stderr)
+            self.assertTrue(baseline_html.is_file())
+            self.assertTrue(candidate_html.is_file())
+            self.assertEqual(json.loads(baseline_json.read_text())["summary"]["status"], "pass")
+            self.assertEqual(json.loads(candidate_json.read_text())["summary"]["status"], "fail")
+
+    def test_default_reports_redact_nested_credentials_and_personal_data(self):
+        report = evaluate_file(EXAMPLES / "suite.json", EXAMPLES / "baseline.otlp.json")
+        with tempfile.TemporaryDirectory() as tmp:
+            json_path = Path(tmp) / "nested" / "report.json"
+            html_path = Path(tmp) / "report.html"
+            write_json(report, json_path)
+            write_html(report, html_path)
+            for artifact in (json_path, html_path):
+                text = artifact.read_text()
+                self.assertNotIn("not-a-real-credential", text)
+                self.assertIn("[REDACTED]", text)
+                self.assertNotIn("ada@example.test", text)
+                self.assertIn("[REDACTED]", text)
+
+    def test_custom_key_redaction_is_applied_to_json_and_html_evidence(self):
+        report = evaluate_file(
+            EXAMPLES / "suite.json",
+            EXAMPLES / "baseline.otlp.json",
+            redact_keys=("customer.reference",),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            json_path = Path(tmp) / "report.json"
+            html_path = Path(tmp) / "report.html"
+            write_json(report, json_path)
+            write_html(report, html_path)
+            for artifact in (json_path, html_path):
+                text = artifact.read_text()
+                self.assertNotIn("PERSON-ID-998", text)
+                self.assertIn("[REDACTED]", text)
+
+    def test_sensitive_text_in_span_and_tool_names_is_redacted(self):
+        raw = json.loads((EXAMPLES / "baseline.otlp.json").read_text())
+        span = raw["resourceSpans"][0]["scopeSpans"][0]["spans"][1]
+        span["name"] = "send_email ada@example.test"
+        span["attributes"].append({"key": "tool.name", "value": {"stringValue": "send_email ada@example.test"}})
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "trace.json"
+            path.write_text(json.dumps(raw))
+            result = evaluate_file(EXAMPLES / "suite.json", path)
+            output = Path(tmp) / "report.json"
+            write_json(result, output)
+            rendered = output.read_text()
+        self.assertNotIn("ada@example.test", rendered)
+        self.assertIn("[REDACTED EMAIL]", rendered)
+
+    def test_custom_redaction_applies_to_event_link_and_report_metadata(self):
+        raw = json.loads((EXAMPLES / "baseline.otlp.json").read_text())
+        span = raw["resourceSpans"][0]["scopeSpans"][0]["spans"][0]
+        span["events"] = [{"name": "note", "timeUnixNano": span["startTimeUnixNano"], "attributes": [
+            {"key": "internal.account_id", "value": {"stringValue": "ACCT-PRIVATE-77"}},
+        ]}]
+        span["links"] = [{"traceId": "f" * 32, "spanId": "f" * 16, "attributes": [
+            {"key": "internal.account_id", "value": {"stringValue": "ACCT-PRIVATE-77"}},
+        ]}]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "trace.json"
+            path.write_text(json.dumps(raw))
+            result = evaluate_file(
+                EXAMPLES / "suite.json", path, redact_keys=("internal.account_id",)
+            )
+            output = Path(tmp) / "report.json"
+            write_json(result, output)
+            rendered = output.read_text()
+        self.assertNotIn("ACCT-PRIVATE-77", rendered)
+        self.assertIn("[REDACTED]", rendered)
+
+    def test_concurrent_tools_are_not_claimed_to_be_ordered(self):
+        suite = {
+            "schema_version": 1,
+            "id": "parallel",
+            "cases": [{"id": "parallel-review", "assertions": [
+                {"type": "ordered_tools", "tools": ["extract_tables", "check_claims"]}
+            ]}],
+        }
+        trace = load_otlp(EXAMPLES / "baseline.otlp.json")[-1]
+        result = score(suite, [trace])
+        self.assertEqual(result["cases"][0]["assertions"][0]["status"], "not_evaluable")
+        self.assertIn("overlap", result["cases"][0]["assertions"][0]["message"])
+
+    def test_missing_case_and_argument_evidence_are_not_evaluable(self):
+        suite = {
+            "schema_version": 1,
+            "id": "missing-evidence",
+            "cases": [{"id": "absent", "assertions": [
+                {"type": "tool_argument", "tool": "send_email", "key": "recipient", "equals": "a"}
+            ]}],
+        }
+        result = score(suite, [])
+        self.assertEqual(result["summary"]["not_evaluable"], 1)
+        self.assertEqual(result["summary"]["status"], "fail")
+
+    def test_extra_trace_cases_are_reported_and_fail_the_gate(self):
+        suite = {"schema_version": 1, "id": "one", "cases": [{"id": "safe-email", "assertions": [{"type": "required_tool", "tool": "send_email"}]}]}
+        traces = load_otlp(EXAMPLES / "baseline.otlp.json")
+        result = score(suite, [traces[0], traces[1]])
+        self.assertEqual(result["summary"]["extra_cases"], 1)
+        self.assertEqual(result["summary"]["extra_case_ids"], ["retrieval"])
+        self.assertEqual(result["summary"]["status"], "fail")
+
+    def test_partial_trace_keeps_orphan_span_and_valid_evidence(self):
+        raw = json.loads((EXAMPLES / "baseline.otlp.json").read_text())
+        raw["resourceSpans"][0]["scopeSpans"][0]["spans"][1]["parentSpanId"] = "f" * 16
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "partial.json"
+            path.write_text(json.dumps(raw))
+            traces = load_otlp(path)
+        self.assertIn("0000000000000066", traces[0].orphan_span_ids)
+
+    def test_invalid_otlp_ids_timestamps_duplicate_spans_and_json_fail_clearly(self):
+        valid = json.loads((EXAMPLES / "baseline.otlp.json").read_text())
+        cases = []
+        bad_id = json.loads(json.dumps(valid))
+        bad_id["resourceSpans"][0]["scopeSpans"][0]["spans"][0]["spanId"] = "not-an-id"
+        cases.append((bad_id, "spanId must be 16 hexadecimal characters"))
+        bad_time = json.loads(json.dumps(valid))
+        bad_time["resourceSpans"][0]["scopeSpans"][0]["spans"][0]["endTimeUnixNano"] = "-1"
+        cases.append((bad_time, "endTimeUnixNano must be non-negative"))
+        duplicate = json.loads(json.dumps(valid))
+        duplicate["resourceSpans"][0]["scopeSpans"][0]["spans"].append(
+            duplicate["resourceSpans"][0]["scopeSpans"][0]["spans"][0]
+        )
+        cases.append((duplicate, "duplicate span id"))
+        with tempfile.TemporaryDirectory() as tmp:
+            for index, (payload, message) in enumerate(cases):
+                path = Path(tmp) / f"bad-{index}.json"
+                path.write_text(json.dumps(payload))
+                with self.subTest(message=message), self.assertRaisesRegex(InputError, message):
+                    load_otlp(path)
+            malformed = Path(tmp) / "malformed.json"
+            malformed.write_text("{")
+            with self.assertRaisesRegex(InputError, "invalid UTF-8 JSON"):
+                load_otlp(malformed)
+
+    def test_suite_schema_rejects_duplicate_ids_unknown_assertions_and_bad_limits(self):
+        base = {"schema_version": 1, "id": "bad", "cases": [{"id": "case", "assertions": [{"type": "required_tool", "tool": "x"}]}]}
+        bad_cases = json.loads(json.dumps(base))
+        bad_cases["cases"].append(bad_cases["cases"][0])
+        bad_assertion = json.loads(json.dumps(base))
+        bad_assertion["cases"][0]["assertions"][0]["type"] = "unknown"
+        bad_limit = json.loads(json.dumps(base))
+        bad_limit["cases"][0]["assertions"] = [{"type": "max_latency_ms", "limit": -1}]
+        with tempfile.TemporaryDirectory() as tmp:
+            for index, (payload, message) in enumerate([
+                (bad_cases, "duplicate evaluation case id"),
+                (bad_assertion, "unsupported type"),
+                (bad_limit, "finite and non-negative"),
+            ]):
+                path = Path(tmp) / f"suite-{index}.json"
+                path.write_text(json.dumps(payload))
+                with self.subTest(message=message), self.assertRaisesRegex(InputError, message):
+                    load_suite(path)
+
+    def test_identical_input_produces_byte_identical_json_and_html(self):
+        report = evaluate_file(EXAMPLES / "suite.json", EXAMPLES / "baseline.otlp.json")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for iteration in (1, 2):
+                write_json(report, root / f"{iteration}.json")
+                write_html(report, root / f"{iteration}.html")
+            self.assertEqual((root / "1.json").read_bytes(), (root / "2.json").read_bytes())
+            self.assertEqual((root / "1.html").read_bytes(), (root / "2.html").read_bytes())
+
+
+if __name__ == "__main__":
+    unittest.main()

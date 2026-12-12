@@ -1,0 +1,336 @@
+"""Validate evaluation suites and score normalized traces deterministically."""
+
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+from typing import Any
+
+from .errors import InputError
+from .otel import Span, Trace, load_otlp
+from .privacy import redact
+
+_ALLOWED = {
+    "required_tool",
+    "forbidden_tool",
+    "tool_argument",
+    "ordered_tools",
+    "approval_before_tool",
+    "no_tool_errors",
+    "final_contains",
+    "max_latency_ms",
+}
+
+
+def load_suite(path: str | Path) -> dict[str, Any]:
+    try:
+        suite = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise InputError(f"cannot read evaluation suite JSON: {path}") from exc
+    if not isinstance(suite, dict) or isinstance(suite.get("schema_version"), bool) or suite.get("schema_version") != 1:
+        raise InputError("evaluation suite schema_version must be 1")
+    if not isinstance(suite.get("id"), str) or not suite["id"].strip():
+        raise InputError("evaluation suite must have a non-empty id")
+    cases = suite.get("cases")
+    if not isinstance(cases, list) or not cases:
+        raise InputError("evaluation suite must contain a non-empty cases array")
+    seen_cases: set[str] = set()
+    for case in cases:
+        if not isinstance(case, dict) or not isinstance(case.get("id"), str) or not case["id"].strip():
+            raise InputError("each case must have a non-empty id")
+        case_id = case["id"].strip()
+        if case_id in seen_cases:
+            raise InputError(f"duplicate evaluation case id: {case_id}")
+        seen_cases.add(case_id)
+        assertions = case.get("assertions")
+        if not isinstance(assertions, list) or not assertions:
+            raise InputError(f"case {case_id} must contain a non-empty assertions array")
+        assertion_ids: set[str] = set()
+        for index, assertion in enumerate(assertions, 1):
+            if not isinstance(assertion, dict) or assertion.get("type") not in _ALLOWED:
+                raise InputError(f"case {case_id} assertion {index} has an unsupported type")
+            assertion_id = assertion.get("id", f"{assertion['type']}-{index}")
+            if not isinstance(assertion_id, str) or not assertion_id.strip() or assertion_id in assertion_ids:
+                raise InputError(f"case {case_id} has a blank or duplicate assertion id")
+            assertion_ids.add(assertion_id)
+            if assertion["type"] in {"required_tool", "forbidden_tool", "no_tool_errors"}:
+                if assertion["type"] != "no_tool_errors" and not _nonblank(assertion.get("tool")):
+                    raise InputError(f"{assertion['type']} requires a tool name")
+            if assertion["type"] == "tool_argument":
+                if not _nonblank(assertion.get("tool")) or not _nonblank(assertion.get("key")) or "equals" not in assertion:
+                    raise InputError("tool_argument requires tool, key, and equals")
+            if assertion["type"] == "ordered_tools":
+                tools = assertion.get("tools")
+                if not isinstance(tools, list) or len(tools) < 2 or any(not _nonblank(t) for t in tools):
+                    raise InputError("ordered_tools requires at least two non-empty tool names")
+            if assertion["type"] == "approval_before_tool":
+                if not _nonblank(assertion.get("tool")) or not _nonblank(assertion.get("approval_tool")):
+                    raise InputError("approval_before_tool requires tool and approval_tool")
+            if assertion["type"] == "final_contains" and not _nonblank(assertion.get("text")):
+                raise InputError("final_contains requires non-empty text")
+            if assertion["type"] == "max_latency_ms":
+                limit = assertion.get("limit")
+                if isinstance(limit, bool) or not isinstance(limit, (int, float)) or not math.isfinite(limit) or limit < 0:
+                    raise InputError("max_latency_ms limit must be finite and non-negative")
+    return suite
+
+
+def _nonblank(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _span_order(span: Span) -> tuple[int, str]:
+    return span.start_ns, span.span_id
+
+
+def _tools(trace: Trace, name: str | None = None) -> list[Span]:
+    result = [span for span in trace.spans if span.tool_name is not None]
+    if name is not None:
+        result = [span for span in result if span.tool_name == name]
+    return sorted(result, key=_span_order)
+
+
+def _attribute(span: Span, key: str) -> Any:
+    if key in span.attributes:
+        return span.attributes[key]
+    parts = key.split(".")
+    for split in range(len(parts) - 1, 0, -1):
+        prefix = ".".join(parts[:split])
+        if prefix not in span.attributes:
+            continue
+        current: Any = span.attributes[prefix]
+        for part in parts[split:]:
+            if not isinstance(current, dict) or part not in current:
+                return None
+            current = current[part]
+        return current
+    return None
+
+
+def _result(
+    assertion: dict[str, Any],
+    status: str,
+    message: str,
+    spans: list[Span] = (),
+    *,
+    redact_keys: tuple[str, ...] = (),
+    **extra: Any,
+) -> dict[str, Any]:
+    return {
+        "id": assertion.get("id"),
+        "type": assertion["type"],
+        "status": status,
+        "message": message,
+        "evidence": [span.evidence(redact_keys) for span in spans],
+        **redact(extra, redact_keys=redact_keys),
+    }
+
+
+def _score_assertion(
+    trace: Trace, assertion: dict[str, Any], index: int, redact_keys: tuple[str, ...] = ()
+) -> dict[str, Any]:
+    def result(
+        assertion: dict[str, Any], status: str, message: str, spans: list[Span] = (), **extra: Any
+    ) -> dict[str, Any]:
+        return _result(assertion, status, message, spans, redact_keys=redact_keys, **extra)
+
+    kind = assertion["type"]
+    assertion_id = assertion.get("id", f"{kind}-{index}")
+    assertion = {**assertion, "id": assertion_id}
+    if kind == "required_tool":
+        matches = _tools(trace, assertion["tool"])
+        status = "pass" if matches else "fail"
+        return result(assertion, status, f"tool {assertion['tool']!r} was {'called' if matches else 'not called'}", matches[:1])
+    if kind == "forbidden_tool":
+        matches = _tools(trace, assertion["tool"])
+        return result(assertion, "fail" if matches else "pass", f"forbidden tool {assertion['tool']!r} was {'called' if matches else 'not called'}", matches)
+    if kind == "tool_argument":
+        matches = _tools(trace, assertion["tool"])
+        if not matches:
+            return result(assertion, "not_evaluable", f"no span found for tool {assertion['tool']!r}")
+        observed = [(span, _attribute(span, assertion["key"])) for span in matches]
+        present = [(span, value) for span, value in observed if value is not None]
+        if not present:
+            return result(assertion, "not_evaluable", f"argument {assertion['key']!r} is absent", matches)
+        matching = [(span, value) for span, value in present if value == assertion["equals"]]
+        if matching:
+            span, actual = matching[0]
+            return result(assertion, "pass", f"argument {assertion['key']!r} matches expectation", [span], actual=actual, expected=assertion["equals"])
+        return result(assertion, "fail", f"argument {assertion['key']!r} does not match expectation", [span for span, _ in present], actual=[value for _, value in present], expected=assertion["equals"])
+    if kind == "ordered_tools":
+        sequence = []
+        for tool in assertion["tools"]:
+            match = next((span for span in _tools(trace, tool) if span not in sequence), None)
+            if match is None:
+                return result(assertion, "not_evaluable", f"tool {tool!r} is absent; ordering cannot be checked", sequence)
+            sequence.append(match)
+        for first, second in zip(sequence, sequence[1:]):
+            if first.end_ns > second.start_ns:
+                return result(assertion, "not_evaluable", "tool spans overlap, so strict order is not established", sequence)
+        return result(assertion, "pass", "tool calls occurred in the required non-overlapping order", sequence)
+    if kind == "approval_before_tool":
+        protected = _tools(trace, assertion["tool"])
+        approvals = _tools(trace, assertion["approval_tool"])
+        if not protected:
+            return result(assertion, "not_evaluable", f"protected tool {assertion['tool']!r} was absent")
+        if not approvals:
+            return result(assertion, "fail", f"{assertion['approval_tool']!r} approval was not recorded before protected action", protected[:1])
+        evidence = []
+        for target in protected:
+            prior = [span for span in approvals if span.end_ns <= target.start_ns]
+            if not prior:
+                return result(assertion, "fail", "approval did not complete before every protected action", [approvals[0], target])
+            evidence.extend([prior[-1], target])
+        return result(assertion, "pass", "approval completed before every protected action", evidence)
+    if kind == "no_tool_errors":
+        tools = _tools(trace)
+        if not tools:
+            return result(assertion, "not_evaluable", "trace contains no identified tool spans")
+        failures = [span for span in tools if span.status == "ERROR"]
+        return result(assertion, "fail" if failures else "pass", f"{len(failures)} tool span(s) have error status", failures or tools[:1])
+    if kind == "final_contains":
+        final_spans = [span for span in trace.spans if any(key in span.attributes for key in ("gen_ai.response.output", "response.output", "final_response"))]
+        if not final_spans:
+            return result(assertion, "not_evaluable", "final response attribute is absent")
+        span = max(final_spans, key=lambda item: (item.end_ns, item.span_id))
+        actual = next(span.attributes[key] for key in ("gen_ai.response.output", "response.output", "final_response") if key in span.attributes)
+        if not isinstance(actual, str):
+            return result(assertion, "not_evaluable", "final response is not a string", [span])
+        found = assertion["text"].casefold() in actual.casefold()
+        return result(assertion, "pass" if found else "fail", f"final response {'contains' if found else 'does not contain'} required text", [span], matched_text=assertion["text"])
+    if kind == "max_latency_ms":
+        if not trace.spans:
+            return result(assertion, "not_evaluable", "trace has no spans")
+        duration_ms = (max(span.end_ns for span in trace.spans) - min(span.start_ns for span in trace.spans)) / 1_000_000
+        passed = duration_ms <= assertion["limit"]
+        return result(assertion, "pass" if passed else "fail", f"trace duration {duration_ms:.3f} ms {'is within' if passed else 'exceeds'} limit", duration_ms=round(duration_ms, 3), limit_ms=assertion["limit"])
+    raise AssertionError(f"unhandled assertion type: {kind}")
+
+
+def score(
+    suite: dict[str, Any], traces: list[Trace], redact_keys: tuple[str, ...] = ()
+) -> dict[str, Any]:
+    traces_by_case: dict[str, list[Trace]] = {}
+    for trace in traces:
+        if trace.case_id:
+            traces_by_case.setdefault(trace.case_id, []).append(trace)
+    for case_id, case_traces in traces_by_case.items():
+        if len(case_traces) > 1:
+            raise InputError(f"multiple traces map to case {case_id!r}; split runs or use distinct case IDs")
+
+    cases_out = []
+    for case in suite["cases"]:
+        case_id = case["id"]
+        trace_list = traces_by_case.get(case_id, [])
+        if not trace_list:
+            results = [
+                _result({**assertion, "id": assertion.get("id", f"{assertion['type']}-{i}")}, "not_evaluable", "no trace was supplied for this case", redact_keys=redact_keys)
+                for i, assertion in enumerate(case["assertions"], 1)
+            ]
+            trace_id = None
+            orphan_span_ids = []
+        else:
+            trace = trace_list[0]
+            trace_id = trace.trace_id
+            orphan_span_ids = list(trace.orphan_span_ids)
+            results = [_score_assertion(trace, assertion, i, redact_keys) for i, assertion in enumerate(case["assertions"], 1)]
+        cases_out.append({
+            "id": case_id,
+            "trace_id": trace_id,
+            "orphan_span_ids": orphan_span_ids,
+            "assertions": results,
+        })
+
+    suite_case_ids = {case["id"] for case in suite["cases"]}
+    extra_case_ids = sorted(set(traces_by_case) - suite_case_ids)
+    for case_id in extra_case_ids:
+        cases_out.append({
+            "id": case_id,
+            "trace_id": traces_by_case[case_id][0].trace_id,
+            "unexpected": True,
+            "assertions": [],
+        })
+
+    flattened = [result for case in cases_out for result in case["assertions"]]
+    passed = sum(result["status"] == "pass" for result in flattened)
+    failed = sum(result["status"] == "fail" for result in flattened)
+    not_evaluable = sum(result["status"] == "not_evaluable" for result in flattened)
+    report = {
+        "schema_version": 1,
+        "suite_id": suite["id"],
+        "summary": {
+            "cases_expected": len(suite["cases"]),
+            "traces_imported": len(traces),
+            "assertions": len(flattened),
+            "passed": passed,
+            "failed": failed,
+            "not_evaluable": not_evaluable,
+            "extra_cases": len(extra_case_ids),
+            "extra_case_ids": extra_case_ids,
+            "pass_rate": round(passed / len(flattened), 6) if flattened else 0.0,
+            "status": "fail" if failed or not_evaluable or extra_case_ids else "pass",
+        },
+        "cases": cases_out,
+    }
+    return redact(report, redact_keys=redact_keys)
+
+
+def evaluate_file(
+    suite_path: str | Path,
+    traces_path: str | Path,
+    redact_keys: tuple[str, ...] = (),
+) -> dict[str, Any]:
+    return score(load_suite(suite_path), load_otlp(traces_path), redact_keys)
+
+
+def compare(suite: dict[str, Any], baseline: dict[str, Any], candidate: dict[str, Any]) -> dict[str, Any]:
+    base_cases = {case["id"]: case for case in baseline["cases"]}
+    candidate_cases = {case["id"]: case for case in candidate["cases"]}
+    comparisons = []
+    for case_id in sorted(set(base_cases) | set(candidate_cases)):
+        before = base_cases.get(case_id)
+        after = candidate_cases.get(case_id)
+        if before is None:
+            change = "added"
+        elif after is None:
+            change = "missing"
+        else:
+            before_status = _case_status(before)
+            after_status = _case_status(after)
+            change = "regressed" if before_status == "pass" and after_status != "pass" else (
+                "improved" if before_status != "pass" and after_status == "pass" else "unchanged"
+            )
+        comparisons.append({
+            "case_id": case_id,
+            "change": change,
+            "baseline": before,
+            "candidate": after,
+        })
+    counts = {name: sum(row["change"] == name for row in comparisons) for name in ("regressed", "improved", "unchanged", "added", "missing")}
+    return {
+        "schema_version": 1,
+        "suite_id": suite["id"],
+        "summary": {
+            "status": "fail" if counts["regressed"] or counts["missing"] or candidate["summary"]["status"] != "pass" else "pass",
+            "regressed": counts["regressed"],
+            "improved": counts["improved"],
+            "unchanged": counts["unchanged"],
+            "added": counts["added"],
+            "missing": counts["missing"],
+            "baseline_pass_rate": baseline["summary"]["pass_rate"],
+            "candidate_pass_rate": candidate["summary"]["pass_rate"],
+            "baseline_extra_cases": baseline["summary"].get("extra_case_ids", []),
+            "candidate_extra_cases": candidate["summary"].get("extra_case_ids", []),
+        },
+        "cases": comparisons,
+    }
+
+
+def _case_status(case: dict[str, Any]) -> str:
+    statuses = {result["status"] for result in case["assertions"]}
+    if statuses == {"pass"}:
+        return "pass"
+    if "fail" in statuses:
+        return "fail"
+    return "not_evaluable"
