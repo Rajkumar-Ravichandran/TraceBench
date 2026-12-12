@@ -153,11 +153,33 @@ def _score_assertion(
         present = [(span, value) for span, value in observed if value is not None]
         if not present:
             return result(assertion, "not_evaluable", f"argument {assertion['key']!r} is absent", matches)
-        matching = [(span, value) for span, value in present if value == assertion["equals"]]
-        if matching:
-            span, actual = matching[0]
-            return result(assertion, "pass", f"argument {assertion['key']!r} matches expectation", [span], actual=actual, expected=assertion["equals"])
-        return result(assertion, "fail", f"argument {assertion['key']!r} does not match expectation", [span for span, _ in present], actual=[value for _, value in present], expected=assertion["equals"])
+        mismatches = [(span, value) for span, value in present if value != assertion["equals"]]
+        if mismatches:
+            return result(
+                assertion,
+                "fail",
+                f"argument {assertion['key']!r} differs from expectation on one or more calls",
+                matches,
+                actual=[value for _, value in observed],
+                expected=assertion["equals"],
+            )
+        if len(present) != len(matches):
+            return result(
+                assertion,
+                "not_evaluable",
+                f"argument {assertion['key']!r} is missing from one or more calls",
+                matches,
+                actual=[value for _, value in observed],
+                expected=assertion["equals"],
+            )
+        return result(
+            assertion,
+            "pass",
+            f"argument {assertion['key']!r} matches expectation on every call",
+            matches,
+            actual=[value for _, value in observed],
+            expected=assertion["equals"],
+        )
     if kind == "ordered_tools":
         sequence = []
         for tool in assertion["tools"]:

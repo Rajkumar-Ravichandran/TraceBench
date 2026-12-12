@@ -45,7 +45,7 @@ An evaluation suite is a versioned JSON file. Each case ID must match a trace at
 | --- | --- |
 | `required_tool` | A named tool span occurred. |
 | `forbidden_tool` | A named tool span did not occur. |
-| `tool_argument` | A recorded tool argument equals an expected value. Dotted paths can address OTLP key-value-list attributes. |
+| `tool_argument` | Every invocation of a named tool records the expected argument value. A conflicting invocation fails; missing argument evidence is not-evaluable. Dotted paths can address OTLP key-value-list attributes. |
 | `ordered_tools` | Named tool spans occurred in a strict, non-overlapping order. Overlapping spans are not-evaluable rather than arbitrarily ordered. |
 | `approval_before_tool` | A recorded approval completed before **every** protected tool call. |
 | `no_tool_errors` | No identified tool span has OTLP error status. |
@@ -88,6 +88,7 @@ The first release evaluates captured OTLP JSON; it does not instrument, replay, 
 ## Development
 
 ```bash
+python -m pip install -e .
 python -m unittest discover -s tests -v
 python scripts/demo.py --output /tmp/tracebench-demo
 ```
