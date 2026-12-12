@@ -122,6 +122,11 @@ def _cell(value: Any) -> str:
     return html.escape(str(value))
 
 
+def _evidence(value: Any) -> str:
+    """Format and escape structured evidence so it wraps into readable lines."""
+    return html.escape(json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False))
+
+
 def _summary_fields(summary: dict[str, Any]) -> list[tuple[str, str]]:
     """Return concise, human-readable summary metrics for either report shape."""
     if "baseline_pass_rate" in summary or "candidate_pass_rate" in summary:
@@ -187,7 +192,7 @@ def write_html(report: dict[str, Any], path: str | Path) -> None:
                     ("Finding", _cell(assertion.get("message"))),
                     (
                         "Span evidence",
-                        f"<details><summary>{len(evidence)} span(s)</summary><pre>{_cell(evidence)}</pre></details>",
+                        f"<details><summary>{len(evidence)} span(s)</summary><pre>{_evidence(evidence)}</pre></details>",
                     ),
                 ]))
         else:
@@ -196,7 +201,7 @@ def write_html(report: dict[str, Any], path: str | Path) -> None:
                 ("Assertion", "comparison"),
                 ("Result", _cell(case.get("change"))),
                 ("Finding", "Baseline and candidate case status"),
-                ("Span evidence", f"<details><summary>evidence</summary><pre>{_cell(case)}</pre></details>"),
+                ("Span evidence", f"<details><summary>evidence</summary><pre>{_evidence(case)}</pre></details>"),
             ]))
     document = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -213,7 +218,7 @@ h1{{margin-bottom:.3rem}}
 table{{border-collapse:collapse;width:100%;margin-top:1.5rem;table-layout:fixed}}
 th,td{{border:1px solid #ccd3df;padding:.65rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}}
 th{{background:#f1f4f8}}
-pre{{max-height:20rem;max-width:100%;overflow:auto;white-space:pre;font:12px/1.45 ui-monospace,monospace}}
+pre{{max-height:20rem;max-width:100%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 ui-monospace,monospace}}
 code{{background:#f1f4f8;padding:.1rem .25rem;overflow-wrap:anywhere}}
 @media(max-width:640px){{
   .report-table,.report-table tbody,.report-table tr,.report-table td{{display:block;width:100%}}

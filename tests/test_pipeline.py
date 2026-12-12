@@ -289,6 +289,8 @@ class TracePipelineTests(unittest.TestCase):
         self.assertIn('data-label="Span evidence"', comparison_html)
         self.assertIn("@media(max-width:640px)", comparison_html)
         self.assertIn("max-height:20rem", comparison_html)
+        self.assertIn("white-space:pre-wrap", comparison_html)
+        self.assertIn("&quot;attributes&quot;: {", comparison_html)
         self.assertNotIn("Summary: {", comparison_html)
         self.assertIn("Assertions", score_html)
         self.assertIn("Pass rate", score_html)
