@@ -8,3 +8,6 @@ build/
 *.egg-info/
 .DS_Store
 output/
+.env
+.env.*
+!.env.example
