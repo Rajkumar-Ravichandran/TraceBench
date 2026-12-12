@@ -189,13 +189,16 @@ def _score_assertion(
     if kind == "ordered_tools":
         sequence = []
         for tool in assertion["tools"]:
-            match = next((span for span in _tools(trace, tool) if span not in sequence), None)
-            if match is None:
+            matches = _tools(trace, tool)
+            if not matches:
                 return result(assertion, "not_evaluable", f"tool {tool!r} is absent; ordering cannot be checked", sequence)
-            sequence.append(match)
-        for first, second in zip(sequence, sequence[1:]):
-            if first.end_ns > second.start_ns:
-                return result(assertion, "not_evaluable", "tool spans overlap, so strict order is not established", sequence)
+            available = [
+                span for span in matches
+                if span not in sequence and (not sequence or span.start_ns >= sequence[-1].end_ns)
+            ]
+            if not available:
+                return result(assertion, "not_evaluable", "tool spans overlap or occur out of order, so strict order is not established", sequence)
+            sequence.append(min(available, key=lambda span: (span.end_ns, span.start_ns, span.span_id)))
         return result(assertion, "pass", "tool calls occurred in the required non-overlapping order", sequence)
     if kind == "approval_before_tool":
         protected = _tools(trace, assertion["tool"])
