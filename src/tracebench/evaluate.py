@@ -49,6 +49,7 @@ def load_suite(path: str | Path) -> dict[str, Any]:
         if case_id in seen_cases:
             raise InputError(f"duplicate evaluation case id: {case_id}")
         seen_cases.add(case_id)
+        case["id"] = case_id
         assertions = case.get("assertions")
         if not isinstance(assertions, list) or not assertions:
             raise InputError(f"case {case_id} must contain a non-empty assertions array")

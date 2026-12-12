@@ -456,6 +456,30 @@ class TracePipelineTests(unittest.TestCase):
         self.assertEqual(result["summary"]["not_evaluable"], 1)
         self.assertEqual(result["summary"]["status"], "fail")
 
+    def test_suite_case_ids_are_normalized_to_match_imported_trace_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            suite_path = Path(tmp) / "suite.json"
+            suite_path.write_text(json.dumps({
+                "schema_version": 1,
+                "id": "case-id-whitespace",
+                "cases": [{
+                    "id": " safe-email ",
+                    "assertions": [{"type": "required_tool", "tool": "send_email"}],
+                }],
+            }))
+            suite = load_suite(suite_path)
+
+        trace = next(
+            trace for trace in load_otlp(EXAMPLES / "baseline.otlp.json")
+            if trace.case_id == "safe-email"
+        )
+        report = score(suite, [trace])
+
+        self.assertEqual(suite["cases"][0]["id"], "safe-email")
+        self.assertEqual(report["summary"]["status"], "pass")
+        self.assertEqual(report["summary"]["extra_case_ids"], [])
+        self.assertEqual(report["cases"][0]["assertions"][0]["status"], "pass")
+
     def test_extra_trace_cases_are_reported_and_fail_the_gate(self):
         suite = {"schema_version": 1, "id": "one", "cases": [{"id": "safe-email", "assertions": [{"type": "required_tool", "tool": "send_email"}]}]}
         traces = load_otlp(EXAMPLES / "baseline.otlp.json")
