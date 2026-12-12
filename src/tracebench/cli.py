@@ -47,6 +47,9 @@ def _parser() -> argparse.ArgumentParser:
     validate = commands.add_parser("validate", help="validate an OTLP JSON export")
     validate.add_argument("traces", type=Path)
 
+    validate_suite = commands.add_parser("validate-suite", help="validate an evaluation suite")
+    validate_suite.add_argument("suite", type=Path)
+
     score = commands.add_parser("score", help="run deterministic assertions against a trace export")
     score.add_argument("--suite", required=True, type=Path)
     score.add_argument("--traces", required=True, type=Path)
@@ -86,6 +89,15 @@ def main(argv: list[str] | None = None) -> int:
                 "traces": len(traces),
                 "spans": sum(len(trace.spans) for trace in traces),
                 "cases": sorted(trace.case_id for trace in traces if trace.case_id),
+            }, sort_keys=True))
+            return 0
+        if args.command == "validate-suite":
+            suite = load_suite(args.suite)
+            print(json.dumps({
+                "status": "valid",
+                "suite_id": suite["id"],
+                "cases": len(suite["cases"]),
+                "assertions": sum(len(case["assertions"]) for case in suite["cases"]),
             }, sort_keys=True))
             return 0
         inputs = {"--suite": args.suite}

@@ -14,6 +14,7 @@ source .venv/bin/activate
 python -m pip install .
 
 tracebench validate examples/baseline.otlp.json
+tracebench validate-suite examples/suite.json
 tracebench score \
   --suite examples/suite.json \
   --traces examples/baseline.otlp.json \
@@ -37,7 +38,7 @@ tracebench compare \
   --junit-out output/comparison.junit.xml
 ```
 
-The command exits `0` when the candidate passes without missing or extra cases. It exits `1` for failed or not-evaluable assertions, regressions, missing cases, or unexpected cases. Invalid files and suite definitions exit `2` with a concise diagnostic.
+`validate-suite` checks suite structure and assertion definitions before any traces are available. The compare command exits `0` when the candidate passes without missing or extra cases. It exits `1` for failed or not-evaluable assertions, regressions, missing cases, or unexpected cases. Invalid files and suite definitions exit `2` with a concise diagnostic.
 
 ## What it checks
 
