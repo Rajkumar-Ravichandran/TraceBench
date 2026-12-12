@@ -268,6 +268,31 @@ class TracePipelineTests(unittest.TestCase):
                 if artifact != junit_path:
                     self.assertIn("[REDACTED]", text)
 
+    def test_html_report_formats_summary_and_responsive_evidence_rows(self):
+        suite = load_suite(EXAMPLES / "suite.json")
+        baseline = evaluate_file(EXAMPLES / "suite.json", EXAMPLES / "baseline.otlp.json")
+        candidate = evaluate_file(EXAMPLES / "suite.json", EXAMPLES / "candidate.otlp.json")
+        comparison = compare(suite, baseline, candidate)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            comparison_path = Path(tmp) / "comparison.html"
+            score_path = Path(tmp) / "score.html"
+            write_html(comparison, comparison_path)
+            write_html(baseline, score_path)
+            comparison_html = comparison_path.read_text(encoding="utf-8")
+            score_html = score_path.read_text(encoding="utf-8")
+
+        self.assertIn("Baseline pass rate", comparison_html)
+        self.assertIn("Candidate pass rate", comparison_html)
+        self.assertIn("100%", comparison_html)
+        self.assertIn("54%", comparison_html)
+        self.assertIn('data-label="Span evidence"', comparison_html)
+        self.assertIn("@media(max-width:640px)", comparison_html)
+        self.assertIn("max-height:20rem", comparison_html)
+        self.assertNotIn("Summary: {", comparison_html)
+        self.assertIn("Assertions", score_html)
+        self.assertIn("Pass rate", score_html)
+
     def test_report_writers_redact_unsanitized_report_input(self):
         report = {
             "suite_id": "direct-report",
