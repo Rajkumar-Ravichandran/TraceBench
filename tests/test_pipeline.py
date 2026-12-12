@@ -268,6 +268,39 @@ class TracePipelineTests(unittest.TestCase):
                 if artifact != junit_path:
                     self.assertIn("[REDACTED]", text)
 
+    def test_report_writers_redact_unsanitized_report_input(self):
+        report = {
+            "suite_id": "direct-report",
+            "summary": {"status": "fail"},
+            "cases": [{
+                "id": "case",
+                "assertions": [{
+                    "id": "evidence",
+                    "status": "fail",
+                    "message": "contact private@example.test",
+                    "evidence": [{"attributes": {
+                        "db.password": "REPORT-WRITER-SECRET",
+                        "note": "https://user:REPORT-WRITER-URL-SECRET@example.test/path",
+                    }}],
+                }],
+            }],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = {
+                "json": Path(tmp) / "report.json",
+                "html": Path(tmp) / "report.html",
+                "junit": Path(tmp) / "report.xml",
+            }
+            write_json(report, paths["json"])
+            write_html(report, paths["html"])
+            write_junit(report, paths["junit"])
+            rendered = {name: path.read_text(encoding="utf-8") for name, path in paths.items()}
+
+        for artifact in rendered.values():
+            self.assertNotIn("REPORT-WRITER-SECRET", artifact)
+            self.assertNotIn("REPORT-WRITER-URL-SECRET", artifact)
+            self.assertNotIn("private@example.test", artifact)
+
     def test_custom_key_redaction_is_applied_to_json_and_html_evidence(self):
         report = evaluate_file(
             EXAMPLES / "suite.json",
