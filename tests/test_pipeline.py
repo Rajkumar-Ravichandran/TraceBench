@@ -6,12 +6,13 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from tracebench.errors import InputError
 from tracebench.evaluate import compare, evaluate_file, load_suite, score
 from tracebench.otel import load_otlp
-from tracebench.report import write_html, write_json
+from tracebench.report import write_html, write_json, write_junit
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "examples"
@@ -96,15 +97,17 @@ class TracePipelineTests(unittest.TestCase):
             baseline_html = tmp_path / "baseline.html"
             candidate_json = tmp_path / "candidate.json"
             candidate_html = tmp_path / "candidate.html"
+            baseline_junit = tmp_path / "baseline.xml"
+            candidate_junit = tmp_path / "candidate.xml"
             base = [sys.executable, "-m", "tracebench"]
             pass_run = subprocess.run(
-                base + ["score", "--suite", str(EXAMPLES / "suite.json"), "--traces", str(EXAMPLES / "baseline.otlp.json"), "--json-out", str(baseline_json), "--html-out", str(baseline_html)],
+                base + ["score", "--suite", str(EXAMPLES / "suite.json"), "--traces", str(EXAMPLES / "baseline.otlp.json"), "--json-out", str(baseline_json), "--html-out", str(baseline_html), "--junit-out", str(baseline_junit)],
                 cwd=ROOT,
                 capture_output=True,
                 text=True,
             )
             fail_run = subprocess.run(
-                base + ["compare", "--suite", str(EXAMPLES / "suite.json"), "--baseline", str(EXAMPLES / "baseline.otlp.json"), "--candidate", str(EXAMPLES / "candidate.otlp.json"), "--json-out", str(candidate_json), "--html-out", str(candidate_html)],
+                base + ["compare", "--suite", str(EXAMPLES / "suite.json"), "--baseline", str(EXAMPLES / "baseline.otlp.json"), "--candidate", str(EXAMPLES / "candidate.otlp.json"), "--json-out", str(candidate_json), "--html-out", str(candidate_html), "--junit-out", str(candidate_junit)],
                 cwd=ROOT,
                 capture_output=True,
                 text=True,
@@ -113,8 +116,82 @@ class TracePipelineTests(unittest.TestCase):
             self.assertEqual(fail_run.returncode, 1, fail_run.stderr)
             self.assertTrue(baseline_html.is_file())
             self.assertTrue(candidate_html.is_file())
+            self.assertEqual(int(ET.parse(baseline_junit).getroot().attrib["failures"]), 0)
+            candidate_xml = ET.parse(candidate_junit).getroot()
+            self.assertGreater(int(candidate_xml.attrib["failures"]), 0)
+            self.assertEqual(candidate_xml.attrib["tests"], candidate_xml.find("testsuite").attrib["tests"])
             self.assertEqual(json.loads(baseline_json.read_text())["summary"]["status"], "pass")
             self.assertEqual(json.loads(candidate_json.read_text())["summary"]["status"], "fail")
+
+    def test_junit_marks_missing_evidence_as_failure_and_redacts_values(self):
+        report = score(
+            load_suite(EXAMPLES / "suite.json"),
+            [],
+        )
+        report["cases"][0]["assertions"][0]["evidence"] = [{
+            "attributes": {"customer.email": "private@example.test", "note": "bad\x00value"},
+        }]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "report.xml"
+            write_junit(report, path)
+            root = ET.parse(path).getroot()
+            rendered = path.read_text(encoding="utf-8")
+
+        self.assertEqual(root.attrib["tests"], "12")
+        self.assertEqual(root.attrib["failures"], "12")
+        self.assertNotIn("private@example.test", rendered)
+        self.assertNotIn("\x00", rendered)
+        self.assertIn("NotEvaluable", rendered)
+
+    def test_junit_output_paths_cannot_overwrite_inputs_or_other_reports(self):
+        base = [sys.executable, "-m", "tracebench", "score", "--suite", str(EXAMPLES / "suite.json"), "--traces", str(EXAMPLES / "baseline.otlp.json")]
+        with tempfile.TemporaryDirectory() as tmp:
+            shared = Path(tmp) / "shared.xml"
+            colliding_reports = subprocess.run(
+                base + ["--json-out", str(shared), "--junit-out", str(shared)],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+            overwrite_input = subprocess.run(
+                base + ["--junit-out", str(EXAMPLES / "suite.json")],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+        self.assertEqual(colliding_reports.returncode, 2)
+        self.assertIn("JSON and JUnit XML report outputs must be different files", colliding_reports.stderr)
+        self.assertEqual(overwrite_input.returncode, 2)
+        self.assertIn("would overwrite input --suite", overwrite_input.stderr)
+
+    def test_junit_comparison_fails_for_missing_and_unexpected_cases(self):
+        report = {
+            "suite_id": "comparison",
+            "cases": [
+                {
+                    "case_id": "missing-case",
+                    "change": "missing",
+                    "baseline": {"assertions": [{"id": "required-action"}]},
+                    "candidate": None,
+                },
+                {
+                    "case_id": "unexpected-case",
+                    "change": "added",
+                    "candidate": {"unexpected": True, "assertions": []},
+                },
+            ],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "comparison.xml"
+            write_junit(report, path)
+            root = ET.parse(path).getroot()
+
+        self.assertEqual(root.attrib["tests"], "2")
+        self.assertEqual(root.attrib["failures"], "2")
+        self.assertEqual(
+            [item.attrib["name"] for item in root.findall(".//testcase")],
+            ["required-action", "unexpected-case"],
+        )
 
     def test_cli_refuses_report_paths_that_overwrite_inputs_or_each_other(self):
         base = [sys.executable, "-m", "tracebench"]
@@ -153,14 +230,16 @@ class TracePipelineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             json_path = Path(tmp) / "nested" / "report.json"
             html_path = Path(tmp) / "report.html"
+            junit_path = Path(tmp) / "report.xml"
             write_json(report, json_path)
             write_html(report, html_path)
-            for artifact in (json_path, html_path):
+            write_junit(report, junit_path)
+            for artifact in (json_path, html_path, junit_path):
                 text = artifact.read_text()
                 self.assertNotIn("not-a-real-credential", text)
-                self.assertIn("[REDACTED]", text)
                 self.assertNotIn("ada@example.test", text)
-                self.assertIn("[REDACTED]", text)
+                if artifact != junit_path:
+                    self.assertIn("[REDACTED]", text)
 
     def test_custom_key_redaction_is_applied_to_json_and_html_evidence(self):
         report = evaluate_file(
@@ -314,15 +393,17 @@ class TracePipelineTests(unittest.TestCase):
             with self.assertRaisesRegex(InputError, "duplicate JSON key: schema_version"):
                 load_suite(path)
 
-    def test_identical_input_produces_byte_identical_json_and_html(self):
+    def test_identical_input_produces_byte_identical_json_html_and_junit(self):
         report = evaluate_file(EXAMPLES / "suite.json", EXAMPLES / "baseline.otlp.json")
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for iteration in (1, 2):
                 write_json(report, root / f"{iteration}.json")
                 write_html(report, root / f"{iteration}.html")
+                write_junit(report, root / f"{iteration}.xml")
             self.assertEqual((root / "1.json").read_bytes(), (root / "2.json").read_bytes())
             self.assertEqual((root / "1.html").read_bytes(), (root / "2.html").read_bytes())
+            self.assertEqual((root / "1.xml").read_bytes(), (root / "2.xml").read_bytes())
 
 
 if __name__ == "__main__":

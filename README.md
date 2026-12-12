@@ -18,7 +18,8 @@ tracebench score \
   --suite examples/suite.json \
   --traces examples/baseline.otlp.json \
   --json-out output/baseline.json \
-  --html-out output/baseline.html
+  --html-out output/baseline.html \
+  --junit-out output/baseline.junit.xml
 python scripts/demo.py --output output
 ```
 
@@ -32,7 +33,8 @@ tracebench compare \
   --baseline artifacts/baseline.otlp.json \
   --candidate artifacts/candidate.otlp.json \
   --json-out output/comparison.json \
-  --html-out output/comparison.html
+  --html-out output/comparison.html \
+  --junit-out output/comparison.junit.xml
 ```
 
 The command exits `0` when the candidate passes without missing or extra cases. It exits `1` for failed or not-evaluable assertions, regressions, missing cases, or unexpected cases. Invalid files and suite definitions exit `2` with a concise diagnostic.
@@ -58,7 +60,7 @@ See [examples/suite.json](examples/suite.json) for a complete suite. Missing evi
 
 The importer reads OTLP JSON exports with `resourceSpans`, `scopeSpans`, and spans. It normalizes trace/span IDs, parent IDs, nanosecond timestamps, resource and instrumentation-scope attributes, span attributes, events, links, and status. Common tool-name attributes include `gen_ai.tool.name`, `tool.name`, `toolName`, and `function.name`.
 
-Reports include assertion status, case-level baseline/candidate changes, and span IDs and attributes that support each result. JSON is deterministic for identical input. HTML is self-contained, escapes trace content, has no JavaScript, and needs no network access.
+Reports include assertion status, case-level baseline/candidate changes, and span IDs and attributes that support each result. JUnit XML emits one test per assertion for CI test publishers; failing and not-evaluable assertions both remain failures so missing evidence cannot turn a CI job green. JSON, HTML, and JUnit XML are deterministic for identical input. HTML is self-contained, escapes trace content, has no JavaScript, and needs no network access.
 
 ### Privacy
 
@@ -93,4 +95,4 @@ python -m unittest discover -s tests -v
 python scripts/demo.py --output /tmp/tracebench-demo
 ```
 
-The CI workflow installs the package on Python 3.11 and 3.12, runs the test suite, and executes the offline regression demo.
+The CI workflow covers the supported minimum (Python 3.11), the current stable release line (3.15), and the prior stable line (3.14); each job builds and installs the package, runs the test suite, and executes the offline regression demo.
