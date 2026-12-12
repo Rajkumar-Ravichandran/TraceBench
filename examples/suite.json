@@ -84,6 +84,10 @@
           "id": "merge-ran",
           "type": "required_tool",
           "tool": "merge_findings"
+        },
+        {
+          "id": "parent-topology-complete",
+          "type": "no_orphan_spans"
         }
       ]
     }

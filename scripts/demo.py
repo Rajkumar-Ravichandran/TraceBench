@@ -32,7 +32,8 @@ def main() -> int:
     write_html(result, args.output / "comparison.html")
     write_junit(result, args.output / "comparison.junit.xml")
     print(
-        "TraceBench demo passed: baseline 100%; candidate 50%; "
+        f"TraceBench demo passed: baseline {baseline['summary']['pass_rate']:.0%}; "
+        f"candidate {candidate['summary']['pass_rate']:.0%}; "
         f"{result['summary']['regressed']} regressed cases."
     )
     print(
