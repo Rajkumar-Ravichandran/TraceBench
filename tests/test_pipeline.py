@@ -116,6 +116,38 @@ class TracePipelineTests(unittest.TestCase):
             self.assertEqual(json.loads(baseline_json.read_text())["summary"]["status"], "pass")
             self.assertEqual(json.loads(candidate_json.read_text())["summary"]["status"], "fail")
 
+    def test_cli_refuses_report_paths_that_overwrite_inputs_or_each_other(self):
+        base = [sys.executable, "-m", "tracebench"]
+        with tempfile.TemporaryDirectory() as tmp:
+            suite_path = Path(tmp) / "suite.json"
+            suite_path.write_bytes((EXAMPLES / "suite.json").read_bytes())
+            suite_before = suite_path.read_bytes()
+            shared_output = Path(tmp) / "report.out"
+            overwrite_input = subprocess.run(
+                base + [
+                    "score", "--suite", str(suite_path), "--traces",
+                    str(EXAMPLES / "baseline.otlp.json"), "--json-out", str(suite_path),
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(suite_path.read_bytes(), suite_before)
+            output_collision = subprocess.run(
+                base + [
+                    "score", "--suite", str(suite_path), "--traces",
+                    str(EXAMPLES / "baseline.otlp.json"), "--json-out", str(shared_output),
+                    "--html-out", str(shared_output),
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+        self.assertEqual(overwrite_input.returncode, 2)
+        self.assertIn("would overwrite input", overwrite_input.stderr)
+        self.assertEqual(output_collision.returncode, 2)
+        self.assertIn("JSON and HTML report outputs must be different", output_collision.stderr)
+
     def test_default_reports_redact_nested_credentials_and_personal_data(self):
         report = evaluate_file(EXAMPLES / "suite.json", EXAMPLES / "baseline.otlp.json")
         with tempfile.TemporaryDirectory() as tmp:

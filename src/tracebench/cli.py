@@ -8,10 +8,32 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .errors import TraceBenchError
+from .errors import InputError, TraceBenchError
 from .evaluate import compare, evaluate_file, load_suite
 from .otel import load_otlp
 from .report import write_html, write_json
+
+
+def _same_path(first: Path, second: Path) -> bool:
+    try:
+        return first.samefile(second)
+    except (OSError, RuntimeError):
+        return first.resolve() == second.resolve()
+
+
+def _validate_output_paths(
+    json_path: Path | None,
+    html_path: Path | None,
+    inputs: dict[str, Path],
+) -> None:
+    outputs = [("JSON", json_path), ("HTML", html_path)]
+    selected = [(label, path) for label, path in outputs if path is not None]
+    if len(selected) == 2 and _same_path(selected[0][1], selected[1][1]):
+        raise InputError("JSON and HTML report outputs must be different files")
+    for output_label, output_path in selected:
+        for input_label, input_path in inputs.items():
+            if _same_path(output_path, input_path):
+                raise InputError(f"{output_label} report output would overwrite input {input_label}")
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -59,6 +81,13 @@ def main(argv: list[str] | None = None) -> int:
                 "cases": sorted(trace.case_id for trace in traces if trace.case_id),
             }, sort_keys=True))
             return 0
+        inputs = {"--suite": args.suite}
+        if args.command == "score":
+            inputs["--traces"] = args.traces
+        else:
+            inputs["--baseline"] = args.baseline
+            inputs["--candidate"] = args.candidate
+        _validate_output_paths(args.json_out, args.html_out, inputs)
         suite = load_suite(args.suite)
         if args.command == "score":
             report = evaluate_file(args.suite, args.traces, tuple(args.redact_key))
