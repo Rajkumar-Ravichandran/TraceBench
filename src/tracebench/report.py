@@ -226,16 +226,21 @@ code{{background:#f1f4f8;padding:.1rem .25rem;overflow-wrap:anywhere}}
   .report-table tr{{margin:1rem 0;border:1px solid #ccd3df;border-radius:.6rem;overflow:hidden;background:white}}
   .report-table td{{display:grid;grid-template-columns:minmax(6.75rem,35%) minmax(0,1fr);gap:.5rem;border:0;border-bottom:1px solid #e5e9f0;padding:.6rem}}
   .report-table td::before{{content:attr(data-label);font-weight:650;color:#41506a}}
+  .report-table td:last-child{{display:block}}
+  .report-table td:last-child::before{{display:block;margin-bottom:.35rem}}
   .report-table td:last-child{{border-bottom:0}}
   .report-table details,.report-table pre{{min-width:0;max-width:100%}}
+  .report-table td:last-child pre{{max-height:none;overflow:visible}}
 }}
 </style></head>
-<body><h1>TraceBench evaluation report</h1>
+<body><main>
+<h1>TraceBench evaluation report</h1>
 <p>Suite: <code>{_cell(report.get('suite_id'))}</code></p>
 <p class="status" aria-label="Report status">Status: {_cell(summary.get('status','unknown'))}</p>
 <section class="summary" aria-label="Evaluation summary">{summary_cards}</section>
 <table class="report-table"><thead><tr><th>Case</th><th>Assertion</th><th>Result</th><th>Finding</th><th>Span evidence</th></tr></thead>
-<tbody>{''.join(rows)}</tbody></table></body></html>
+<tbody>{''.join(rows)}</tbody></table>
+</main></body></html>
 """
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
