@@ -535,6 +535,25 @@ class TracePipelineTests(unittest.TestCase):
             with self.assertRaisesRegex(InputError, "duplicate JSON key: resourceSpans"):
                 load_otlp(duplicate)
 
+    def test_otlp_any_value_rejects_multiple_value_fields_in_any_order(self):
+        raw = json.loads((EXAMPLES / "baseline.otlp.json").read_text())
+        span = raw["resourceSpans"][0]["scopeSpans"][0]["spans"][0]
+        attribute = next(item for item in span["attributes"] if item["key"] == "workflow.version")
+        variants = (
+            {"stringValue": "string-choice", "intValue": "7"},
+            {"intValue": "7", "stringValue": "string-choice"},
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for index, value in enumerate(variants):
+                attribute["value"] = value
+                path = Path(tmp) / f"invalid-{index}.json"
+                path.write_text(json.dumps(raw))
+                with self.subTest(value=value), self.assertRaisesRegex(
+                    InputError, "AnyValue must contain exactly one value field"
+                ):
+                    load_otlp(path)
+
     def test_suite_schema_rejects_duplicate_ids_unknown_assertions_and_bad_limits(self):
         base = {"schema_version": 1, "id": "bad", "cases": [{"id": "case", "assertions": [{"type": "required_tool", "tool": "x"}]}]}
         bad_cases = json.loads(json.dumps(base))
