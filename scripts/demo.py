@@ -7,7 +7,7 @@ import argparse
 from pathlib import Path
 
 from tracebench.evaluate import compare, evaluate_file, load_suite
-from tracebench.report import write_html, write_json
+from tracebench.report import write_html, write_json, write_junit
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "examples"
@@ -30,11 +30,15 @@ def main() -> int:
     args.output.mkdir(parents=True, exist_ok=True)
     write_json(result, args.output / "comparison.json")
     write_html(result, args.output / "comparison.html")
+    write_junit(result, args.output / "comparison.junit.xml")
     print(
         "TraceBench demo passed: baseline 100%; candidate 50%; "
         f"{result['summary']['regressed']} regressed cases."
     )
-    print(f"Reports: {args.output / 'comparison.json'} and {args.output / 'comparison.html'}")
+    print(
+        f"Reports: {args.output / 'comparison.json'}, {args.output / 'comparison.html'}, "
+        f"and {args.output / 'comparison.junit.xml'}"
+    )
     return 0
 
 

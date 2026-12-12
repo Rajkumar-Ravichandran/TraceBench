@@ -11,7 +11,7 @@ from . import __version__
 from .errors import InputError, TraceBenchError
 from .evaluate import compare, evaluate_file, load_suite
 from .otel import load_otlp
-from .report import write_html, write_json
+from .report import write_html, write_json, write_junit
 
 
 def _same_path(first: Path, second: Path) -> bool:
@@ -24,12 +24,15 @@ def _same_path(first: Path, second: Path) -> bool:
 def _validate_output_paths(
     json_path: Path | None,
     html_path: Path | None,
+    junit_path: Path | None,
     inputs: dict[str, Path],
 ) -> None:
-    outputs = [("JSON", json_path), ("HTML", html_path)]
+    outputs = [("JSON", json_path), ("HTML", html_path), ("JUnit XML", junit_path)]
     selected = [(label, path) for label, path in outputs if path is not None]
-    if len(selected) == 2 and _same_path(selected[0][1], selected[1][1]):
-        raise InputError("JSON and HTML report outputs must be different files")
+    for index, (first_label, first_path) in enumerate(selected):
+        for second_label, second_path in selected[index + 1:]:
+            if _same_path(first_path, second_path):
+                raise InputError(f"{first_label} and {second_label} report outputs must be different files")
     for output_label, output_path in selected:
         for input_label, input_path in inputs.items():
             if _same_path(output_path, input_path):
@@ -49,6 +52,7 @@ def _parser() -> argparse.ArgumentParser:
     score.add_argument("--traces", required=True, type=Path)
     score.add_argument("--json-out", type=Path)
     score.add_argument("--html-out", type=Path)
+    score.add_argument("--junit-out", type=Path, help="write a CI-friendly JUnit XML report")
     score.add_argument("--redact-key", action="append", default=[], help="attribute key to redact in reports; repeat as needed")
 
     comparison = commands.add_parser("compare", help="compare baseline and candidate trace exports")
@@ -57,15 +61,18 @@ def _parser() -> argparse.ArgumentParser:
     comparison.add_argument("--candidate", required=True, type=Path)
     comparison.add_argument("--json-out", type=Path)
     comparison.add_argument("--html-out", type=Path)
+    comparison.add_argument("--junit-out", type=Path, help="write a CI-friendly JUnit XML report")
     comparison.add_argument("--redact-key", action="append", default=[], help="attribute key to redact in reports; repeat as needed")
     return parser
 
 
-def _emit(report: dict, json_path: Path | None, html_path: Path | None) -> None:
+def _emit(report: dict, json_path: Path | None, html_path: Path | None, junit_path: Path | None) -> None:
     if json_path:
         write_json(report, json_path)
     if html_path:
         write_html(report, html_path)
+    if junit_path:
+        write_junit(report, junit_path)
     print(json.dumps(report["summary"], sort_keys=True))
 
 
@@ -87,7 +94,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             inputs["--baseline"] = args.baseline
             inputs["--candidate"] = args.candidate
-        _validate_output_paths(args.json_out, args.html_out, inputs)
+        _validate_output_paths(args.json_out, args.html_out, args.junit_out, inputs)
         suite = load_suite(args.suite)
         if args.command == "score":
             report = evaluate_file(args.suite, args.traces, tuple(args.redact_key))
@@ -96,7 +103,7 @@ def main(argv: list[str] | None = None) -> int:
             baseline = evaluate_file(args.suite, args.baseline, redaction_keys)
             candidate = evaluate_file(args.suite, args.candidate, redaction_keys)
             report = compare(suite, baseline, candidate)
-        _emit(report, args.json_out, args.html_out)
+        _emit(report, args.json_out, args.html_out, args.junit_out)
         return 0 if report["summary"]["status"] == "pass" else 1
     except TraceBenchError as exc:
         print(f"tracebench: {exc}", file=sys.stderr)

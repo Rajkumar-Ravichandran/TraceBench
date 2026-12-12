@@ -1,17 +1,116 @@
-"""Deterministic JSON and standalone HTML report writers."""
+"""Deterministic JSON, JUnit XML, and standalone HTML report writers."""
 
 from __future__ import annotations
 
 import html
 import json
+import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
+
+from .privacy import redact
 
 
 def write_json(report: dict[str, Any], path: str | Path) -> None:
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+_XML_INVALID = re.compile("[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]")
+
+
+def _xml_safe(value: Any) -> str:
+    text = str(value)
+    return _XML_INVALID.sub("�", text)
+
+
+def _junit_results(report: dict[str, Any]) -> list[tuple[str, str, str, dict[str, Any] | None]]:
+    """Flatten score and comparison reports to one JUnit testcase per assertion."""
+    flattened = []
+    for case in report.get("cases", []):
+        if "assertions" in case:
+            if case.get("unexpected"):
+                flattened.append((case.get("id", "unknown"), "unexpected-case", "fail", {
+                    "message": "trace case is absent from the evaluation suite",
+                }))
+            else:
+                flattened.extend(
+                    (case.get("id", "unknown"), item.get("id") or item.get("type", "assertion"),
+                     item.get("status", "not_evaluable"), item)
+                    for item in case.get("assertions", [])
+                )
+            continue
+
+        case_id = case.get("case_id", "unknown")
+        candidate = case.get("candidate")
+        baseline = case.get("baseline")
+        if candidate is None:
+            prior = baseline.get("assertions", []) if isinstance(baseline, dict) else []
+            if prior:
+                flattened.extend((case_id, item.get("id") or item.get("type", "assertion"), "fail", {
+                    "message": "case is missing from the candidate trace export",
+                    "baseline": item,
+                }) for item in prior)
+            else:
+                flattened.append((case_id, "missing-case", "fail", {
+                    "message": "case is missing from the candidate trace export",
+                }))
+        elif candidate.get("unexpected"):
+            flattened.append((case_id, "unexpected-case", "fail", {
+                "message": "trace case is absent from the evaluation suite",
+            }))
+        elif candidate.get("assertions"):
+            flattened.extend(
+                (case_id, item.get("id") or item.get("type", "assertion"),
+                 item.get("status", "not_evaluable"), item)
+                for item in candidate["assertions"]
+            )
+        else:
+            flattened.append((case_id, "case-result", "fail", {
+                "message": f"case comparison status: {case.get('change', 'unknown')}",
+            }))
+    return flattened
+
+
+def write_junit(report: dict[str, Any], path: str | Path) -> None:
+    """Write a deterministic JUnit XML report; not-evaluable results fail closed."""
+    report = redact(report)
+    suite_id = _xml_safe(report.get("suite_id", "tracebench"))
+    results = _junit_results(report)
+    failures = sum(status != "pass" for _, _, status, _ in results)
+    root = ET.Element("testsuites", {
+        "name": "TraceBench",
+        "tests": str(len(results)),
+        "failures": str(failures),
+        "errors": "0",
+        "skipped": "0",
+    })
+    suite = ET.SubElement(root, "testsuite", {
+        "name": suite_id,
+        "tests": str(len(results)),
+        "failures": str(failures),
+        "errors": "0",
+        "skipped": "0",
+    })
+    for case_id, assertion_id, status, details in results:
+        testcase = ET.SubElement(suite, "testcase", {
+            "classname": _xml_safe(f"{suite_id}.{case_id}"),
+            "name": _xml_safe(assertion_id),
+            "time": "0",
+        })
+        if status != "pass":
+            message = details.get("message", "result was not evaluable") if details else "result was not evaluable"
+            failure = ET.SubElement(testcase, "failure", {
+                "type": "AssertionFailure" if status == "fail" else "NotEvaluable",
+                "message": _xml_safe(message),
+            })
+            failure.text = _xml_safe(json.dumps(details, sort_keys=True, ensure_ascii=False)) if details else _xml_safe(message)
+
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(ET.tostring(root, encoding="utf-8", xml_declaration=True) + b"\n")
 
 
 def _cell(value: Any) -> str:
