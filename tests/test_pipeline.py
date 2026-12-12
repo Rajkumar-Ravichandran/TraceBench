@@ -521,6 +521,21 @@ class TracePipelineTests(unittest.TestCase):
                 with self.subTest(message=message), self.assertRaisesRegex(InputError, message):
                     load_suite(path)
 
+    def test_suite_rejects_non_string_assertion_types_cleanly(self):
+        for invalid_type in ([], {}):
+            suite = {
+                "schema_version": 1,
+                "id": "bad-type",
+                "cases": [{"id": "case", "assertions": [{"type": invalid_type}]}],
+            }
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "suite.json"
+                path.write_text(json.dumps(suite))
+                with self.subTest(invalid_type=invalid_type), self.assertRaisesRegex(
+                    InputError, "assertion 1 has an unsupported type"
+                ):
+                    load_suite(path)
+
     def test_suite_rejects_duplicate_json_keys_instead_of_using_last_value(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "duplicate-suite.json"

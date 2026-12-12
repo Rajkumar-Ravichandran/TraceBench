@@ -54,7 +54,11 @@ def load_suite(path: str | Path) -> dict[str, Any]:
             raise InputError(f"case {case_id} must contain a non-empty assertions array")
         assertion_ids: set[str] = set()
         for index, assertion in enumerate(assertions, 1):
-            if not isinstance(assertion, dict) or assertion.get("type") not in _ALLOWED:
+            if (
+                not isinstance(assertion, dict)
+                or not isinstance(assertion.get("type"), str)
+                or assertion["type"] not in _ALLOWED
+            ):
                 raise InputError(f"case {case_id} assertion {index} has an unsupported type")
             assertion_id = assertion.get("id", f"{assertion['type']}-{index}")
             if not isinstance(assertion_id, str) or not assertion_id.strip() or assertion_id in assertion_ids:
