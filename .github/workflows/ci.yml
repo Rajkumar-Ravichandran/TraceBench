@@ -24,6 +24,11 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install package
         run: python -m pip install .
+      - name: Smoke test installed CLI offline
+        run: |
+          tracebench validate-suite examples/suite.json
+          tracebench validate examples/baseline.otlp.json
+          tracebench score --suite examples/suite.json --traces examples/baseline.otlp.json
       - name: Run tests
         run: python -m unittest discover -s tests -v
       - name: Run offline acceptance demo
