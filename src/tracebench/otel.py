@@ -70,6 +70,12 @@ class Trace:
 def _any_value(raw: Any) -> Any:
     if not isinstance(raw, dict):
         raise InputError("OTLP attribute value must be an AnyValue object")
+    value_fields = {
+        "stringValue", "boolValue", "intValue", "doubleValue",
+        "arrayValue", "kvlistValue", "bytesValue",
+    }
+    if len(value_fields.intersection(raw)) > 1:
+        raise InputError("OTLP AnyValue must contain exactly one value field")
     for key, value in raw.items():
         if key == "stringValue" and isinstance(value, str):
             return value
