@@ -150,6 +150,8 @@ def _status(raw: Any) -> str:
     if not isinstance(raw, dict):
         raise InputError("span status must be an object")
     code = raw.get("code", 0)
+    if isinstance(code, bool) or not isinstance(code, (int, str)):
+        raise InputError(f"unsupported OTLP status code: {code!r}")
     if code in ("STATUS_CODE_OK", 1, "1"):
         return "OK"
     if code in ("STATUS_CODE_ERROR", 2, "2"):

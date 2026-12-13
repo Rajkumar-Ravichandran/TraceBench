@@ -598,6 +598,24 @@ class TracePipelineTests(unittest.TestCase):
             with self.assertRaisesRegex(InputError, "duplicate JSON key: resourceSpans"):
                 load_otlp(duplicate)
 
+    def test_otlp_status_rejects_boolean_and_float_codes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for index, code in enumerate((True, False, 1.0, 2.0)):
+                raw = json.loads((EXAMPLES / "baseline.otlp.json").read_text())
+                raw["resourceSpans"][0]["scopeSpans"][0]["spans"][0]["status"][
+                    "code"
+                ] = code
+                path = Path(tmp) / f"invalid-status-{index}.json"
+                path.write_text(json.dumps(raw))
+
+                with (
+                    self.subTest(code=code),
+                    self.assertRaisesRegex(
+                        InputError, f"unsupported OTLP status code: {code!r}"
+                    ),
+                ):
+                    load_otlp(path)
+
     def test_otlp_any_value_rejects_multiple_value_fields_in_any_order(self):
         raw = json.loads((EXAMPLES / "baseline.otlp.json").read_text())
         span = raw["resourceSpans"][0]["scopeSpans"][0]["spans"][0]
