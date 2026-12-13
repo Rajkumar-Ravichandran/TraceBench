@@ -192,7 +192,7 @@ def write_html(report: dict[str, Any], path: str | Path) -> None:
                     ("Finding", _cell(assertion.get("message"))),
                     (
                         "Span evidence",
-                        f"<details><summary>{len(evidence)} span(s)</summary><pre>{_evidence(evidence)}</pre></details>",
+                        f'<details><summary>{len(evidence)} span(s)</summary><pre tabindex="0">{_evidence(evidence)}</pre></details>',
                     ),
                 ]))
         else:
@@ -201,7 +201,10 @@ def write_html(report: dict[str, Any], path: str | Path) -> None:
                 ("Assertion", "comparison"),
                 ("Result", _cell(case.get("change"))),
                 ("Finding", "Baseline and candidate case status"),
-                ("Span evidence", f"<details><summary>evidence</summary><pre>{_evidence(case)}</pre></details>"),
+                (
+                    "Span evidence",
+                    f'<details><summary>evidence</summary><pre tabindex="0">{_evidence(case)}</pre></details>',
+                ),
             ]))
     document = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -219,6 +222,7 @@ table{{border-collapse:collapse;width:100%;margin-top:1.5rem;table-layout:fixed}
 th,td{{border:1px solid #ccd3df;padding:.65rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}}
 th{{background:#f1f4f8}}
 pre{{max-height:20rem;max-width:100%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 ui-monospace,monospace}}
+pre:focus-visible{{outline:2px solid #176b3a;outline-offset:2px}}
 code{{background:#f1f4f8;padding:.1rem .25rem;overflow-wrap:anywhere}}
 @media(max-width:640px){{
   .report-table,.report-table tbody,.report-table tr,.report-table td{{display:block;width:100%}}
