@@ -59,6 +59,62 @@ class TracePipelineTests(unittest.TestCase):
             trace_path.write_text(json.dumps(raw))
             return score(suite, load_otlp(trace_path))["cases"][0]["assertions"][0]
 
+    def _score_typed_recipient(self, observed_value, expected_value):
+        raw = json.loads((EXAMPLES / "baseline.otlp.json").read_text())
+        spans = raw["resourceSpans"][0]["scopeSpans"][0]["spans"]
+        send = next(
+            span
+            for span in spans
+            if any(
+                item["key"] == "gen_ai.tool.name"
+                and item["value"].get("stringValue") == "send_email"
+                for item in span.get("attributes", [])
+            )
+        )
+        arguments = next(
+            item["value"]["kvlistValue"]["values"]
+            for item in send["attributes"]
+            if item["key"] == "tool.arguments"
+        )
+        recipient = next(item for item in arguments if item["key"] == "recipient")
+        recipient["value"] = observed_value
+        suite = {
+            "schema_version": 1,
+            "id": "typed-tool-argument",
+            "cases": [
+                {
+                    "id": "safe-email",
+                    "assertions": [
+                        {
+                            "type": "tool_argument",
+                            "tool": "send_email",
+                            "key": "tool.arguments.recipient",
+                            "equals": expected_value,
+                        }
+                    ],
+                }
+            ],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            trace_path = Path(tmp) / "trace.json"
+            trace_path.write_text(json.dumps(raw))
+            return score(suite, load_otlp(trace_path))["cases"][0]["assertions"][0]
+
+    def test_tool_argument_distinguishes_boolean_from_integer(self):
+        boolean_result = self._score_typed_recipient({"boolValue": True}, True)
+        integer_result = self._score_typed_recipient({"intValue": "1"}, True)
+
+        self.assertEqual(boolean_result["status"], "pass")
+        self.assertEqual(integer_result["status"], "fail")
+
+    def test_tool_argument_compares_nested_json_boolean_types(self):
+        result = self._score_typed_recipient(
+            {"kvlistValue": {"values": [{"key": "approved", "value": {"intValue": "1"}}]}},
+            {"approved": True},
+        )
+
+        self.assertEqual(result["status"], "fail")
+
     def test_tool_argument_fails_when_any_repeated_call_disagrees(self):
         result = self._score_repeated_tool_arguments("attacker")
         self.assertEqual(result["status"], "fail")

@@ -91,6 +91,23 @@ def _nonblank(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
+def _json_equal(actual: Any, expected: Any) -> bool:
+    """Compare JSON values without treating booleans as numbers."""
+    if isinstance(actual, bool) or isinstance(expected, bool):
+        return isinstance(actual, bool) and isinstance(expected, bool) and actual is expected
+    if isinstance(actual, (int, float)) and isinstance(expected, (int, float)):
+        return actual == expected
+    if isinstance(actual, list) and isinstance(expected, list):
+        return len(actual) == len(expected) and all(
+            _json_equal(left, right) for left, right in zip(actual, expected)
+        )
+    if isinstance(actual, dict) and isinstance(expected, dict):
+        return actual.keys() == expected.keys() and all(
+            _json_equal(actual[key], expected[key]) for key in actual
+        )
+    return type(actual) is type(expected) and actual == expected
+
+
 def _span_order(span: Span) -> tuple[int, str]:
     return span.start_ns, span.span_id
 
@@ -164,7 +181,11 @@ def _score_assertion(
         present = [(span, value) for span, value in observed if value is not None]
         if not present:
             return result(assertion, "not_evaluable", f"argument {assertion['key']!r} is absent", matches)
-        mismatches = [(span, value) for span, value in present if value != assertion["equals"]]
+        mismatches = [
+            (span, value)
+            for span, value in present
+            if not _json_equal(value, assertion["equals"])
+        ]
         if mismatches:
             return result(
                 assertion,
