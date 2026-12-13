@@ -252,6 +252,37 @@ class TracePipelineTests(unittest.TestCase):
         self.assertEqual(output_collision.returncode, 2)
         self.assertIn("JSON and HTML report outputs must be different", output_collision.stderr)
 
+    def test_cli_reports_unwritable_report_paths_without_traceback(self):
+        base = [
+            sys.executable,
+            "-m",
+            "tracebench",
+            "score",
+            "--suite",
+            str(EXAMPLES / "suite.json"),
+            "--traces",
+            str(EXAMPLES / "baseline.otlp.json"),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            blocker = Path(tmp) / "not-a-directory"
+            blocker.write_text("blocker")
+            for option, filename in (
+                ("--json-out", "report.json"),
+                ("--html-out", "report.html"),
+                ("--junit-out", "report.xml"),
+            ):
+                with self.subTest(option=option):
+                    result = subprocess.run(
+                        base + [option, str(blocker / filename)],
+                        cwd=ROOT,
+                        check=False,
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn("tracebench: cannot write", result.stderr)
+                    self.assertNotIn("Traceback", result.stderr)
+
     def test_default_reports_redact_nested_credentials_and_personal_data(self):
         report = evaluate_file(EXAMPLES / "suite.json", EXAMPLES / "baseline.otlp.json")
         with tempfile.TemporaryDirectory() as tmp:

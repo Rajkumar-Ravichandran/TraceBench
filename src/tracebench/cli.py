@@ -70,12 +70,19 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _emit(report: dict, json_path: Path | None, html_path: Path | None, junit_path: Path | None) -> None:
-    if json_path:
-        write_json(report, json_path)
-    if html_path:
-        write_html(report, html_path)
-    if junit_path:
-        write_junit(report, junit_path)
+    outputs = (
+        ("JSON", write_json, json_path),
+        ("HTML", write_html, html_path),
+        ("JUnit XML", write_junit, junit_path),
+    )
+    for label, writer, path in outputs:
+        if path is None:
+            continue
+        try:
+            writer(report, path)
+        except OSError as exc:
+            reason = exc.strerror or "filesystem error"
+            raise InputError(f"cannot write {label} report {path}: {reason}") from exc
     print(json.dumps(report["summary"], sort_keys=True))
 
 
