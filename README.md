@@ -6,7 +6,7 @@ Its focus is **trace evidence**: compare the tool actions and recorded outcomes 
 
 ## Quick start
 
-Requires Python 3.11 or newer.
+Requires Python 3.13 or newer. The project is tested on Python 3.13.18 and 3.15.3.
 
 ```bash
 python -m venv .venv
