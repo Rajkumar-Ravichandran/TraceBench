@@ -6,7 +6,7 @@ Its focus is **trace evidence**: compare the tool actions and recorded outcomes 
 
 ## Quick start
 
-Requires Python 3.11 or newer.
+Requires Python 3.13 or newer. The project is validated locally on Python 3.13 and 3.15.
 
 ```bash
 python -m venv .venv
@@ -97,4 +97,9 @@ python -m unittest discover -s tests -v
 python scripts/demo.py --output /tmp/tracebench-demo
 ```
 
-The CI workflow covers the supported minimum (Python 3.11), the current stable release line (3.15), and the prior stable line (3.14); each job builds and installs the package, runs the test suite, and executes the offline regression demo.
+Run the test suite and offline demo locally:
+
+```bash
+python -m unittest discover -s tests -v
+python scripts/demo.py --output /tmp/tracebench-demo
+```
