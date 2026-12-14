@@ -190,7 +190,9 @@ def load_otlp(path: str | Path) -> list[Trace]:
     for resource_block in resources:
         if not isinstance(resource_block, dict):
             raise InputError("each resourceSpans entry must be an object")
-        resource_raw = resource_block.get("resource") or {}
+        resource_raw = resource_block.get("resource", {})
+        if resource_raw is None:
+            resource_raw = {}
         if not isinstance(resource_raw, dict):
             raise InputError("resourceSpans.resource must be an object")
         resource = _attributes(resource_raw.get("attributes", []))
@@ -200,7 +202,9 @@ def load_otlp(path: str | Path) -> list[Trace]:
         for scope in scopes:
             if not isinstance(scope, dict) or not isinstance(scope.get("spans"), list):
                 raise InputError("each scopeSpans entry must contain spans array")
-            scope_raw = scope.get("scope") or {}
+            scope_raw = scope.get("scope", {})
+            if scope_raw is None:
+                scope_raw = {}
             if not isinstance(scope_raw, dict):
                 raise InputError("scopeSpans.scope must be an object")
             instrumentation_scope = {

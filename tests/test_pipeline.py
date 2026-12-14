@@ -578,6 +578,12 @@ class TracePipelineTests(unittest.TestCase):
         bad_time = json.loads(json.dumps(valid))
         bad_time["resourceSpans"][0]["scopeSpans"][0]["spans"][0]["endTimeUnixNano"] = "-1"
         cases.append((bad_time, "endTimeUnixNano must be non-negative"))
+        bad_resource = json.loads(json.dumps(valid))
+        bad_resource["resourceSpans"][0]["resource"] = []
+        cases.append((bad_resource, "resourceSpans.resource must be an object"))
+        bad_scope = json.loads(json.dumps(valid))
+        bad_scope["resourceSpans"][0]["scopeSpans"][0]["scope"] = []
+        cases.append((bad_scope, "scopeSpans.scope must be an object"))
         duplicate = json.loads(json.dumps(valid))
         duplicate["resourceSpans"][0]["scopeSpans"][0]["spans"].append(
             duplicate["resourceSpans"][0]["scopeSpans"][0]["spans"][0]
