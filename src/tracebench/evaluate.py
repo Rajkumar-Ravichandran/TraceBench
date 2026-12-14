@@ -16,6 +16,7 @@ _ALLOWED = {
     "required_tool",
     "forbidden_tool",
     "tool_argument",
+    "max_tool_calls",
     "ordered_tools",
     "approval_before_tool",
     "no_tool_errors",
@@ -71,6 +72,12 @@ def load_suite(path: str | Path) -> dict[str, Any]:
             if assertion["type"] == "tool_argument":
                 if not _nonblank(assertion.get("tool")) or not _nonblank(assertion.get("key")) or "equals" not in assertion:
                     raise InputError("tool_argument requires tool, key, and equals")
+            if assertion["type"] == "max_tool_calls":
+                limit = assertion.get("limit")
+                if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
+                    raise InputError("max_tool_calls limit must be a non-negative integer")
+                if "tool" in assertion and not _nonblank(assertion["tool"]):
+                    raise InputError("max_tool_calls tool must be a non-empty string when provided")
             if assertion["type"] == "ordered_tools":
                 tools = assertion.get("tools")
                 if not isinstance(tools, list) or len(tools) < 2 or any(not _nonblank(t) for t in tools):
@@ -190,6 +197,32 @@ def _score_assertion(
             matches,
             actual=[value for _, value in observed],
             expected=assertion["equals"],
+        )
+    if kind == "max_tool_calls":
+        identified_tools = _tools(trace)
+        if not identified_tools:
+            return result(assertion, "not_evaluable", "trace contains no identified tool spans")
+        matches = _tools(trace, assertion.get("tool"))
+        if assertion.get("tool") and not matches:
+            return result(
+                assertion,
+                "not_evaluable",
+                f"no span found for tool {assertion['tool']!r}; call count cannot be verified",
+            )
+        actual = len(matches)
+        limit = assertion["limit"]
+        passed = actual <= limit
+        target = f" for tool {assertion['tool']!r}" if assertion.get("tool") else ""
+        call_word = "call" if actual == 1 else "calls"
+        return result(
+            assertion,
+            "pass" if passed else "fail",
+            f"{actual} identified tool {call_word}{target} "
+            f"{'is' if actual == 1 else 'are'} {'within' if passed else 'above'} the limit of {limit}",
+            matches,
+            actual=actual,
+            limit=limit,
+            tool=assertion.get("tool"),
         )
     if kind == "ordered_tools":
         sequence = []

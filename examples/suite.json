@@ -44,6 +44,12 @@
           "tool": "fetch_documents"
         },
         {
+          "id": "fetch-call-limit",
+          "type": "max_tool_calls",
+          "tool": "fetch_documents",
+          "limit": 1
+        },
+        {
           "id": "summarize-source",
           "type": "required_tool",
           "tool": "summarize_evidence"

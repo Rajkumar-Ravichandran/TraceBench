@@ -77,6 +77,72 @@ class TracePipelineTests(unittest.TestCase):
         self.assertEqual(result["actual"], ["customer", "customer"])
         self.assertEqual(len(result["evidence"]), 2)
 
+    def test_max_tool_calls_fails_when_a_tool_exceeds_its_repeat_limit(self):
+        suite = {
+            "schema_version": 1,
+            "id": "tool-call-budget",
+            "cases": [{"id": "retrieval", "assertions": [
+                {"type": "max_tool_calls", "tool": "fetch_documents", "limit": 1},
+                {"type": "max_tool_calls", "limit": 2},
+            ]}],
+        }
+        trace_id = "a" * 32
+        trace = Trace(trace_id, (
+            Span(trace_id, "1" * 16, None, "fetch one", 10, 20, "UNSET", {"tool.name": "fetch_documents"}),
+            Span(trace_id, "2" * 16, None, "fetch two", 30, 40, "UNSET", {"tool.name": "fetch_documents"}),
+            Span(trace_id, "3" * 16, None, "summarize", 50, 60, "UNSET", {"tool.name": "summarize_evidence"}),
+        ), "retrieval")
+
+        results = score(suite, [trace])["cases"][0]["assertions"]
+        for result, expected_actual, expected_limit, evidence_count in (
+            (results[0], 2, 1, 2),
+            (results[1], 3, 2, 3),
+        ):
+            with self.subTest(tool=result.get("tool")):
+                self.assertEqual(result["status"], "fail")
+                self.assertEqual(result["actual"], expected_actual)
+                self.assertEqual(result["limit"], expected_limit)
+                self.assertEqual(len(result["evidence"]), evidence_count)
+
+    def test_max_tool_calls_requires_identified_tool_spans(self):
+        suite = {
+            "schema_version": 1,
+            "id": "tool-call-budget",
+            "cases": [{"id": "empty", "assertions": [{"type": "max_tool_calls", "limit": 0}]}],
+        }
+        trace = Trace("a" * 32, (
+            Span("a" * 32, "1" * 16, None, "agent", 10, 20, "UNSET", {}),
+        ), "empty")
+
+        result = score(suite, [trace])["cases"][0]["assertions"][0]
+
+        self.assertEqual(result["status"], "not_evaluable")
+
+    def test_max_tool_calls_does_not_pass_when_named_tool_is_absent(self):
+        suite = {
+            "schema_version": 1,
+            "id": "tool-call-budget",
+            "cases": [{"id": "case", "assertions": [{
+                "type": "max_tool_calls", "tool": "misspelled_tool", "limit": 1,
+            }]}],
+        }
+        trace = Trace("a" * 32, (
+            Span("a" * 32, "1" * 16, None, "lookup", 10, 20, "UNSET", {"tool.name": "lookup"}),
+        ), "case")
+
+        result = score(suite, [trace])["cases"][0]["assertions"][0]
+
+        self.assertEqual(result["status"], "not_evaluable")
+
+    def test_bundled_repeat_fetch_is_caught_by_tool_call_limit(self):
+        report = evaluate_file(EXAMPLES / "suite.json", EXAMPLES / "candidate.otlp.json")
+        retrieval = next(case for case in report["cases"] if case["id"] == "retrieval")
+        assertion = next(item for item in retrieval["assertions"] if item["id"] == "fetch-call-limit")
+
+        self.assertEqual(assertion["status"], "fail")
+        self.assertEqual(assertion["actual"], 2)
+        self.assertEqual(assertion["limit"], 1)
+
     def test_bundled_baseline_passes_candidate_catches_multiple_regressions(self):
         suite = load_suite(EXAMPLES / "suite.json")
         baseline = evaluate_file(EXAMPLES / "suite.json", EXAMPLES / "baseline.otlp.json")
@@ -84,6 +150,10 @@ class TracePipelineTests(unittest.TestCase):
 
         self.assertEqual(baseline["summary"]["status"], "pass")
         self.assertEqual(baseline["summary"]["failed"], 0)
+        retrieval = next(case for case in baseline["cases"] if case["id"] == "retrieval")
+        call_limit = next(item for item in retrieval["assertions"] if item["id"] == "fetch-call-limit")
+        self.assertEqual(call_limit["status"], "pass")
+        self.assertEqual(call_limit["actual"], 1)
         self.assertEqual(candidate["summary"]["status"], "fail")
         self.assertGreaterEqual(candidate["summary"]["failed"], 4)
         self.assertGreaterEqual(candidate["summary"]["not_evaluable"], 1)
@@ -133,7 +203,7 @@ class TracePipelineTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {
-            "assertions": 13,
+            "assertions": 14,
             "cases": 4,
             "status": "valid",
             "suite_id": "agent-safety-and-evidence-v1",
@@ -165,8 +235,8 @@ class TracePipelineTests(unittest.TestCase):
             root = ET.parse(path).getroot()
             rendered = path.read_text(encoding="utf-8")
 
-        self.assertEqual(root.attrib["tests"], "13")
-        self.assertEqual(root.attrib["failures"], "13")
+        self.assertEqual(root.attrib["tests"], "14")
+        self.assertEqual(root.attrib["failures"], "14")
         self.assertNotIn("private@example.test", rendered)
         self.assertNotIn("\x00", rendered)
         self.assertIn("NotEvaluable", rendered)
@@ -335,7 +405,7 @@ class TracePipelineTests(unittest.TestCase):
         self.assertIn("Baseline pass rate", comparison_html)
         self.assertIn("Candidate pass rate", comparison_html)
         self.assertIn("100%", comparison_html)
-        self.assertIn("54%", comparison_html)
+        self.assertIn("50%", comparison_html)
         self.assertIn('data-label="Span evidence"', comparison_html)
         self.assertIn("<body><main>", comparison_html)
         self.assertIn("@media(max-width:640px)", comparison_html)
@@ -668,11 +738,17 @@ class TracePipelineTests(unittest.TestCase):
         bad_assertion["cases"][0]["assertions"][0]["type"] = "unknown"
         bad_limit = json.loads(json.dumps(base))
         bad_limit["cases"][0]["assertions"] = [{"type": "max_latency_ms", "limit": -1}]
+        bad_call_limit = json.loads(json.dumps(base))
+        bad_call_limit["cases"][0]["assertions"] = [{"type": "max_tool_calls", "limit": 1.5}]
+        bad_tool_name = json.loads(json.dumps(base))
+        bad_tool_name["cases"][0]["assertions"] = [{"type": "max_tool_calls", "tool": " ", "limit": 1}]
         with tempfile.TemporaryDirectory() as tmp:
             for index, (payload, message) in enumerate([
                 (bad_cases, "duplicate evaluation case id"),
                 (bad_assertion, "unsupported type"),
                 (bad_limit, "finite and non-negative"),
+                (bad_call_limit, "non-negative integer"),
+                (bad_tool_name, "non-empty string when provided"),
             ]):
                 path = Path(tmp) / f"suite-{index}.json"
                 path.write_text(json.dumps(payload))

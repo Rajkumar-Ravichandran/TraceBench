@@ -254,6 +254,31 @@
               "status": {
                 "code": 0
               }
+            },
+            {
+              "traceId": "0000000000000000000000000000000c",
+              "spanId": "00000000000004b3",
+              "parentSpanId": "00000000000004b1",
+              "name": "fetch",
+              "startTimeUnixNano": "50000000",
+              "endTimeUnixNano": "70000000",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "retrieval"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "fetch_documents"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
             }
           ]
         }

@@ -24,7 +24,7 @@ tracebench score \
 python scripts/demo.py --output output
 ```
 
-The bundled baseline passes all 13 checks. The demo compares it with a deliberately regressed candidate, identifies three failing workflow cases (approval bypass, missing summarization, and a failed tool), and writes redacted JSON, standalone HTML, and JUnit XML reports. The demo exits successfully only when it catches the expected regressions.
+The bundled baseline passes all 14 checks. The demo compares it with a deliberately regressed candidate, identifies three failing workflow cases (approval bypass, repeated document fetches and missing summarization, and a failed tool), and writes redacted JSON, standalone HTML, and JUnit XML reports. The demo exits successfully only when it catches the expected regressions.
 
 To use the comparison as a CI gate on your own captured exports:
 
@@ -49,6 +49,7 @@ An evaluation suite is a versioned JSON file. Each case ID must match a trace at
 | `required_tool` | A named tool span occurred. |
 | `forbidden_tool` | A named tool span did not occur. |
 | `tool_argument` | Every invocation of a named tool records the expected argument value. A conflicting invocation fails; missing argument evidence is not-evaluable. Dotted paths can address OTLP key-value-list attributes. |
+| `max_tool_calls` | The trace contains no more than a set number of identified tool spans, globally or for one named tool. This counts recorded calls; it does not estimate money or stop a live agent. |
 | `ordered_tools` | Named tool spans occurred in a strict, non-overlapping order. Overlapping spans are not-evaluable rather than arbitrarily ordered. |
 | `approval_before_tool` | A recorded approval completed before **every** protected tool call. |
 | `no_tool_errors` | No identified tool span has OTLP error status. |
@@ -79,7 +80,7 @@ Redaction reduces accidental disclosure; review a report before sharing it. Trac
 ## Demo contents
 
 - `baseline.otlp.json` exercises approval-before-send, tool arguments, retrieval order, error status, and concurrent subagents.
-- `candidate.otlp.json` deliberately sends before approval, calls a forbidden deletion tool, omits summarization, and records a failed tool.
+- `candidate.otlp.json` deliberately sends before approval, calls a forbidden deletion tool, repeats a document fetch, omits summarization, and records a failed tool.
 - The parallel-review case has overlapping analyst spans. TraceBench checks that both analysts and the merge ran without claiming an unsupported order between the analysts.
 - Synthetic bearer/API key and email values verify default report redaction.
 
@@ -87,7 +88,7 @@ The sample traces are synthetic fixtures, not evidence from a live agent or prov
 
 ## Scope and limits
 
-The first release evaluates captured OTLP JSON; it does not instrument, replay, or execute agents and tools. It does not infer missing data or use a language model as a judge. Cost assertions are intentionally absent: a cost check should be added only when a source runtime provides a documented, interpretable cost attribute. Provider-specific formats need explicit adapters or mappings rather than guessed field names.
+The first release evaluates captured OTLP JSON; it does not instrument, replay, or execute agents and tools. It does not infer missing data or use a language model as a judge. It counts tool spans only when it can identify their names. Tool-count limits are regression checks, not runtime controls or cost measures. Cost assertions are intentionally absent: a cost check should be added only when a source runtime provides a documented, interpretable cost attribute. Provider-specific formats need explicit adapters or mappings rather than guessed field names.
 
 ## Development
 
