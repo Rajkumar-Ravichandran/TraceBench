@@ -37,6 +37,14 @@ def _validate_output_paths(
         for input_label, input_path in inputs.items():
             if _same_path(output_path, input_path):
                 raise InputError(f"{output_label} report output would overwrite input {input_label}")
+    for output_label, output_path in selected:
+        try:
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            if output_path.is_dir():
+                raise InputError(f"cannot write {output_label} report {output_path}: Is a directory")
+        except OSError as exc:
+            reason = exc.strerror or "filesystem error"
+            raise InputError(f"cannot write {output_label} report {output_path}: {reason}") from exc
 
 
 def _parser() -> argparse.ArgumentParser:

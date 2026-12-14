@@ -354,6 +354,40 @@ class TracePipelineTests(unittest.TestCase):
                     self.assertIn("tracebench: cannot write", result.stderr)
                     self.assertNotIn("Traceback", result.stderr)
 
+    def test_cli_preflights_all_report_paths_before_overwriting_existing_report(self):
+        base = [
+            sys.executable,
+            "-m",
+            "tracebench",
+            "score",
+            "--suite",
+            str(EXAMPLES / "suite.json"),
+            "--traces",
+            str(EXAMPLES / "baseline.otlp.json"),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            json_path = root / "existing.json"
+            json_path.write_text("keep this report\n", encoding="utf-8")
+            blocker = root / "not-a-directory"
+            blocker.write_text("blocker", encoding="utf-8")
+
+            result = subprocess.run(
+                base + [
+                    "--json-out",
+                    str(json_path),
+                    "--html-out",
+                    str(blocker / "report.html"),
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("tracebench: cannot write HTML report", result.stderr)
+            self.assertEqual(json_path.read_text(encoding="utf-8"), "keep this report\n")
+
     def test_default_reports_redact_nested_credentials_and_personal_data(self):
         report = evaluate_file(EXAMPLES / "suite.json", EXAMPLES / "baseline.otlp.json")
         with tempfile.TemporaryDirectory() as tmp:
