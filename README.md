@@ -97,4 +97,4 @@ python -m unittest discover -s tests -v
 python scripts/demo.py --output /tmp/tracebench-demo
 ```
 
-The CI workflow covers the supported minimum (Python 3.11), the current stable release line (3.15), and the prior stable line (3.14); each job builds and installs the package, runs the test suite, and executes the offline regression demo.
+The project checks are local. Before a release, install the package, run the unit tests, and run the offline demo shown above. The repository does not run a hosted CI workflow.
