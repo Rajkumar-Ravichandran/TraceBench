@@ -10,20 +10,30 @@ _SENSITIVE_KEY = re.compile(
     r"access[_-]?key|private[_-]?key|client[_-]?secret|email|phone|ssn)(?:$|[._-])",
     re.IGNORECASE,
 )
-_SECRET_VALUE = re.compile(
-    r"(?i)(bearer\s+)[A-Za-z0-9._~+/=-]+|"
-    r"\bsk-(?:proj-)?[A-Za-z0-9_-]{8,}\b|"
-    r"([?&](?:api_key|token|access_token|client_secret)=)[^&\s]+"
+_BEARER_VALUE = re.compile(r"(?i)\b(bearer\s+)[A-Za-z0-9._~+/=-]+")
+_PREFIXED_SECRET = re.compile(
+    r"(?i)(?<![A-Za-z0-9])(?:"
+    r"github_pat_[A-Za-z0-9_]{20,}|"
+    r"gh[pousr]_[A-Za-z0-9]{20,}|"
+    r"xox[baprs]-[A-Za-z0-9-]{10,}|"
+    r"hf_[A-Za-z0-9]{20,}|"
+    r"ya29\.[0-9A-Za-z_-]{20,}|"
+    r"AIza[0-9A-Za-z_-]{30,}|"
+    r"AKIA[0-9A-Z]{16}|"
+    r"(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{8,}|"
+    r"sk-(?:proj-)?[A-Za-z0-9_-]{8,}"
+    r")(?![A-Za-z0-9])"
+)
+_QUERY_SECRET_VALUE = re.compile(
+    r"(?i)([?&](?:api_key|token|access_token|client_secret)=)[^&\s]+"
 )
 _URL_USERINFO = re.compile(r"(?i)([a-z][a-z0-9+.-]*://)[^/?#@\s]*@")
 
 
 def redact_text(value: str) -> str:
-    def replace(match: re.Match[str]) -> str:
-        prefix = match.group(1) or match.group(2) or ""
-        return f"{prefix}[REDACTED]"
-
-    value = _SECRET_VALUE.sub(replace, value)
+    value = _BEARER_VALUE.sub(r"\1[REDACTED]", value)
+    value = _PREFIXED_SECRET.sub("[REDACTED]", value)
+    value = _QUERY_SECRET_VALUE.sub(r"\1[REDACTED]", value)
     value = _URL_USERINFO.sub(r"\1[REDACTED]@", value)
     return re.sub(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", "[REDACTED EMAIL]", value, flags=re.I)
 

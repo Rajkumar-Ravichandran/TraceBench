@@ -12,6 +12,7 @@ from pathlib import Path
 from tracebench.errors import InputError
 from tracebench.evaluate import compare, evaluate_file, load_suite, score
 from tracebench.otel import Span, Trace, load_otlp
+from tracebench.privacy import redact_text
 from tracebench.report import write_html, write_json, write_junit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -298,6 +299,24 @@ class TracePipelineTests(unittest.TestCase):
                 self.assertNotIn("ada@example.test", text)
                 if artifact != junit_path:
                     self.assertIn("[REDACTED]", text)
+
+    def test_default_redaction_catches_common_provider_token_prefixes(self):
+        credentials = [
+            "ghp_" + "A" * 36,
+            "github_pat_" + "A" * 22,
+            "xox" + "b-1234567890-abcdefghijklmnop",
+            "hf_" + "A" * 32,
+            "ya29." + "A" * 32,
+            "AIza" + "A" * 35,
+            "AKIA" + "A" * 16,
+            "sk_live_" + "A" * 24,
+            "rk_test_" + "A" * 24,
+        ]
+        source = "credentials: " + " ".join(credentials)
+        cleaned = redact_text(source)
+        self.assertEqual(cleaned.count("[REDACTED]"), len(credentials))
+        for credential in credentials:
+            self.assertNotIn(credential, cleaned)
 
     def test_html_report_formats_summary_and_responsive_evidence_rows(self):
         suite = load_suite(EXAMPLES / "suite.json")
