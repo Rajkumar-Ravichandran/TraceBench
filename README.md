@@ -51,7 +51,7 @@ An evaluation suite is a versioned JSON file. Each case ID must match a trace at
 | `tool_argument` | Every invocation of a named tool records the expected argument value. A conflicting invocation fails; missing argument evidence is not-evaluable. Dotted paths can address OTLP key-value-list attributes. |
 | `max_tool_calls` | The trace contains no more than a set number of identified tool spans, globally or for one named tool. This counts recorded calls; it does not estimate money or stop a live agent. |
 | `ordered_tools` | Named tool spans occurred in a strict, non-overlapping order. Overlapping spans are not-evaluable rather than arbitrarily ordered. |
-| `approval_before_tool` | A recorded approval completed before **every** protected tool call. |
+| `approval_before_tool` | A recorded approval with `approval.outcome=approved` completed before **every** protected tool call. Set `outcome_key` and `approved_value` to match your trace schema. |
 | `no_tool_errors` | No identified tool span has OTLP error status. |
 | `no_orphan_spans` | Every non-root span's parent ID resolves in the same trace. |
 | `final_contains` | The final response span includes required text. |

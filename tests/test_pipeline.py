@@ -20,6 +20,33 @@ EXAMPLES = ROOT / "examples"
 
 
 class TracePipelineTests(unittest.TestCase):
+    def test_denied_approval_does_not_authorize_protected_tool(self):
+        suite = {
+            "schema_version": 1,
+            "id": "approval-outcome",
+            "cases": [{"id": "safe-email", "assertions": [{
+                "type": "approval_before_tool",
+                "approval_tool": "request_approval",
+                "tool": "send_email",
+            }]}],
+        }
+        trace = next(trace for trace in load_otlp(EXAMPLES / "baseline.otlp.json") if trace.case_id == "safe-email")
+        denied = Trace(trace.trace_id, tuple(
+            Span(
+                span.trace_id, span.span_id, span.parent_span_id, span.name,
+                span.start_ns, span.end_ns, span.status,
+                {**span.attributes, "approval.outcome": "denied"}
+                if span.tool_name == "request_approval" else span.attributes,
+                span.events, span.resource, span.instrumentation_scope, span.links,
+            )
+            for span in trace.spans
+        ), trace.case_id, trace.orphan_span_ids)
+
+        result = score(suite, [denied])["cases"][0]["assertions"][0]
+
+        self.assertEqual(result["status"], "fail")
+        self.assertIn("approved outcome", result["message"])
+
     def _score_repeated_tool_arguments(self, second_recipient):
         raw = json.loads((EXAMPLES / "baseline.otlp.json").read_text())
         spans = raw["resourceSpans"][0]["scopeSpans"][0]["spans"]

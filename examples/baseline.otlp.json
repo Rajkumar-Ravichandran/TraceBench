@@ -63,6 +63,12 @@
                   }
                 },
                 {
+                  "key": "approval.outcome",
+                  "value": {
+                    "stringValue": "approved"
+                  }
+                },
+                {
                   "key": "tool.arguments",
                   "value": {
                     "kvlistValue": {

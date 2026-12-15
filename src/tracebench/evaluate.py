@@ -85,6 +85,10 @@ def load_suite(path: str | Path) -> dict[str, Any]:
             if assertion["type"] == "approval_before_tool":
                 if not _nonblank(assertion.get("tool")) or not _nonblank(assertion.get("approval_tool")):
                     raise InputError("approval_before_tool requires tool and approval_tool")
+                if "outcome_key" in assertion and not _nonblank(assertion["outcome_key"]):
+                    raise InputError("approval_before_tool outcome_key must be a non-empty string")
+                if "approved_value" in assertion and not _nonblank(assertion["approved_value"]):
+                    raise InputError("approval_before_tool approved_value must be a non-empty string")
             if assertion["type"] == "final_contains" and not _nonblank(assertion.get("text")):
                 raise InputError("final_contains requires non-empty text")
             if assertion["type"] == "max_latency_ms":
@@ -241,17 +245,22 @@ def _score_assertion(
     if kind == "approval_before_tool":
         protected = _tools(trace, assertion["tool"])
         approvals = _tools(trace, assertion["approval_tool"])
+        outcome_key = assertion.get("outcome_key", "approval.outcome")
+        approved_value = assertion.get("approved_value", "approved")
         if not protected:
             return result(assertion, "not_evaluable", f"protected tool {assertion['tool']!r} was absent")
         if not approvals:
             return result(assertion, "fail", f"{assertion['approval_tool']!r} approval was not recorded before protected action", protected[:1])
         evidence = []
         for target in protected:
-            prior = [span for span in approvals if span.end_ns <= target.start_ns]
+            prior = [
+                span for span in approvals
+                if span.end_ns <= target.start_ns and _attribute(span, outcome_key) == approved_value
+            ]
             if not prior:
-                return result(assertion, "fail", "approval did not complete before every protected action", [approvals[0], target])
+                return result(assertion, "fail", "a recorded approval with an approved outcome did not complete before every protected action", [approvals[0], target])
             evidence.extend([prior[-1], target])
-        return result(assertion, "pass", "approval completed before every protected action", evidence)
+        return result(assertion, "pass", "approval with an approved outcome completed before every protected action", evidence)
     if kind == "no_tool_errors":
         tools = _tools(trace)
         if not tools:
