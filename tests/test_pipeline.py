@@ -471,7 +471,10 @@ class TracePipelineTests(unittest.TestCase):
         self.assertIn("<body><main>", comparison_html)
         self.assertIn("@media(max-width:640px)", comparison_html)
         self.assertIn(".report-table td:last-child{display:block}", comparison_html)
-        self.assertIn(".report-table td:last-child pre{max-height:none;overflow:visible}", comparison_html)
+        self.assertIn(
+            ".report-table td:last-child pre{max-height:min(60vh,20rem);overflow:auto}",
+            comparison_html,
+        )
         self.assertIn('<pre tabindex="0">', comparison_html)
         self.assertIn("pre:focus-visible{outline:2px solid #176b3a;outline-offset:2px}", comparison_html)
         self.assertIn("max-height:20rem", comparison_html)

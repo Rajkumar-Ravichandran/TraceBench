@@ -234,7 +234,7 @@ code{{background:#f1f4f8;padding:.1rem .25rem;overflow-wrap:anywhere}}
   .report-table td:last-child::before{{display:block;margin-bottom:.35rem}}
   .report-table td:last-child{{border-bottom:0}}
   .report-table details,.report-table pre{{min-width:0;max-width:100%}}
-  .report-table td:last-child pre{{max-height:none;overflow:visible}}
+  .report-table td:last-child pre{{max-height:min(60vh,20rem);overflow:auto}}
 }}
 </style></head>
 <body><main>
