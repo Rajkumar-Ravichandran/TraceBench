@@ -69,12 +69,18 @@ def load_suite(path: str | Path) -> dict[str, Any]:
             if not isinstance(assertion_id, str) or not assertion_id.strip() or assertion_id in assertion_ids:
                 raise InputError(f"case {case_id} has a blank or duplicate assertion id")
             assertion_ids.add(assertion_id)
-            if assertion["type"] in {"required_tool", "forbidden_tool", "no_tool_errors"}:
-                if assertion["type"] != "no_tool_errors" and not _nonblank(assertion.get("tool")):
-                    raise InputError(f"{assertion['type']} requires a tool name")
-            if assertion["type"] == "tool_argument":
-                if not _nonblank(assertion.get("tool")) or not _nonblank(assertion.get("key")) or "equals" not in assertion:
-                    raise InputError("tool_argument requires tool, key, and equals")
+            if (
+                assertion["type"] in {"required_tool", "forbidden_tool", "no_tool_errors"}
+                and assertion["type"] != "no_tool_errors"
+                and not _nonblank(assertion.get("tool"))
+            ):
+                raise InputError(f"{assertion['type']} requires a tool name")
+            if assertion["type"] == "tool_argument" and (
+                not _nonblank(assertion.get("tool"))
+                or not _nonblank(assertion.get("key"))
+                or "equals" not in assertion
+            ):
+                raise InputError("tool_argument requires tool, key, and equals")
             if assertion["type"] == "max_tool_calls":
                 limit = assertion.get("limit")
                 if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
