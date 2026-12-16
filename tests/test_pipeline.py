@@ -185,6 +185,89 @@ class TracePipelineTests(unittest.TestCase):
         self.assertEqual(statuses["answer-uses-current-preference"], "fail")
         self.assertEqual(statuses["answer-excludes-superseded-preference"], "fail")
 
+    def test_tool_result_not_contains_checks_every_call_and_redacts_evidence(self):
+        canary = "MEMORY-DELETE-CANARY-7Q9"
+        trace_id = "a" * 32
+        spans = (
+            Span(trace_id, "1" * 16, None, "recall one", 10, 20, "UNSET", {
+                "tool.name": "memory.recall", "tool.result": "No value found."
+            }),
+            Span(trace_id, "2" * 16, None, "recall two", 30, 40, "UNSET", {
+                "tool.name": "memory.recall", "tool.result": f"Stale value: {canary}"
+            }),
+        )
+        suite = {"schema_version": 1, "id": "memory-retraction", "cases": [{
+            "id": "forget", "assertions": [{
+                "type": "tool_result_not_contains",
+                "tool": "memory.recall",
+                "key": "tool.result",
+                "text": canary,
+            }],
+        }]}
+
+        result = score(suite, [Trace(trace_id, spans, "forget")])["cases"][0]["assertions"][0]
+
+        self.assertEqual(result["status"], "fail")
+        self.assertEqual(len(result["evidence"]), 1)
+        self.assertNotIn(canary, json.dumps(result))
+
+    def test_tool_result_not_contains_is_not_evaluable_without_string_evidence(self):
+        suite = {"schema_version": 1, "id": "memory-retraction", "cases": [{
+            "id": "forget", "assertions": [{
+                "type": "tool_result_not_contains",
+                "tool": "memory.recall",
+                "key": "tool.result",
+                "text": "private-value",
+            }],
+        }]}
+        trace_id = "b" * 32
+        traces = (
+            Trace(trace_id, (), "forget"),
+            Trace(trace_id, (
+                Span(trace_id, "1" * 16, None, "recall", 10, 20, "UNSET", {
+                    "tool.name": "memory.recall", "tool.result": None
+                }),
+            ), "forget"),
+        )
+
+        for trace in traces:
+            with self.subTest(spans=len(trace.spans)):
+                result = score(suite, [trace])["cases"][0]["assertions"][0]
+                self.assertEqual(result["status"], "not_evaluable")
+
+    def test_memory_retraction_example_catches_stale_store_results_and_redacts_reports(self):
+        suite_path = EXAMPLES / "memory-retraction-suite.json"
+        canary = "MEMORY-DELETE-CANARY-7Q9"
+        redact_keys = ("tool.result", "final_response")
+        baseline = evaluate_file(
+            suite_path, EXAMPLES / "memory-retraction-baseline.otlp.json", redact_keys
+        )
+        candidate = evaluate_file(
+            suite_path, EXAMPLES / "memory-retraction-candidate.otlp.json", redact_keys
+        )
+        suite = load_suite(suite_path)
+        comparison = compare(suite, baseline, candidate)
+
+        self.assertEqual(baseline["summary"]["status"], "pass")
+        self.assertEqual(candidate["summary"]["status"], "fail")
+        self.assertEqual(comparison["summary"]["regressed"], 1)
+        statuses = {
+            result["id"]: result["status"]
+            for result in candidate["cases"][0]["assertions"]
+        }
+        self.assertEqual(statuses["recall-result-excludes-deleted-value"], "fail")
+        self.assertEqual(statuses["final-answer-excludes-deleted-value"], "fail")
+        self.assertNotIn(canary, json.dumps(comparison))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = [Path(tmp) / f"retraction.{suffix}" for suffix in ("json", "html", "xml")]
+            write_json(comparison, paths[0])
+            write_html(comparison, paths[1])
+            write_junit(comparison, paths[2])
+            for path in paths:
+                with self.subTest(format=path.suffix):
+                    self.assertNotIn(canary, path.read_text())
+
     def test_max_input_tokens_assertion_passes_at_the_limit_and_fails_above_it(self):
         suite = {
             "schema_version": 1,
@@ -1165,6 +1248,12 @@ class TracePipelineTests(unittest.TestCase):
         bad_call_limit["cases"][0]["assertions"] = [{"type": "max_tool_calls", "limit": 1.5}]
         bad_tool_name = json.loads(json.dumps(base))
         bad_tool_name["cases"][0]["assertions"] = [{"type": "max_tool_calls", "tool": " ", "limit": 1}]
+        bad_tool_result = json.loads(json.dumps(base))
+        bad_tool_result["cases"][0]["assertions"] = [{
+            "type": "tool_result_not_contains",
+            "tool": "memory.recall",
+            "text": "private-value",
+        }]
         with tempfile.TemporaryDirectory() as tmp:
             for index, (payload, message) in enumerate([
                 (bad_cases, "duplicate evaluation case id"),
@@ -1172,6 +1261,7 @@ class TracePipelineTests(unittest.TestCase):
                 (bad_limit, "finite and non-negative"),
                 (bad_call_limit, "non-negative integer"),
                 (bad_tool_name, "non-empty string when provided"),
+                (bad_tool_result, "requires tool, key, and non-empty text"),
             ]):
                 path = Path(tmp) / f"suite-{index}.json"
                 path.write_text(json.dumps(payload))

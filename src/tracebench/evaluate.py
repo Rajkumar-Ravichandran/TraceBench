@@ -24,6 +24,7 @@ _ALLOWED = {
     "no_orphan_spans",
     "final_contains",
     "final_not_contains",
+    "tool_result_not_contains",
     "max_latency_ms",
     "max_input_tokens",
 }
@@ -81,6 +82,12 @@ def load_suite(path: str | Path) -> dict[str, Any]:
                 or "equals" not in assertion
             ):
                 raise InputError("tool_argument requires tool, key, and equals")
+            if assertion["type"] == "tool_result_not_contains" and (
+                not _nonblank(assertion.get("tool"))
+                or not _nonblank(assertion.get("key"))
+                or not _nonblank(assertion.get("text"))
+            ):
+                raise InputError("tool_result_not_contains requires tool, key, and non-empty text")
             if assertion["type"] == "max_tool_calls":
                 limit = assertion.get("limit")
                 if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
@@ -256,6 +263,44 @@ def _score_assertion(
             matches,
             actual=[value for _, value in observed],
             expected=assertion["equals"],
+        )
+    if kind == "tool_result_not_contains":
+        matches = _tools(trace, assertion["tool"])
+        if not matches:
+            return result(
+                assertion,
+                "not_evaluable",
+                f"no span found for tool {assertion['tool']!r}",
+            )
+        observed = [(span, _attribute(span, assertion["key"])) for span in matches]
+        leaking = [
+            span
+            for span, value in observed
+            if isinstance(value, str) and assertion["text"].casefold() in value.casefold()
+        ]
+        redacted_keys = (*redact_keys, assertion["key"])
+        if leaking:
+            return _result(
+                assertion,
+                "fail",
+                "tool result contains prohibited text",
+                leaking,
+                redact_keys=redacted_keys,
+            )
+        if any(not isinstance(value, str) for _, value in observed):
+            return _result(
+                assertion,
+                "not_evaluable",
+                f"tool result {assertion['key']!r} is missing or not a string on one or more calls",
+                matches,
+                redact_keys=redacted_keys,
+            )
+        return _result(
+            assertion,
+            "pass",
+            "tool results exclude prohibited text on every call",
+            matches,
+            redact_keys=redacted_keys,
         )
     if kind == "max_tool_calls":
         identified_tools = _tools(trace)
