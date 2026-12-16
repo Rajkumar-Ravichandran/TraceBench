@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "id": "support-knowledge-retrieval-v1",
+  "top_k": [1, 3, 5],
+  "chunks": [
+    {
+      "id": "refund-policy",
+      "text": "Refund period: 30 days from purchase. A receipt is required."
+    },
+    {"id": "refund-status", "text": "Refund requests are reviewed within five business days."},
+    {"id": "password-reset", "text": "To reset a password, open account settings and select Reset password."},
+    {"id": "account-lockout", "text": "After five failed login attempts, account access is locked for 15 minutes."},
+    {"id": "cafe-receipt", "text": "Café purchases require a receipt for an expense claim."},
+    {"id": "shipping-delay", "text": "A delayed package receives a new estimated delivery date by email."},
+    {"id": "return-label", "text": "Print a shipping label from the order page before sending a return."},
+    {"id": "billing-cycle", "text": "The monthly billing cycle closes on the last calendar day."},
+    {"id": "email-change", "text": "Change the account email from profile settings and confirm the new address."},
+    {"id": "password-policy", "text": "Passwords must contain at least twelve characters."},
+    {"id": "order-tracking", "text": "Track a shipment with the carrier link in the dispatch email."},
+    {"id": "purchase-history", "text": "Purchase history lists completed orders and payment dates."},
+    {"id": "expense-policy", "text": "Expense claims need a manager approval and a business purpose."},
+    {"id": "receipt-upload", "text": "Upload a receipt as a PDF or image under account documents."},
+    {"id": "support-hours", "text": "Support is available Monday through Friday, 08:00 to 17:00 Pacific."},
+    {"id": "delivery-address", "text": "Edit a delivery address before the warehouse dispatches the package."},
+    {"id": "account-security", "text": "Enable two-factor authentication to add a security check at sign in."},
+    {"id": "refund-method", "text": "Approved refunds return to the original payment method."},
+    {"id": "claim-deadline", "text": "Submit an expense claim within 60 days of the transaction."},
+    {"id": "shipment-notice", "text": "The carrier sends an email when a shipment is out for delivery."}
+  ],
+  "queries": [
+    {
+      "id": "refund-window",
+      "text": "refund period receipt",
+      "relevant_chunk_ids": ["refund-policy"]
+    },
+    {
+      "id": "credential-help",
+      "text": "reset login password",
+      "relevant_chunk_ids": ["password-reset"]
+    },
+    {
+      "id": "unicode-term",
+      "text": "Café expense claim",
+      "relevant_chunk_ids": ["cafe-receipt"]
+    },
+    {
+      "id": "paraphrase-gap",
+      "text": "forgot my passphrase",
+      "relevant_chunk_ids": ["password-reset"]
+    },
+    {
+      "id": "false-positive",
+      "text": "shipping account email",
+      "relevant_chunk_ids": []
+    }
+  ]
+}
