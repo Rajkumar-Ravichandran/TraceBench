@@ -65,6 +65,12 @@ The importer reads OTLP JSON exports with `resourceSpans`, `scopeSpans`, and spa
 
 Reports include assertion status, case-level baseline/candidate changes, and span IDs and attributes that support each result. JUnit XML emits one test per assertion for CI test publishers; failing and not-evaluable assertions both remain failures so missing evidence cannot turn a CI job green. JSON, HTML, and JUnit XML are deterministic for identical input. HTML is self-contained, escapes trace content, has no JavaScript, and needs no network access.
 
+### Compare model input usage
+
+When trace spans include the OpenTelemetry `gen_ai.usage.input_tokens` attribute, `compare` also sums the reported input tokens for each case measured in both runs. The JSON summary and HTML report show the paired-case totals, delta, and percentage reduction. The comparison excludes cases with missing or invalid measurements and reports the measurement coverage. It does not estimate tokens from text or treat a lower token total as a quality pass. Keep task and safety assertions in the suite and review their results beside the usage change. See the [OpenTelemetry GenAI attribute registry](https://opentelemetry.io/docs/specs/semconv/registry/attributes/gen-ai/) for the attribute definition.
+
+The bundled traces contain synthetic token counts to show this report. Their candidate uses fewer reported input tokens and also fails workflow checks. This is an example of the separate quality and usage results, not a live model benchmark. Real measurements depend on the instrumentation that produced each trace. If an instrumentation records the same model request on more than one span, the reported sum can count it more than once.
+
 ### Privacy
 
 Raw trace values are kept in memory only while the command runs; TraceBench does not persist or upload input traces. Reports redact common secret-bearing attribute keys, bearer values, known token formats (including OpenAI, GitHub, Slack, Hugging Face, Google, AWS, and Stripe prefixes), email addresses, formatted U.S. Social Security numbers, and Luhn-valid 13–19 digit payment card numbers by default. Add project-specific attribute keys with repeatable `--redact-key` options:

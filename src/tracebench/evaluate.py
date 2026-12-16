@@ -130,6 +130,27 @@ def _attribute(span: Span, key: str) -> Any:
     return None
 
 
+_INPUT_TOKEN_ATTRIBUTE = "gen_ai.usage.input_tokens"
+
+
+def _input_usage(trace: Trace) -> dict[str, Any] | None:
+    """Summarize provider-reported input tokens without guessing missing spans."""
+    values = [
+        span.attributes[_INPUT_TOKEN_ATTRIBUTE]
+        for span in trace.spans
+        if _INPUT_TOKEN_ATTRIBUTE in span.attributes
+    ]
+    if not values:
+        return None
+    valid = all(type(value) is int and value >= 0 for value in values)
+    return {
+        "attribute": _INPUT_TOKEN_ATTRIBUTE,
+        "reported_spans": len(values),
+        "valid": valid,
+        "total": sum(values) if valid else None,
+    }
+
+
 def _result(
     assertion: dict[str, Any],
     status: str,
@@ -325,12 +346,17 @@ def score(
             trace_id = trace.trace_id
             orphan_span_ids = list(trace.orphan_span_ids)
             results = [_score_assertion(trace, assertion, i, redact_keys) for i, assertion in enumerate(case["assertions"], 1)]
-        cases_out.append({
+        case_result = {
             "id": case_id,
             "trace_id": trace_id,
             "orphan_span_ids": orphan_span_ids,
             "assertions": results,
-        })
+        }
+        if trace_list:
+            input_usage = _input_usage(trace_list[0])
+            if input_usage is not None:
+                case_result["metrics"] = {"input_usage": input_usage}
+        cases_out.append(case_result)
 
     suite_case_ids = {case["id"] for case in suite["cases"]}
     extra_case_ids = sorted(set(traces_by_case) - suite_case_ids)
@@ -398,21 +424,63 @@ def compare(suite: dict[str, Any], baseline: dict[str, Any], candidate: dict[str
             "candidate": after,
         })
     counts = {name: sum(row["change"] == name for row in comparisons) for name in ("regressed", "improved", "unchanged", "added", "missing")}
+    expected_case_ids = [case["id"] for case in suite["cases"]]
+    paired_input_usage = []
+    baseline_valid_count = 0
+    candidate_valid_count = 0
+    invalid_input_usage_cases = 0
+    for case_id in expected_case_ids:
+        before = base_cases.get(case_id)
+        after = candidate_cases.get(case_id)
+        before_usage = before.get("metrics", {}).get("input_usage") if before else None
+        after_usage = after.get("metrics", {}).get("input_usage") if after else None
+        before_valid = isinstance(before_usage, dict) and before_usage.get("valid") is True
+        after_valid = isinstance(after_usage, dict) and after_usage.get("valid") is True
+        baseline_valid_count += before_valid
+        candidate_valid_count += after_valid
+        if (before_usage is not None and not before_valid) or (after_usage is not None and not after_valid):
+            invalid_input_usage_cases += 1
+        if before_valid and after_valid:
+            paired_input_usage.append((before_usage["total"], after_usage["total"]))
+
+    summary = {
+        "status": "fail" if counts["regressed"] or counts["missing"] or candidate["summary"]["status"] != "pass" else "pass",
+        "regressed": counts["regressed"],
+        "improved": counts["improved"],
+        "unchanged": counts["unchanged"],
+        "added": counts["added"],
+        "missing": counts["missing"],
+        "baseline_pass_rate": baseline["summary"]["pass_rate"],
+        "candidate_pass_rate": candidate["summary"]["pass_rate"],
+        "baseline_extra_cases": baseline["summary"].get("extra_case_ids", []),
+        "candidate_extra_cases": candidate["summary"].get("extra_case_ids", []),
+    }
+    if baseline_valid_count or candidate_valid_count or invalid_input_usage_cases:
+        baseline_total = sum(before for before, _ in paired_input_usage) if paired_input_usage else None
+        candidate_total = sum(after for _, after in paired_input_usage) if paired_input_usage else None
+        reduction = (
+            round((baseline_total - candidate_total) / baseline_total * 100, 2)
+            if baseline_total is not None and baseline_total > 0
+            else None
+        )
+        summary["input_usage"] = {
+            "attribute": _INPUT_TOKEN_ATTRIBUTE,
+            "eligible_cases": len(expected_case_ids),
+            "baseline_valid_cases": baseline_valid_count,
+            "candidate_valid_cases": candidate_valid_count,
+            "paired_cases": len(paired_input_usage),
+            "invalid_cases": invalid_input_usage_cases,
+            "baseline_total": baseline_total,
+            "candidate_total": candidate_total,
+            "candidate_delta": candidate_total - baseline_total if paired_input_usage else None,
+            "reduction_percent": reduction,
+            "scope": "sum of reported input-token spans on cases measured in both runs",
+        }
+
     return {
         "schema_version": 1,
         "suite_id": suite["id"],
-        "summary": {
-            "status": "fail" if counts["regressed"] or counts["missing"] or candidate["summary"]["status"] != "pass" else "pass",
-            "regressed": counts["regressed"],
-            "improved": counts["improved"],
-            "unchanged": counts["unchanged"],
-            "added": counts["added"],
-            "missing": counts["missing"],
-            "baseline_pass_rate": baseline["summary"]["pass_rate"],
-            "candidate_pass_rate": candidate["summary"]["pass_rate"],
-            "baseline_extra_cases": baseline["summary"].get("extra_case_ids", []),
-            "candidate_extra_cases": candidate["summary"].get("extra_case_ids", []),
-        },
+        "summary": summary,
         "cases": comparisons,
     }
 

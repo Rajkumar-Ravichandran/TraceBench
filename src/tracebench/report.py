@@ -139,6 +139,14 @@ def _summary_fields(summary: dict[str, Any]) -> list[tuple[str, str]]:
             ("Added", summary.get("added")),
             ("Missing", summary.get("missing")),
         ]
+        usage = summary.get("input_usage")
+        if isinstance(usage, dict):
+            fields.extend([
+                ("Input tokens · baseline", usage.get("baseline_total")),
+                ("Input tokens · candidate", usage.get("candidate_total")),
+                ("Input token reduction", usage.get("reduction_percent")),
+                ("Input usage cases compared", f"{usage.get('paired_cases', 0)} / {usage.get('eligible_cases', 0)}"),
+            ])
     else:
         fields = [
             ("Assertions", summary.get("assertions")),
@@ -153,7 +161,10 @@ def _summary_fields(summary: dict[str, Any]) -> list[tuple[str, str]]:
     for label, value in fields:
         if value is None:
             continue
-        display = f"{value:.0%}" if "rate" in label.lower() and isinstance(value, (float, int)) else str(value)
+        if "reduction" in label.lower() and isinstance(value, (float, int)):
+            display = f"{value:.2f}%"
+        else:
+            display = f"{value:.0%}" if "rate" in label.lower() and isinstance(value, (float, int)) else str(value)
         rendered.append((label, display))
     return rendered
 
