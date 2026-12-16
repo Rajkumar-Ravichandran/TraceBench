@@ -161,7 +161,7 @@ def render_context_html(report: dict[str, Any]) -> str:
     """Render a compact offline report with escaped benchmark content."""
     summary_rows = "".join(
         "<tr>"
-        f"<th>{html.escape(name)}</th>"
+        f"<th scope=\"row\">{html.escape(name)}</th>"
         f"<td>{values['calls']}</td><td>{values['output_bytes']}</td>"
         f"<td>{values['estimated_tokens']}</td>"
         f"<td>{values['evidence_recall']:.1%}</td>"
@@ -174,7 +174,7 @@ def render_context_html(report: dict[str, Any]) -> str:
     for case in report["cases"]:
         rows = "".join(
             "<tr>"
-            f"<th>{html.escape(name)}</th>"
+            f"<th scope=\"row\">{html.escape(name)}</th>"
             f"<td>{result['call_count']}</td><td>{result['output_bytes']}</td>"
             f"<td>{result['estimated_tokens']}</td>"
             f"<td>{result['evidence_recall']:.1%}</td>"
@@ -193,12 +193,15 @@ def render_context_html(report: dict[str, Any]) -> str:
             if missing
             else "<p>All required evidence was retained by every strategy.</p>"
         )
+        safe_case_id = html.escape(case["id"], quote=True)
         case_sections.append(
             f"<section><h2>{html.escape(case['id'])}</h2>{missing_html}"
-            "<div class='table-wrap'><table><thead><tr><th>Strategy</th><th>Calls</th>"
-            "<th>Output bytes</th><th>Token estimate</th><th>Evidence recall</th>"
-            "<th>Byte change vs baseline</th><th>Token estimate change</th>"
-            "<th>Extra calls</th></tr></thead>"
+            f'<div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable results for case {safe_case_id}">'
+            "<table><caption>Strategy results for this case</caption><thead><tr>"
+            '<th scope="col">Strategy</th><th scope="col">Calls</th>'
+            '<th scope="col">Output bytes</th><th scope="col">Token estimate</th>'
+            '<th scope="col">Evidence recall</th><th scope="col">Byte change vs baseline</th>'
+            '<th scope="col">Token estimate change</th><th scope="col">Extra calls</th></tr></thead>'
             f"<tbody>{rows}</tbody></table></div></section>"
         )
     return f"""<!doctype html>
@@ -207,14 +210,14 @@ def render_context_html(report: dict[str, Any]) -> str:
 <title>Context benchmark: {html.escape(report['benchmark_id'])}</title>
 <style>
 *{{box-sizing:border-box}}body{{font:15px/1.5 system-ui,sans-serif;max-width:1180px;margin:2rem auto;padding:0 1rem;color:#172033}}
-.table-wrap{{overflow-x:auto}}table{{border-collapse:collapse;width:100%;min-width:680px;margin:1rem 0 2rem;font-variant-numeric:tabular-nums}}
+.table-wrap{{overflow-x:auto}}.table-wrap:focus-visible{{outline:3px solid #3478b8;outline-offset:3px}}table{{border-collapse:collapse;width:100%;min-width:680px;margin:1rem 0 2rem;font-variant-numeric:tabular-nums}}
 th,td{{border:1px solid #ccd3df;padding:.6rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}}
-th{{background:#f1f4f8}}.note{{padding:1rem;background:#f5f8fc;border-left:4px solid #3478b8}}
+th{{background:#f1f4f8}}caption{{padding:.5rem;text-align:left;font-weight:700}}.note{{padding:1rem;background:#f5f8fc;border-left:4px solid #3478b8}}
 section{{margin-top:2rem}}@media(max-width:600px){{body{{margin:1rem auto;padding:0 .7rem}}}}
 </style></head><body><h1>Context efficiency benchmark</h1>
 <p>Benchmark <code>{html.escape(report['benchmark_id'])}</code>. Baseline strategy <code>{html.escape(report['baseline'])}</code>.</p>
 <p class="note">Token counts are estimated from UTF-8 bytes. Evidence recall uses exact substring matches. These are proxies for context cost and evidence retention. They do not measure model answer quality or hidden prompt tokens.</p>
-<h2>Aggregate results</h2><div class="table-wrap"><table><thead><tr><th>Strategy</th><th>Calls</th><th>Output bytes</th><th>Token estimate</th><th>Evidence recall</th><th>Byte change vs baseline</th><th>Token estimate change</th><th>Extra calls</th></tr></thead><tbody>{summary_rows}</tbody></table></div>
+<h2>Aggregate results</h2><div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable aggregate strategy results"><table><caption>Aggregate strategy results</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Calls</th><th scope="col">Output bytes</th><th scope="col">Token estimate</th><th scope="col">Evidence recall</th><th scope="col">Byte change vs baseline</th><th scope="col">Token estimate change</th><th scope="col">Extra calls</th></tr></thead><tbody>{summary_rows}</tbody></table></div>
 {''.join(case_sections)}</body></html>\n"""
 
 

@@ -120,6 +120,21 @@ class ContextBenchmarkTests(unittest.TestCase):
         self.assertIn("do not measure model answer quality", rendered)
         self.assertIn("Content-Security-Policy", rendered)
 
+    def test_html_tables_have_accessible_headers_captions_and_scroll_regions(self):
+        report = evaluate_benchmark(load_benchmark(EXAMPLE))
+        rendered = render_context_html(report)
+
+        table_count = 1 + len(report["cases"])
+        row_header_count = len(report["strategies"]) + sum(
+            len(case["strategies"]) for case in report["cases"]
+        )
+        self.assertEqual(rendered.count("<caption>"), table_count)
+        self.assertEqual(rendered.count('<th scope="col">'), table_count * 8)
+        self.assertEqual(rendered.count('<th scope="row">'), row_header_count)
+        self.assertEqual(rendered.count('role="region"'), 1 + len(report["cases"]))
+        self.assertIn('role="region" aria-label="Scrollable aggregate strategy results"', rendered)
+        self.assertIn(".table-wrap:focus-visible", rendered)
+
     def test_default_redaction_applies_to_evidence_excerpts(self):
         benchmark = {
             "schema_version": 1,
