@@ -449,6 +449,15 @@ class TracePipelineTests(unittest.TestCase):
         for credential in credentials:
             self.assertNotIn(credential, cleaned)
 
+    def test_default_redaction_catches_formatted_us_ssn_in_free_text(self):
+        cleaned = redact_text("Customer supplied SSN 123-45-6789 during intake.")
+        self.assertEqual(cleaned, "Customer supplied SSN [REDACTED SSN] during intake.")
+        self.assertEqual(
+            redact_text("Reference 1234567890 remains visible."),
+            "Reference 1234567890 remains visible.",
+        )
+        self.assertEqual(redact_text("Invalid SSN 666-45-6789."), "Invalid SSN 666-45-6789.")
+
     def test_html_report_formats_summary_and_responsive_evidence_rows(self):
         suite = load_suite(EXAMPLES / "suite.json")
         baseline = evaluate_file(EXAMPLES / "suite.json", EXAMPLES / "baseline.otlp.json")

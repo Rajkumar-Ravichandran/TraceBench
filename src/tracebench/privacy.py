@@ -11,6 +11,7 @@ _SENSITIVE_KEY = re.compile(
     re.IGNORECASE,
 )
 _BEARER_VALUE = re.compile(r"(?i)\b(bearer\s+)[A-Za-z0-9._~+/=-]+")
+_US_SSN_VALUE = re.compile(r"(?<!\d)(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?!\d)")
 _PREFIXED_SECRET = re.compile(
     r"(?i)(?<![A-Za-z0-9])(?:"
     r"github_pat_[A-Za-z0-9_]{20,}|"
@@ -32,6 +33,7 @@ _URL_USERINFO = re.compile(r"(?i)([a-z][a-z0-9+.-]*://)[^/?#@\s]*@")
 
 def redact_text(value: str) -> str:
     value = _BEARER_VALUE.sub(r"\1[REDACTED]", value)
+    value = _US_SSN_VALUE.sub("[REDACTED SSN]", value)
     value = _PREFIXED_SECRET.sub("[REDACTED]", value)
     value = _QUERY_SECRET_VALUE.sub(r"\1[REDACTED]", value)
     value = _URL_USERINFO.sub(r"\1[REDACTED]@", value)
