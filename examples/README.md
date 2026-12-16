@@ -7,6 +7,7 @@
 - `baseline.otlp.json`: valid four-case OTLP JSON export; all assertions pass.
 - `candidate.otlp.json`: same case set with intentional workflow regressions, including a repeated document fetch that exceeds the per-tool call limit; the CI gate should fail it.
 - `memory-correction-suite.json` and its paired traces: a synthetic explicit preference correction followed by recall, with a stale-recall regression.
+- `memory-retraction-suite.json` and its paired traces: a synthetic delete request followed by recall, with a stale tool-result and final-answer regression.
 
 All identifiers, emails, bearer values, spans, and tool arguments are synthetic. The apparent credentials are planted specifically to demonstrate report redaction.
 

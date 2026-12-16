@@ -65,6 +65,7 @@ An evaluation suite is a versioned JSON file. Each case ID must match a trace at
 | `no_orphan_spans` | Every non-root span's parent ID resolves in the same trace. |
 | `final_contains` | The final response span includes required text. |
 | `final_not_contains` | The final response span excludes a case-insensitive literal, such as a synthetic cross-user memory canary. Missing or non-string final output is not-evaluable. |
+| `tool_result_not_contains` | Every invocation of a named tool records a string result that excludes a case-insensitive literal. Missing or non-string results are not-evaluable. Result evidence is redacted in reports. |
 | `max_latency_ms` | The elapsed trace duration is within a specified bound. |
 | `max_input_tokens` | The sum of reported input tokens in a case is within a non-negative integer limit. |
 
@@ -100,6 +101,24 @@ tracebench compare \
 ```
 
 The baseline passes. The candidate records the update but uses the stale value in recall and in its final response. These checks validate captured spans and literal output only. They cannot prove that the underlying memory store applied the update, that the value is semantically correct, or that every form of stale recall is detected. The traces use synthetic preferences and do not call a live model or memory service.
+
+### Memory retraction example
+
+Memory deletion needs a post-delete check. This synthetic suite checks that the agent calls `memory.delete` for the requested record, then calls `memory.recall`, and that the deleted-value canary is absent from both the recall result and the final response.
+
+```bash
+tracebench compare \
+  --suite examples/memory-retraction-suite.json \
+  --baseline examples/memory-retraction-baseline.otlp.json \
+  --candidate examples/memory-retraction-candidate.otlp.json \
+  --json-out output/memory-retraction.json \
+  --html-out output/memory-retraction.html \
+  --junit-out output/memory-retraction.junit.xml \
+  --redact-key tool.result \
+  --redact-key final_response
+```
+
+The baseline passes. The candidate records the delete call but returns the old value during recall. The new `tool_result_not_contains` assertion checks captured results for every matching tool call. It checks literal text only. It cannot verify the memory backend's state or detect paraphrases. The fixture uses a synthetic canary and does not call a live memory service.
 
 ## Trace input and reports
 
