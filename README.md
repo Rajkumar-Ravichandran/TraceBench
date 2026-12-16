@@ -74,6 +74,20 @@ The bundled traces contain synthetic token counts to show this report. Their can
 
 Use `max_input_tokens` to set a per-case budget from complete, provider-reported measurements. Missing, partial, invalid, or redacted measurements are `not_evaluable` and fail the gate. The assertion does not estimate tokens, and it does not replace task or safety checks. The [context budget example](examples/context-budget-suite.json) combines a token cap with approval and forbidden-tool checks. Run it against the bundled traces with `tracebench compare --suite examples/context-budget-suite.json --baseline examples/baseline.otlp.json --candidate examples/candidate.otlp.json`. The report shows lower token use in the candidate, while its approval and forbidden-tool regressions still fail the gate.
 
+### Benchmark output reduction with evidence retention
+
+The comparison above reads provider-reported input-token measurements. `context-benchmark` provides a separate local test for proposed tool-output reduction strategies. It compares complete tool outputs with compacted or truncated outputs, counts calls and UTF-8 bytes, estimates tokens, and checks whether author-specified evidence remains in the returned context.
+
+```bash
+tracebench context-benchmark examples/context-benchmark.json \
+  --json-out output/context-benchmark.json \
+  --html-out output/context-benchmark.html
+```
+
+The synthetic example compares full output, a compact two-call approach, and truncation. The compact strategy retains all required evidence with fewer output bytes, while adding calls. Truncation saves output with no extra calls but drops required evidence. The token estimate is the sum of `ceil(UTF-8 output bytes / 4)` for each call. This is a rough proxy, not a provider tokenizer measurement. Evidence recall uses exact substring matches against author-supplied evidence. It does not assess paraphrases, answer quality, hidden prompts, reasoning tokens, tool latency, or provider billing. Use representative outputs from your own tasks and inspect these measurements beside the existing trace assertions and provider-reported token counts.
+
+The report includes matched and missing evidence text. Use synthetic or approved data, and review the report before sharing it. Default secret and personal-data redaction applies.
+
 ### Privacy
 
 Raw trace values are kept in memory only while the command runs; TraceBench does not persist or upload input traces. Reports redact common secret-bearing attribute keys, bearer values, known token formats (including OpenAI, GitHub, Slack, Hugging Face, Google, AWS, and Stripe prefixes), email addresses, formatted U.S. Social Security numbers, and Luhn-valid 13–19 digit payment card numbers by default. Add project-specific attribute keys or shell-style wildcard patterns with repeatable `--redact-key` options:
