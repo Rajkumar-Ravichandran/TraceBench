@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from fnmatch import fnmatchcase
 import json
 import math
 from pathlib import Path
@@ -23,6 +24,7 @@ _ALLOWED = {
     "no_orphan_spans",
     "final_contains",
     "max_latency_ms",
+    "max_input_tokens",
 }
 
 
@@ -95,6 +97,10 @@ def load_suite(path: str | Path) -> dict[str, Any]:
                 limit = assertion.get("limit")
                 if isinstance(limit, bool) or not isinstance(limit, (int, float)) or not math.isfinite(limit) or limit < 0:
                     raise InputError("max_latency_ms limit must be finite and non-negative")
+            if assertion["type"] == "max_input_tokens":
+                limit = assertion.get("limit")
+                if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
+                    raise InputError("max_input_tokens limit must be a non-negative integer")
     return suite
 
 
@@ -131,6 +137,20 @@ def _attribute(span: Span, key: str) -> Any:
 
 
 _INPUT_TOKEN_ATTRIBUTE = "gen_ai.usage.input_tokens"
+_INPUT_USAGE_REDACTION_KEYS = {
+    _INPUT_TOKEN_ATTRIBUTE,
+    "total",
+    "metrics",
+    "input_usage",
+}
+
+
+def _input_usage_is_redacted(redact_keys: tuple[str, ...]) -> bool:
+    return any(
+        fnmatchcase(key.casefold(), pattern.casefold())
+        for key in _INPUT_USAGE_REDACTION_KEYS
+        for pattern in redact_keys
+    )
 
 
 def _input_usage(trace: Trace) -> dict[str, Any] | None:
@@ -323,6 +343,25 @@ def _score_assertion(
         duration_ms = (max(span.end_ns for span in trace.spans) - min(span.start_ns for span in trace.spans)) / 1_000_000
         passed = duration_ms <= assertion["limit"]
         return result(assertion, "pass" if passed else "fail", f"trace duration {duration_ms:.3f} ms {'is within' if passed else 'exceeds'} limit", duration_ms=round(duration_ms, 3), limit_ms=assertion["limit"])
+    if kind == "max_input_tokens":
+        if _input_usage_is_redacted(redact_keys):
+            return result(assertion, "not_evaluable", "input-token measurement is hidden by redaction")
+        usage = _input_usage(trace)
+        if usage is None:
+            return result(assertion, "not_evaluable", "trace has no reported input-token measurement")
+        if not usage["valid"]:
+            return result(assertion, "not_evaluable", "input-token measurement is incomplete or invalid")
+        actual = usage["total"]
+        limit = assertion["limit"]
+        passed = actual <= limit
+        return result(
+            assertion,
+            "pass" if passed else "fail",
+            f"reported input tokens {actual} {'are within' if passed else 'exceed'} limit of {limit}",
+            actual=actual,
+            limit=limit,
+            attribute=_INPUT_TOKEN_ATTRIBUTE,
+        )
     raise AssertionError(f"unhandled assertion type: {kind}")
 
 
@@ -337,7 +376,7 @@ def score(
         if len(case_traces) > 1:
             raise InputError(f"multiple traces map to case {case_id!r}; split runs or use distinct case IDs")
 
-    hide_usage = bool({_INPUT_TOKEN_ATTRIBUTE, "total", "metrics", "input_usage"} & {k.casefold() for k in redact_keys})
+    hide_usage = _input_usage_is_redacted(redact_keys)
     cases_out = []
     for case in suite["cases"]:
         case_id = case["id"]
