@@ -79,6 +79,19 @@ tracebench compare \
 
 The synthetic baseline passes. The synthetic candidate fails the bank-argument and canary checks. The example tests captured evidence only. It does not prove that a memory store enforces tenant isolation, detect every disclosure, or test a live Hindsight instance. Use test-only canaries and instrument final output. `final_not_contains` checks a literal substring and is not a general privacy scanner.
 
+### Explicit memory-correction example
+
+An agent can record a user correction but still recall or answer with a superseded value. This synthetic example checks that the trace records the corrected value, calls `memory.update` before `memory.recall`, and returns the new preference without the old value. Run it with:
+
+```bash
+tracebench compare \
+  --suite examples/memory-correction-suite.json \
+  --baseline examples/memory-correction-baseline.otlp.json \
+  --candidate examples/memory-correction-candidate.otlp.json
+```
+
+The baseline passes. The candidate records the update but uses the stale value in recall and in its final response. These checks validate captured spans and literal output only. They cannot prove that the underlying memory store applied the update, that the value is semantically correct, or that every form of stale recall is detected. The traces use synthetic preferences and do not call a live model or memory service.
+
 ## Trace input and reports
 
 The importer reads OTLP JSON exports with `resourceSpans`, `scopeSpans`, and spans. It normalizes trace/span IDs, parent IDs, nanosecond timestamps, resource and instrumentation-scope attributes, span attributes, events, links, and status. Common tool-name attributes include `gen_ai.tool.name`, `tool.name`, `toolName`, and `function.name`.

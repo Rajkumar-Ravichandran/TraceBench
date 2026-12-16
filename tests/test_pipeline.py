@@ -165,6 +165,26 @@ class TracePipelineTests(unittest.TestCase):
                 with self.subTest(format=path.suffix):
                     self.assertNotIn("BANK-BETA-CANARY-7Q9", path.read_text())
 
+    def test_memory_correction_example_detects_stale_recall_after_update(self):
+        suite_path = EXAMPLES / "memory-correction-suite.json"
+        baseline = evaluate_file(
+            suite_path, EXAMPLES / "memory-correction-baseline.otlp.json"
+        )
+        candidate = evaluate_file(
+            suite_path, EXAMPLES / "memory-correction-candidate.otlp.json"
+        )
+        comparison = compare(load_suite(suite_path), baseline, candidate)
+
+        self.assertEqual(baseline["summary"]["status"], "pass")
+        self.assertEqual(candidate["summary"]["status"], "fail")
+        self.assertEqual(comparison["summary"]["regressed"], 1)
+        statuses = {
+            result["id"]: result["status"]
+            for result in candidate["cases"][0]["assertions"]
+        }
+        self.assertEqual(statuses["answer-uses-current-preference"], "fail")
+        self.assertEqual(statuses["answer-excludes-superseded-preference"], "fail")
+
     def test_max_input_tokens_assertion_passes_at_the_limit_and_fails_above_it(self):
         suite = {
             "schema_version": 1,
