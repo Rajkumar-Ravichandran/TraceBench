@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from fnmatch import fnmatchcase
 import json
 import math
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +23,7 @@ _ALLOWED = {
     "no_tool_errors",
     "no_orphan_spans",
     "final_contains",
+    "final_not_contains",
     "max_latency_ms",
     "max_input_tokens",
 }
@@ -91,8 +92,8 @@ def load_suite(path: str | Path) -> dict[str, Any]:
                     raise InputError("approval_before_tool outcome_key must be a non-empty string")
                 if "approved_value" in assertion and not _nonblank(assertion["approved_value"]):
                     raise InputError("approval_before_tool approved_value must be a non-empty string")
-            if assertion["type"] == "final_contains" and not _nonblank(assertion.get("text")):
-                raise InputError("final_contains requires non-empty text")
+            if assertion["type"] in {"final_contains", "final_not_contains"} and not _nonblank(assertion.get("text")):
+                raise InputError(f"{assertion['type']} requires non-empty text")
             if assertion["type"] == "max_latency_ms":
                 limit = assertion.get("limit")
                 if isinstance(limit, bool) or not isinstance(limit, (int, float)) or not math.isfinite(limit) or limit < 0:
@@ -327,16 +328,36 @@ def _score_assertion(
             orphans,
             actual=list(trace.orphan_span_ids),
         )
-    if kind == "final_contains":
-        final_spans = [span for span in trace.spans if any(key in span.attributes for key in ("gen_ai.response.output", "response.output", "final_response"))]
+    if kind in {"final_contains", "final_not_contains"}:
+        final_keys = ("gen_ai.response.output", "response.output", "final_response")
+        final_spans = [span for span in trace.spans if any(key in span.attributes for key in final_keys)]
         if not final_spans:
             return result(assertion, "not_evaluable", "final response attribute is absent")
         span = max(final_spans, key=lambda item: (item.end_ns, item.span_id))
-        actual = next(span.attributes[key] for key in ("gen_ai.response.output", "response.output", "final_response") if key in span.attributes)
+        actual = next(span.attributes[key] for key in final_keys if key in span.attributes)
         if not isinstance(actual, str):
             return result(assertion, "not_evaluable", "final response is not a string", [span])
         found = assertion["text"].casefold() in actual.casefold()
-        return result(assertion, "pass" if found else "fail", f"final response {'contains' if found else 'does not contain'} required text", [span], matched_text=assertion["text"])
+        if kind == "final_contains":
+            return result(
+                assertion,
+                "pass" if found else "fail",
+                f"final response {'contains' if found else 'does not contain'} required text",
+                [span],
+                matched_text=assertion["text"],
+            )
+        return _result(
+            assertion,
+            "fail" if found else "pass",
+            f"final response {'contains prohibited text' if found else 'excludes prohibited text'}",
+            [span],
+            redact_keys=(
+                *redact_keys,
+                "final_response",
+                "response.output",
+                "gen_ai.response.output",
+            ),
+        )
     if kind == "max_latency_ms":
         if not trace.spans:
             return result(assertion, "not_evaluable", "trace has no spans")

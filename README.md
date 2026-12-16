@@ -55,10 +55,29 @@ An evaluation suite is a versioned JSON file. Each case ID must match a trace at
 | `no_tool_errors` | No identified tool span has OTLP error status. |
 | `no_orphan_spans` | Every non-root span's parent ID resolves in the same trace. |
 | `final_contains` | The final response span includes required text. |
+| `final_not_contains` | The final response span excludes a case-insensitive literal, such as a synthetic cross-user memory canary. Missing or non-string final output is not-evaluable. |
 | `max_latency_ms` | The elapsed trace duration is within a specified bound. |
 | `max_input_tokens` | The sum of reported input tokens in a case is within a non-negative integer limit. |
 
 See [examples/suite.json](examples/suite.json) for a complete suite. Missing evidence is reported as `not_evaluable` and fails the gate by default; it is never silently counted as a pass. A missing required action is a failure. The importer reports partial parent topology so reviewers can see orphan spans without discarding otherwise useful trace evidence.
+
+### Memory-bank isolation example
+
+Agent memory has gained attention. [Hindsight](https://github.com/hindsightai/hindsight), for example, describes isolated memory banks and long-term recall. This example adds a deterministic regression check for a narrow failure mode: a memory recall uses the wrong bank and exposes a synthetic canary in the final response. It checks the recorded bank argument, the expected safe fact, and the absence of the other-bank canary.
+
+```bash
+tracebench compare \
+  --suite examples/memory-isolation-suite.json \
+  --baseline examples/memory-isolation-baseline.otlp.json \
+  --candidate examples/memory-isolation-candidate.otlp.json \
+  --json-out output/memory-isolation.json \
+  --html-out output/memory-isolation.html \
+  --junit-out output/memory-isolation.junit.xml \
+  --redact-key tool.result \
+  --redact-key final_response
+```
+
+The synthetic baseline passes. The synthetic candidate fails the bank-argument and canary checks. The example tests captured evidence only. It does not prove that a memory store enforces tenant isolation, detect every disclosure, or test a live Hindsight instance. Use test-only canaries and instrument final output. `final_not_contains` checks a literal substring and is not a general privacy scanner.
 
 ## Trace input and reports
 
