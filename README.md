@@ -9,7 +9,7 @@ Its focus is **trace evidence**: compare the tool actions and recorded outcomes 
 Requires Python 3.13 or newer. The project is tested on Python 3.13.18 and 3.15.3.
 
 ```bash
-python -m venv .venv
+python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install .
 
@@ -93,9 +93,9 @@ The first release evaluates captured OTLP JSON; it does not instrument, replay, 
 ## Development
 
 ```bash
-python -m pip install -e .
-python -m unittest discover -s tests -v
-python scripts/demo.py --output /tmp/tracebench-demo
+python3.13 -m pip install -e .
+python3.13 -m unittest discover -s tests -v
+python3.13 scripts/demo.py --output /tmp/tracebench-demo
 ```
 
 The project checks are local. Before a release, install the package, run the unit tests, and run the offline demo shown above. The repository does not run a hosted CI workflow.
