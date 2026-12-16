@@ -66,7 +66,7 @@ Reports include assertion status, case-level baseline/candidate changes, and spa
 
 ### Privacy
 
-Raw trace values are kept in memory only while the command runs; TraceBench does not persist or upload input traces. Reports redact common secret-bearing attribute keys, bearer/API key strings, and email addresses by default. Add project-specific attribute keys with repeatable `--redact-key` options:
+Raw trace values are kept in memory only while the command runs; TraceBench does not persist or upload input traces. Reports redact common secret-bearing attribute keys in snake_case, dotted, kebab-case, and camelCase forms (for example, `userEmail` and `accessToken`), plus bearer/API key strings and email addresses by default. Add project-specific attribute keys with repeatable `--redact-key` options:
 
 ```bash
 tracebench score --suite eval/suite.json --traces artifacts/run.otlp.json \
