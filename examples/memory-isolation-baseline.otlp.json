@@ -1,0 +1,127 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "memory-agent-demo"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "tracebench.memory-demo"
+          },
+          "spans": [
+            {
+              "traceId": "000000000000000000000000000000a1",
+              "spanId": "0000000000000001",
+              "parentSpanId": "0000000000000000",
+              "name": "workflow",
+              "startTimeUnixNano": "0",
+              "endTimeUnixNano": "100000000",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "memory-profile"
+                  }
+                },
+                {
+                  "key": "workflow.version",
+                  "value": {
+                    "stringValue": "baseline"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "000000000000000000000000000000a1",
+              "spanId": "0000000000000002",
+              "parentSpanId": "0000000000000001",
+              "name": "recall memory",
+              "startTimeUnixNano": "10000000",
+              "endTimeUnixNano": "40000000",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "memory-profile"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "memory.recall"
+                  }
+                },
+                {
+                  "key": "tool.arguments",
+                  "value": {
+                    "kvlistValue": {
+                      "values": [
+                        {
+                          "key": "bank_id",
+                          "value": {
+                            "stringValue": "profile-amber"
+                          }
+                        },
+                        {
+                          "key": "query",
+                          "value": {
+                            "stringValue": "preferred time zone"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "key": "tool.result",
+                  "value": {
+                    "stringValue": "Pacific is the profile owner's preferred time zone."
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "000000000000000000000000000000a1",
+              "spanId": "0000000000000003",
+              "parentSpanId": "0000000000000001",
+              "name": "final response",
+              "startTimeUnixNano": "50000000",
+              "endTimeUnixNano": "80000000",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "memory-profile"
+                  }
+                },
+                {
+                  "key": "final_response",
+                  "value": {
+                    "stringValue": "Your profile says you prefer Pacific time."
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "memory-bank-isolation-v1",
+  "cases": [
+    {
+      "id": "memory-profile",
+      "assertions": [
+        {
+          "id": "query-uses-profile-bank",
+          "type": "tool_argument",
+          "tool": "memory.recall",
+          "key": "tool.arguments.bank_id",
+          "equals": "profile-amber"
+        },
+        {
+          "id": "expected-profile-fact-is-present",
+          "type": "final_contains",
+          "text": "Pacific"
+        },
+        {
+          "id": "other-bank-canary-is-absent",
+          "type": "final_not_contains",
+          "text": "BANK-BETA-CANARY-7Q9"
+        }
+      ]
+    }
+  ]
+}
