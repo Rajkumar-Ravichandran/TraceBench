@@ -142,10 +142,17 @@ def _input_usage(trace: Trace) -> dict[str, Any] | None:
     ]
     if not values:
         return None
-    valid = all(type(value) is int and value >= 0 for value in values)
+    # Partial telemetry can look like an efficiency gain.
+    missing = sum(
+        _INPUT_TOKEN_ATTRIBUTE not in span.attributes
+        and span.attributes.get("gen_ai.operation.name") in ("chat", "generate_content", "text_completion")
+        for span in trace.spans
+    )
+    valid = not missing and all(type(value) is int and 0 <= value < 2**63 for value in values)
     return {
         "attribute": _INPUT_TOKEN_ATTRIBUTE,
         "reported_spans": len(values),
+        "missing_model_spans": missing,
         "valid": valid,
         "total": sum(values) if valid else None,
     }
@@ -330,6 +337,7 @@ def score(
         if len(case_traces) > 1:
             raise InputError(f"multiple traces map to case {case_id!r}; split runs or use distinct case IDs")
 
+    hide_usage = bool({_INPUT_TOKEN_ATTRIBUTE, "total", "metrics", "input_usage"} & {k.casefold() for k in redact_keys})
     cases_out = []
     for case in suite["cases"]:
         case_id = case["id"]
@@ -352,7 +360,7 @@ def score(
             "orphan_span_ids": orphan_span_ids,
             "assertions": results,
         }
-        if trace_list:
+        if trace_list and not hide_usage:
             input_usage = _input_usage(trace_list[0])
             if input_usage is not None:
                 case_result["metrics"] = {"input_usage": input_usage}
@@ -432,10 +440,10 @@ def compare(suite: dict[str, Any], baseline: dict[str, Any], candidate: dict[str
     for case_id in expected_case_ids:
         before = base_cases.get(case_id)
         after = candidate_cases.get(case_id)
-        before_usage = before.get("metrics", {}).get("input_usage") if before else None
-        after_usage = after.get("metrics", {}).get("input_usage") if after else None
-        before_valid = isinstance(before_usage, dict) and before_usage.get("valid") is True
-        after_valid = isinstance(after_usage, dict) and after_usage.get("valid") is True
+        before_usage = before["metrics"].get("input_usage") if before and isinstance(before.get("metrics"), dict) else None
+        after_usage = after["metrics"].get("input_usage") if after and isinstance(after.get("metrics"), dict) else None
+        before_valid = isinstance(before_usage, dict) and before_usage.get("valid") is True and type(before_usage.get("total")) is int
+        after_valid = isinstance(after_usage, dict) and after_usage.get("valid") is True and type(after_usage.get("total")) is int
         baseline_valid_count += before_valid
         candidate_valid_count += after_valid
         if (before_usage is not None and not before_valid) or (after_usage is not None and not after_valid):

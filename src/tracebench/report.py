@@ -144,6 +144,8 @@ def _summary_fields(summary: dict[str, Any]) -> list[tuple[str, str]]:
             fields.extend([
                 ("Input tokens · baseline", usage.get("baseline_total")),
                 ("Input tokens · candidate", usage.get("candidate_total")),
+                ("Input token change", usage.get("candidate_delta")),
+                ("Invalid usage cases", usage.get("invalid_cases")),
                 ("Input token reduction", usage.get("reduction_percent")),
                 ("Input usage cases compared", f"{usage.get('paired_cases', 0)} / {usage.get('eligible_cases', 0)}"),
             ])

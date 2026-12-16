@@ -64,6 +64,23 @@ class TracePipelineTests(unittest.TestCase):
             "scope": "sum of reported input-token spans on cases measured in both runs",
         })
 
+    def test_partial_model_usage_and_redacted_counts_do_not_create_savings(self):
+        suite = {"id": "usage", "cases": [{"id": "task", "assertions": [
+            {"type": "required_tool", "tool": "query"}
+        ]}]}
+        trace = self._trace_with_input_usage("task", "a" * 32, [100, 200])
+        baseline = score(suite, [trace])
+        for key in ("gen_ai.usage.input_tokens", "metrics", "total"):
+            with self.subTest(key=key):
+                hidden = score(suite, [trace], (key,))
+                self.assertNotIn("input_usage", compare(suite, hidden, hidden)["summary"])
+        trace.spans[-1].attributes.clear()
+        trace.spans[-1].attributes["gen_ai.operation.name"] = "chat"
+        candidate = score(suite, [trace])
+        usage = compare(suite, baseline, candidate)["summary"]["input_usage"]
+        self.assertEqual(usage["invalid_cases"], 1)
+        self.assertIsNone(usage["reduction_percent"])
+
     def test_invalid_boolean_input_usage_is_not_counted(self):
         suite = {
             "schema_version": 1,
