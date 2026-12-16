@@ -65,19 +65,27 @@ def load_suite(path: str | Path) -> dict[str, Any]:
             if not isinstance(assertion_id, str) or not assertion_id.strip() or assertion_id in assertion_ids:
                 raise InputError(f"case {case_id} has a blank or duplicate assertion id")
             assertion_ids.add(assertion_id)
-            if assertion["type"] in {"required_tool", "forbidden_tool", "no_tool_errors"}:
-                if assertion["type"] != "no_tool_errors" and not _nonblank(assertion.get("tool")):
-                    raise InputError(f"{assertion['type']} requires a tool name")
-            if assertion["type"] == "tool_argument":
-                if not _nonblank(assertion.get("tool")) or not _nonblank(assertion.get("key")) or "equals" not in assertion:
-                    raise InputError("tool_argument requires tool, key, and equals")
+            if (
+                assertion["type"] in {"required_tool", "forbidden_tool", "no_tool_errors"}
+                and assertion["type"] != "no_tool_errors"
+                and not _nonblank(assertion.get("tool"))
+            ):
+                raise InputError(f"{assertion['type']} requires a tool name")
+            if assertion["type"] == "tool_argument" and (
+                not _nonblank(assertion.get("tool"))
+                or not _nonblank(assertion.get("key"))
+                or "equals" not in assertion
+            ):
+                raise InputError("tool_argument requires tool, key, and equals")
             if assertion["type"] == "ordered_tools":
                 tools = assertion.get("tools")
                 if not isinstance(tools, list) or len(tools) < 2 or any(not _nonblank(t) for t in tools):
                     raise InputError("ordered_tools requires at least two non-empty tool names")
-            if assertion["type"] == "approval_before_tool":
-                if not _nonblank(assertion.get("tool")) or not _nonblank(assertion.get("approval_tool")):
-                    raise InputError("approval_before_tool requires tool and approval_tool")
+            if assertion["type"] == "approval_before_tool" and (
+                not _nonblank(assertion.get("tool"))
+                or not _nonblank(assertion.get("approval_tool"))
+            ):
+                raise InputError("approval_before_tool requires tool and approval_tool")
             if assertion["type"] == "final_contains" and not _nonblank(assertion.get("text")):
                 raise InputError("final_contains requires non-empty text")
             if assertion["type"] == "max_latency_ms":
