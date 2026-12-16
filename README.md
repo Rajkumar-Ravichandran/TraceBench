@@ -4,6 +4,15 @@ TraceBench turns saved OpenTelemetry (OTLP JSON) agent traces into deterministic
 
 Its focus is **trace evidence**: compare the tool actions and recorded outcomes from two workflow versions, catch safety or orchestration regressions, and show the exact spans behind each result. It complements framework-specific evaluators by operating on exported traces rather than requiring a particular agent runtime.
 
+### Related repos
+
+Portfolio cross-links (agent evaluation curriculum):
+
+- **[agent-evals-lab](https://github.com/Rajkumar-Ravichandran/agent-evals-lab)** — twelve-stage eval harness; TraceBench covers **trajectory + CI regression** stages.
+- **[rag-eval-bench](https://github.com/Rajkumar-Ravichandran/rag-eval-bench)** — golden RAG eval for **dataset + baseline** stage.
+
+Full map: [agent-evals-lab/PORTFOLIO.md](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/PORTFOLIO.md).
+
 ## Quick start
 
 Requires Python 3.13 or newer. The project is tested on Python 3.13.18 and 3.15.3.
