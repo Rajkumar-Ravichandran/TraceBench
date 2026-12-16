@@ -129,6 +129,18 @@ The synthetic example compares full output, a compact two-call approach, and tru
 
 The report includes matched and missing evidence text. Use synthetic or approved data, and review the report before sharing it. Default secret and personal-data redaction applies.
 
+### Benchmark indexed retrieval
+
+`retrieval-benchmark` tests SQLite FTS5 BM25 over a fixed local chunk set. Add queries, labeled relevant chunk IDs, and one or more `top_k` cutoffs. The JSON and offline HTML reports show macro precision and recall at each cutoff, retrieval coverage, returned bytes, and a byte-based token estimate. The report stores chunk IDs and measurements, not source chunk text.
+
+```bash
+tracebench retrieval-benchmark examples/retrieval-benchmark.json \
+  --json-out output/retrieval-benchmark.json \
+  --html-out output/retrieval-benchmark.html
+```
+
+The fixture is synthetic. Labels need human review. FTS5 is a lexical baseline. It can miss relevant chunks whose words differ from the query. Precision and recall do not measure answer correctness, semantic retrieval, or end-to-end agent quality. Use approved, redacted data and review reports before sharing them. The tool uses SQLite from Python's standard library and needs an SQLite build with FTS5 enabled.
+
 ### Privacy
 
 Raw trace values are kept in memory only while the command runs; TraceBench does not persist or upload input traces. Reports redact common secret-bearing attribute keys, bearer values, known token formats (including OpenAI, GitHub, Slack, Hugging Face, Google, AWS, and Stripe prefixes), email addresses, formatted U.S. Social Security numbers, and Luhn-valid 13–19 digit payment card numbers by default. Add project-specific attribute keys or shell-style wildcard patterns with repeatable `--redact-key` options:

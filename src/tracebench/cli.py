@@ -12,6 +12,11 @@ from .context_benchmark import evaluate_benchmark, load_benchmark, render_contex
 from .errors import InputError, TraceBenchError
 from .evaluate import compare, evaluate_file, load_suite
 from .otel import load_otlp
+from .retrieval_benchmark import (
+    evaluate_retrieval_benchmark,
+    load_retrieval_benchmark,
+    render_retrieval_html,
+)
 from .report import write_html, write_json, write_junit
 
 
@@ -65,6 +70,13 @@ def _parser() -> argparse.ArgumentParser:
     context_benchmark.add_argument("benchmark", type=Path)
     context_benchmark.add_argument("--json-out", type=Path)
     context_benchmark.add_argument("--html-out", type=Path)
+
+    retrieval_benchmark = commands.add_parser(
+        "retrieval-benchmark", help="measure local retrieval quality and context cost"
+    )
+    retrieval_benchmark.add_argument("benchmark", type=Path)
+    retrieval_benchmark.add_argument("--json-out", type=Path)
+    retrieval_benchmark.add_argument("--html-out", type=Path)
 
     score = commands.add_parser("score", help="run deterministic assertions against a trace export")
     score.add_argument("--suite", required=True, type=Path)
@@ -149,6 +161,34 @@ def main(argv: list[str] | None = None) -> int:
                 "benchmark_id": report["benchmark_id"],
                 "baseline": report["baseline"],
                 "strategies": report["strategies"],
+            }, sort_keys=True))
+            return 0
+        if args.command == "retrieval-benchmark":
+            _validate_output_paths(
+                args.json_out, args.html_out, None,
+                {"--benchmark": args.benchmark},
+            )
+            report = evaluate_retrieval_benchmark(load_retrieval_benchmark(args.benchmark))
+            if args.json_out:
+                try:
+                    write_json(report, args.json_out)
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(
+                        f"cannot write JSON report {args.json_out}: {reason}"
+                    ) from exc
+            if args.html_out:
+                try:
+                    args.html_out.write_text(render_retrieval_html(report), encoding="utf-8")
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(
+                        f"cannot write HTML report {args.html_out}: {reason}"
+                    ) from exc
+            print(json.dumps({
+                "benchmark_id": report["benchmark_id"],
+                "retriever": report["retriever"],
+                "summary": report["summary"],
             }, sort_keys=True))
             return 0
         inputs = {"--suite": args.suite}
