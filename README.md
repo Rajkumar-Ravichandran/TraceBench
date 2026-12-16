@@ -143,7 +143,7 @@ The fixture is synthetic. Labels need human review. FTS5 is a lexical baseline. 
 
 ### Privacy
 
-Raw trace values are kept in memory only while the command runs; TraceBench does not persist or upload input traces. Reports redact common secret-bearing attribute keys, bearer values, known token formats (including OpenAI, GitHub, Slack, Hugging Face, Google, AWS, and Stripe prefixes), email addresses, formatted U.S. Social Security numbers, and Luhn-valid 13–19 digit payment card numbers by default. Add project-specific attribute keys or shell-style wildcard patterns with repeatable `--redact-key` options:
+Raw trace values are kept in memory only while the command runs; TraceBench does not persist or upload input traces. Reports redact common secret-bearing attribute keys, including camelCase forms, bearer values, known token formats (including OpenAI, GitHub, Slack, Hugging Face, Google, AWS, and Stripe prefixes), email addresses, formatted U.S. Social Security numbers, and Luhn-valid 13–19 digit payment card numbers by default. Add project-specific attribute keys or shell-style wildcard patterns with repeatable `--redact-key` options:
 
 ```bash
 tracebench score --suite eval/suite.json --traces artifacts/run.otlp.json \

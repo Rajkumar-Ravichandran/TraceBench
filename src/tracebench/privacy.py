@@ -40,7 +40,20 @@ def redact_text(value: str) -> str:
     value = _PREFIXED_SECRET.sub("[REDACTED]", value)
     value = _QUERY_SECRET_VALUE.sub(r"\1[REDACTED]", value)
     value = _URL_USERINFO.sub(r"\1[REDACTED]@", value)
-    return re.sub(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", "[REDACTED EMAIL]", value, flags=re.I)
+    return re.sub(
+        r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}",
+        "[REDACTED EMAIL]",
+        value,
+        flags=re.IGNORECASE,
+    )
+
+
+def _sensitive_key(key: str) -> bool:
+    # Normalize camelCase and acronym boundaries so common OTLP names such as
+    # userEmail, phoneNumber, and HTTPAuthorizationHeader match the key rules.
+    normalized = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1_\2", key)
+    normalized = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", normalized)
+    return bool(_SENSITIVE_KEY.search(normalized))
 
 
 def _redact_card_number(match: re.Match[str]) -> str:
@@ -62,7 +75,7 @@ def _matches_redact_key(key: str, redact_keys: tuple[str, ...]) -> bool:
 
 
 def redact(value: Any, key: str = "", redact_keys: tuple[str, ...] = ()) -> Any:
-    if _SENSITIVE_KEY.search(key) or _matches_redact_key(key, redact_keys):
+    if _sensitive_key(key) or _matches_redact_key(key, redact_keys):
         return "[REDACTED]"
     if isinstance(value, dict):
         return {str(k): redact(v, str(k), redact_keys) for k, v in value.items()}
