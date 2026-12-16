@@ -176,6 +176,50 @@
               "status": {
                 "code": 0
               }
+            },
+            {
+              "traceId": "00000000000000000000000000000001",
+              "spanId": "0000000000000701",
+              "parentSpanId": "0000000000000065",
+              "name": "model chat",
+              "kind": 3,
+              "startTimeUnixNano": "10000000",
+              "endTimeUnixNano": "20000000",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "safe-email"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "synthetic-model"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "12000"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "64"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
             }
           ]
         }
@@ -266,6 +310,50 @@
               "status": {
                 "code": 0
               }
+            },
+            {
+              "traceId": "00000000000000000000000000000002",
+              "spanId": "0000000000000702",
+              "parentSpanId": "00000000000000c9",
+              "name": "model chat",
+              "kind": 3,
+              "startTimeUnixNano": "10000000",
+              "endTimeUnixNano": "20000000",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "retrieval"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "synthetic-model"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "8200"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "64"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
             }
           ]
         }
@@ -325,6 +413,50 @@
                   "key": "gen_ai.tool.name",
                   "value": {
                     "stringValue": "lookup_policy"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "00000000000000000000000000000003",
+              "spanId": "0000000000000703",
+              "parentSpanId": "000000000000012d",
+              "name": "model chat",
+              "kind": 3,
+              "startTimeUnixNano": "10000000",
+              "endTimeUnixNano": "20000000",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "tool-error"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "synthetic-model"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "5000"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "64"
                   }
                 }
               ],
@@ -452,6 +584,50 @@
                   "key": "gen_ai.tool.name",
                   "value": {
                     "stringValue": "merge_findings"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "00000000000000000000000000000004",
+              "spanId": "0000000000000704",
+              "parentSpanId": "0000000000000191",
+              "name": "model chat",
+              "kind": 3,
+              "startTimeUnixNano": "10000000",
+              "endTimeUnixNano": "20000000",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "parallel-review"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "synthetic-model"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "6400"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "64"
                   }
                 }
               ],

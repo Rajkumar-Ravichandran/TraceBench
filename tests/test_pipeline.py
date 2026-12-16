@@ -20,6 +20,133 @@ EXAMPLES = ROOT / "examples"
 
 
 class TracePipelineTests(unittest.TestCase):
+    def _trace_with_input_usage(self, case_id, trace_id, values):
+        spans = [Span(trace_id, "1" * 16, None, "query", 10, 20, "UNSET", {"tool.name": "query"})]
+        for index, value in enumerate(values, start=2):
+            spans.append(Span(
+                trace_id, f"{index:016x}", None, "model chat", 30 + index, 40 + index,
+                "UNSET", {"gen_ai.usage.input_tokens": value},
+            ))
+        return Trace(trace_id, tuple(spans), case_id)
+
+    def test_comparison_reports_paired_input_usage_and_keeps_quality_gate_separate(self):
+        suite = {
+            "schema_version": 1,
+            "id": "context-efficiency",
+            "cases": [
+                {"id": "task-a", "assertions": [{"type": "required_tool", "tool": "query"}]},
+                {"id": "task-b", "assertions": [{"type": "required_tool", "tool": "query"}]},
+            ],
+        }
+        baseline = score(suite, [
+            self._trace_with_input_usage("task-a", "a" * 32, [1000]),
+            self._trace_with_input_usage("task-b", "b" * 32, [-1]),
+        ])
+        candidate = score(suite, [
+            self._trace_with_input_usage("task-a", "c" * 32, [600]),
+            self._trace_with_input_usage("task-b", "d" * 32, [400]),
+        ])
+
+        report = compare(suite, baseline, candidate)
+
+        self.assertEqual(report["summary"]["status"], "pass")
+        self.assertEqual(report["summary"]["input_usage"], {
+            "attribute": "gen_ai.usage.input_tokens",
+            "eligible_cases": 2,
+            "baseline_valid_cases": 1,
+            "candidate_valid_cases": 2,
+            "paired_cases": 1,
+            "invalid_cases": 1,
+            "baseline_total": 1000,
+            "candidate_total": 600,
+            "candidate_delta": -400,
+            "reduction_percent": 40.0,
+            "scope": "sum of reported input-token spans on cases measured in both runs",
+        })
+
+    def test_partial_model_usage_and_redacted_counts_do_not_create_savings(self):
+        suite = {"id": "usage", "cases": [{"id": "task", "assertions": [
+            {"type": "required_tool", "tool": "query"}
+        ]}]}
+        trace = self._trace_with_input_usage("task", "a" * 32, [100, 200])
+        baseline = score(suite, [trace])
+        for key in ("gen_ai.usage.input_tokens", "metrics", "total"):
+            with self.subTest(key=key):
+                hidden = score(suite, [trace], (key,))
+                self.assertNotIn("input_usage", compare(suite, hidden, hidden)["summary"])
+        trace.spans[-1].attributes.clear()
+        trace.spans[-1].attributes["gen_ai.operation.name"] = "chat"
+        candidate = score(suite, [trace])
+        usage = compare(suite, baseline, candidate)["summary"]["input_usage"]
+        self.assertEqual(usage["invalid_cases"], 1)
+        self.assertIsNone(usage["reduction_percent"])
+
+    def test_invalid_boolean_input_usage_is_not_counted(self):
+        suite = {
+            "schema_version": 1,
+            "id": "invalid-context-usage",
+            "cases": [{"id": "task", "assertions": [{"type": "required_tool", "tool": "query"}]}],
+        }
+        report = score(suite, [self._trace_with_input_usage("task", "e" * 32, [True])])
+
+        usage = report["cases"][0]["metrics"]["input_usage"]
+        self.assertFalse(usage["valid"])
+        self.assertIsNone(usage["total"])
+
+    def test_comparison_does_not_compare_unmatched_case_measurements(self):
+        suite = {
+            "schema_version": 1,
+            "id": "unmatched-context-usage",
+            "cases": [
+                {"id": "task-a", "assertions": [{"type": "required_tool", "tool": "query"}]},
+                {"id": "task-b", "assertions": [{"type": "required_tool", "tool": "query"}]},
+            ],
+        }
+        baseline = score(suite, [self._trace_with_input_usage("task-a", "1" * 32, [1000])])
+        candidate = score(suite, [self._trace_with_input_usage("task-b", "2" * 32, [600])])
+
+        usage = compare(suite, baseline, candidate)["summary"]["input_usage"]
+
+        self.assertEqual(usage["paired_cases"], 0)
+        self.assertEqual(usage["baseline_valid_cases"], 1)
+        self.assertEqual(usage["candidate_valid_cases"], 1)
+        self.assertIsNone(usage["baseline_total"])
+        self.assertIsNone(usage["candidate_total"])
+        self.assertIsNone(usage["reduction_percent"])
+
+    def test_comparison_omits_input_usage_when_neither_run_reports_it(self):
+        suite = {
+            "schema_version": 1,
+            "id": "no-context-usage",
+            "cases": [{"id": "task", "assertions": [{"type": "required_tool", "tool": "query"}]}],
+        }
+        baseline = score(suite, [self._trace_with_input_usage("task", "3" * 32, [])])
+        candidate = score(suite, [self._trace_with_input_usage("task", "4" * 32, [])])
+
+        report = compare(suite, baseline, candidate)
+
+        self.assertNotIn("input_usage", report["summary"])
+
+    def test_bundled_comparison_shows_lower_synthetic_usage_and_failed_quality_checks(self):
+        suite = load_suite(EXAMPLES / "suite.json")
+        baseline = evaluate_file(EXAMPLES / "suite.json", EXAMPLES / "baseline.otlp.json")
+        candidate = evaluate_file(EXAMPLES / "suite.json", EXAMPLES / "candidate.otlp.json")
+
+        report = compare(suite, baseline, candidate)
+        usage = report["summary"]["input_usage"]
+
+        self.assertEqual(report["summary"]["status"], "fail")
+        self.assertEqual((usage["baseline_total"], usage["candidate_total"]), (31600, 23000))
+        self.assertEqual(usage["paired_cases"], 4)
+        self.assertEqual(usage["reduction_percent"], 27.22)
+        self.assertGreater(report["summary"]["regressed"], 0)
+        with tempfile.TemporaryDirectory() as tmp:
+            html_path = Path(tmp) / "comparison.html"
+            write_html(report, html_path)
+            rendered = html_path.read_text(encoding="utf-8")
+        self.assertIn("Input token reduction", rendered)
+        self.assertIn("27.22%", rendered)
+
     def test_denied_approval_does_not_authorize_protected_tool(self):
         suite = {
             "schema_version": 1,
