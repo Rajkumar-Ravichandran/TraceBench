@@ -519,12 +519,14 @@ class TracePipelineTests(unittest.TestCase):
             pass_run = subprocess.run(
                 base + ["score", "--suite", str(EXAMPLES / "suite.json"), "--traces", str(EXAMPLES / "baseline.otlp.json"), "--json-out", str(baseline_json), "--html-out", str(baseline_html), "--junit-out", str(baseline_junit)],
                 cwd=ROOT,
+                check=False,
                 capture_output=True,
                 text=True,
             )
             fail_run = subprocess.run(
                 base + ["compare", "--suite", str(EXAMPLES / "suite.json"), "--baseline", str(EXAMPLES / "baseline.otlp.json"), "--candidate", str(EXAMPLES / "candidate.otlp.json"), "--json-out", str(candidate_json), "--html-out", str(candidate_html), "--junit-out", str(candidate_junit)],
                 cwd=ROOT,
+                check=False,
                 capture_output=True,
                 text=True,
             )
@@ -543,6 +545,7 @@ class TracePipelineTests(unittest.TestCase):
         result = subprocess.run(
             [sys.executable, "-m", "tracebench", "validate-suite", str(EXAMPLES / "suite.json")],
             cwd=ROOT,
+            check=False,
             capture_output=True,
             text=True,
         )
@@ -560,6 +563,7 @@ class TracePipelineTests(unittest.TestCase):
             bad_result = subprocess.run(
                 [sys.executable, "-m", "tracebench", "validate-suite", str(invalid)],
                 cwd=ROOT,
+                check=False,
                 capture_output=True,
                 text=True,
             )
@@ -593,12 +597,14 @@ class TracePipelineTests(unittest.TestCase):
             colliding_reports = subprocess.run(
                 base + ["--json-out", str(shared), "--junit-out", str(shared)],
                 cwd=ROOT,
+                check=False,
                 capture_output=True,
                 text=True,
             )
             overwrite_input = subprocess.run(
                 base + ["--junit-out", str(EXAMPLES / "suite.json")],
                 cwd=ROOT,
+                check=False,
                 capture_output=True,
                 text=True,
             )
@@ -649,6 +655,7 @@ class TracePipelineTests(unittest.TestCase):
                     str(EXAMPLES / "baseline.otlp.json"), "--json-out", str(suite_path),
                 ],
                 cwd=ROOT,
+                check=False,
                 capture_output=True,
                 text=True,
             )
@@ -660,6 +667,7 @@ class TracePipelineTests(unittest.TestCase):
                     "--html-out", str(shared_output),
                 ],
                 cwd=ROOT,
+                check=False,
                 capture_output=True,
                 text=True,
             )
@@ -837,6 +845,11 @@ class TracePipelineTests(unittest.TestCase):
                     "message": "contact private@example.test",
                     "evidence": [{"attributes": {
                         "db.password": "REPORT-WRITER-SECRET",
+                        "userEmail": "CAMEL-EMAIL-SECRET",
+                        "phoneNumber": "CAMEL-PHONE-SECRET",
+                        "accessToken": "CAMEL-TOKEN-SECRET",
+                        "xApiKey": "CAMEL-API-KEY-SECRET",
+                        "HTTPAuthorizationHeader": "CAMEL-AUTH-SECRET",
                         "note": "https://user:REPORT-WRITER-URL-SECRET@example.test/path",
                     }}],
                 }],
@@ -856,6 +869,11 @@ class TracePipelineTests(unittest.TestCase):
         for artifact in rendered.values():
             self.assertNotIn("REPORT-WRITER-SECRET", artifact)
             self.assertNotIn("REPORT-WRITER-URL-SECRET", artifact)
+            self.assertNotIn("CAMEL-EMAIL-SECRET", artifact)
+            self.assertNotIn("CAMEL-PHONE-SECRET", artifact)
+            self.assertNotIn("CAMEL-TOKEN-SECRET", artifact)
+            self.assertNotIn("CAMEL-API-KEY-SECRET", artifact)
+            self.assertNotIn("CAMEL-AUTH-SECRET", artifact)
             self.assertNotIn("private@example.test", artifact)
 
     def test_custom_key_redaction_is_applied_to_json_and_html_evidence(self):
