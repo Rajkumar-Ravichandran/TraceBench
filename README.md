@@ -67,7 +67,7 @@ Reports include assertion status, case-level baseline/candidate changes, and spa
 
 ### Privacy
 
-Raw trace values are kept in memory only while the command runs; TraceBench does not persist or upload input traces. Reports redact common secret-bearing attribute keys, bearer values, known token formats (including OpenAI, GitHub, Slack, Hugging Face, Google, AWS, and Stripe prefixes), email addresses, and formatted U.S. Social Security numbers by default. Add project-specific attribute keys with repeatable `--redact-key` options:
+Raw trace values are kept in memory only while the command runs; TraceBench does not persist or upload input traces. Reports redact common secret-bearing attribute keys, bearer values, known token formats (including OpenAI, GitHub, Slack, Hugging Face, Google, AWS, and Stripe prefixes), email addresses, formatted U.S. Social Security numbers, and Luhn-valid 13–19 digit payment card numbers by default. Add project-specific attribute keys with repeatable `--redact-key` options:
 
 ```bash
 tracebench score --suite eval/suite.json --traces artifacts/run.otlp.json \

@@ -458,6 +458,20 @@ class TracePipelineTests(unittest.TestCase):
         )
         self.assertEqual(redact_text("Invalid SSN 666-45-6789."), "Invalid SSN 666-45-6789.")
 
+    def test_default_redaction_catches_luhn_valid_card_numbers(self):
+        self.assertEqual(
+            redact_text("Card 4111 1111 1111 1111 was used."),
+            "Card [REDACTED CARD] was used.",
+        )
+        self.assertEqual(
+            redact_text("Card 4111-1111-1111-1111 was used."),
+            "Card [REDACTED CARD] was used.",
+        )
+        self.assertEqual(
+            redact_text("Reference 4111 1111 1111 1112 remains visible."),
+            "Reference 4111 1111 1111 1112 remains visible.",
+        )
+
     def test_html_report_formats_summary_and_responsive_evidence_rows(self):
         suite = load_suite(EXAMPLES / "suite.json")
         baseline = evaluate_file(EXAMPLES / "suite.json", EXAMPLES / "baseline.otlp.json")

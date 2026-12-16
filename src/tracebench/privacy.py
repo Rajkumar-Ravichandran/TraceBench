@@ -12,6 +12,7 @@ _SENSITIVE_KEY = re.compile(
 )
 _BEARER_VALUE = re.compile(r"(?i)\b(bearer\s+)[A-Za-z0-9._~+/=-]+")
 _US_SSN_VALUE = re.compile(r"(?<!\d)(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?!\d)")
+_CARD_NUMBER_VALUE = re.compile(r"(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)")
 _PREFIXED_SECRET = re.compile(
     r"(?i)(?<![A-Za-z0-9])(?:"
     r"github_pat_[A-Za-z0-9_]{20,}|"
@@ -34,10 +35,24 @@ _URL_USERINFO = re.compile(r"(?i)([a-z][a-z0-9+.-]*://)[^/?#@\s]*@")
 def redact_text(value: str) -> str:
     value = _BEARER_VALUE.sub(r"\1[REDACTED]", value)
     value = _US_SSN_VALUE.sub("[REDACTED SSN]", value)
+    value = _CARD_NUMBER_VALUE.sub(_redact_card_number, value)
     value = _PREFIXED_SECRET.sub("[REDACTED]", value)
     value = _QUERY_SECRET_VALUE.sub(r"\1[REDACTED]", value)
     value = _URL_USERINFO.sub(r"\1[REDACTED]@", value)
     return re.sub(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", "[REDACTED EMAIL]", value, flags=re.I)
+
+
+def _redact_card_number(match: re.Match[str]) -> str:
+    digits = re.sub(r"\D", "", match.group())
+    checksum = 0
+    for index, character in enumerate(reversed(digits)):
+        digit = int(character)
+        if index % 2:
+            digit *= 2
+            if digit > 9:
+                digit -= 9
+        checksum += digit
+    return "[REDACTED CARD]" if checksum % 10 == 0 else match.group()
 
 
 def redact(value: Any, key: str = "", redact_keys: tuple[str, ...] = ()) -> Any:
