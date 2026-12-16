@@ -93,6 +93,68 @@ class TracePipelineTests(unittest.TestCase):
         self.assertFalse(usage["valid"])
         self.assertIsNone(usage["total"])
 
+    def test_max_input_tokens_assertion_passes_at_the_limit_and_fails_above_it(self):
+        suite = {
+            "schema_version": 1,
+            "id": "context-budget",
+            "cases": [{"id": "task", "assertions": [
+                {"type": "max_input_tokens", "limit": 1000},
+            ]}],
+        }
+        at_limit = score(suite, [self._trace_with_input_usage("task", "a" * 32, [400, 600])])
+        over_limit = score(suite, [self._trace_with_input_usage("task", "b" * 32, [1001])])
+
+        self.assertEqual(at_limit["cases"][0]["assertions"][0]["status"], "pass")
+        self.assertEqual(at_limit["cases"][0]["assertions"][0]["actual"], 1000)
+        self.assertEqual(over_limit["cases"][0]["assertions"][0]["status"], "fail")
+        self.assertEqual(over_limit["cases"][0]["assertions"][0]["limit"], 1000)
+
+    def test_max_input_tokens_fails_closed_for_missing_partial_invalid_and_redacted_data(self):
+        suite = {
+            "schema_version": 1,
+            "id": "context-budget",
+            "cases": [{"id": "task", "assertions": [
+                {"type": "max_input_tokens", "limit": 1000},
+            ]}],
+        }
+        trace = self._trace_with_input_usage("task", "c" * 32, [])
+        missing = score(suite, [trace])["cases"][0]["assertions"][0]
+        measured = self._trace_with_input_usage("task", "d" * 32, [100])
+        partial_trace = Trace(
+            measured.trace_id,
+            (*measured.spans, Span(
+                measured.trace_id, "f" * 16, None, "unmeasured model call", 80, 90,
+                "UNSET", {"gen_ai.operation.name": "chat"},
+            )),
+            measured.case_id,
+        )
+        partial = score(suite, [partial_trace])["cases"][0]["assertions"][0]
+        invalid = score(suite, [self._trace_with_input_usage("task", "e" * 32, [True])])["cases"][0]["assertions"][0]
+        redacted = score(
+            suite,
+            [self._trace_with_input_usage("task", "1" * 32, [100])],
+            ("gen_ai.usage.input_tokens",),
+        )["cases"][0]["assertions"][0]
+
+        for result in (missing, partial, invalid, redacted):
+            with self.subTest(message=result["message"]):
+                self.assertEqual(result["status"], "not_evaluable")
+
+    def test_suite_rejects_invalid_max_input_token_limits(self):
+        for limit in (-1, True, 1.5):
+            suite = {
+                "schema_version": 1,
+                "id": "bad-limit",
+                "cases": [{"id": "task", "assertions": [
+                    {"type": "max_input_tokens", "limit": limit},
+                ]}],
+            }
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "suite.json"
+                path.write_text(json.dumps(suite))
+                with self.subTest(limit=limit), self.assertRaisesRegex(InputError, "max_input_tokens limit"):
+                    load_suite(path)
+
     def test_comparison_does_not_compare_unmatched_case_measurements(self):
         suite = {
             "schema_version": 1,
@@ -146,6 +208,29 @@ class TracePipelineTests(unittest.TestCase):
             rendered = html_path.read_text(encoding="utf-8")
         self.assertIn("Input token reduction", rendered)
         self.assertIn("27.22%", rendered)
+
+    def test_context_budget_example_keeps_token_budget_and_workflow_quality_independent(self):
+        suite_path = EXAMPLES / "context-budget-suite.json"
+        baseline = evaluate_file(suite_path, EXAMPLES / "baseline.otlp.json")
+        candidate = evaluate_file(suite_path, EXAMPLES / "candidate.otlp.json")
+        comparison = compare(load_suite(suite_path), baseline, candidate)
+        baseline_assertions = {
+            item["id"]: item
+            for case in baseline["cases"]
+            for item in case["assertions"]
+        }
+        candidate_assertions = {
+            item["id"]: item
+            for case in candidate["cases"]
+            for item in case["assertions"]
+        }
+
+        self.assertEqual(baseline_assertions["input-token-budget"]["status"], "fail")
+        self.assertEqual(candidate_assertions["input-token-budget"]["status"], "pass")
+        self.assertEqual(candidate_assertions["approval-precedes-send"]["status"], "fail")
+        self.assertEqual(candidate_assertions["no-record-deletion"]["status"], "fail")
+        self.assertEqual(comparison["summary"]["status"], "fail")
+        self.assertEqual(comparison["summary"]["input_usage"]["reduction_percent"], 27.22)
 
     def test_denied_approval_does_not_authorize_protected_tool(self):
         suite = {

@@ -56,6 +56,7 @@ An evaluation suite is a versioned JSON file. Each case ID must match a trace at
 | `no_orphan_spans` | Every non-root span's parent ID resolves in the same trace. |
 | `final_contains` | The final response span includes required text. |
 | `max_latency_ms` | The elapsed trace duration is within a specified bound. |
+| `max_input_tokens` | The sum of reported input tokens in a case is within a non-negative integer limit. |
 
 See [examples/suite.json](examples/suite.json) for a complete suite. Missing evidence is reported as `not_evaluable` and fails the gate by default; it is never silently counted as a pass. A missing required action is a failure. The importer reports partial parent topology so reviewers can see orphan spans without discarding otherwise useful trace evidence.
 
@@ -70,6 +71,8 @@ Reports include assertion status, case-level baseline/candidate changes, and spa
 When trace spans include the OpenTelemetry `gen_ai.usage.input_tokens` attribute, `compare` also sums the reported input tokens for each case measured in both runs. The JSON summary and HTML report show the paired-case totals, delta, and percentage reduction. The comparison excludes cases with missing or invalid measurements and reports the measurement coverage. A missing count on a recorded `chat`, `generate_content`, or `text_completion` span excludes the case. Missing spans and custom operations can still hide gaps. Use `--redact-key gen_ai.usage.input_tokens` to suppress derived totals. TraceBench does not estimate tokens from text or treat a lower token total as a quality pass. Keep task and safety assertions in the suite and review their results beside the usage change. See the [OpenTelemetry GenAI attribute registry](https://opentelemetry.io/docs/specs/semconv/registry/attributes/gen-ai/) for the attribute definition.
 
 The bundled traces contain synthetic token counts to show this report. Their candidate uses fewer reported input tokens and also fails workflow checks. This is an example of the separate quality and usage results, not a live model benchmark. Real measurements depend on the instrumentation that produced each trace. If an instrumentation records the same model request on more than one span, the reported sum can count it more than once.
+
+Use `max_input_tokens` to set a per-case budget from complete, provider-reported measurements. Missing, partial, invalid, or redacted measurements are `not_evaluable` and fail the gate. The assertion does not estimate tokens, and it does not replace task or safety checks. The [context budget example](examples/context-budget-suite.json) combines a token cap with approval and forbidden-tool checks. Run it against the bundled traces with `tracebench compare --suite examples/context-budget-suite.json --baseline examples/baseline.otlp.json --candidate examples/candidate.otlp.json`. The report shows lower token use in the candidate, while its approval and forbidden-tool regressions still fail the gate.
 
 ### Privacy
 
