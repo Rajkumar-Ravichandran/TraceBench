@@ -212,6 +212,7 @@ def write_html(report: dict[str, Any], path: str | Path) -> None:
 <title>TraceBench report: {_cell(report.get('suite_id'))}</title>
 <style>
 *{{box-sizing:border-box}}
+.sr-only{{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}}
 body{{font:15px/1.5 system-ui,sans-serif;max-width:1200px;margin:2rem auto;padding:0 1rem;color:#172033}}
 h1{{margin-bottom:.3rem}}
 .status{{display:inline-block;margin:.5rem 0;padding:.25rem .65rem;border-radius:999px;font-weight:700;background:{'#e8f5ed' if summary.get('status')=='pass' else '#fcebea'};color:{'#176b3a' if summary.get('status')=='pass' else '#a22929'}}}
@@ -242,7 +243,7 @@ code{{background:#f1f4f8;padding:.1rem .25rem;overflow-wrap:anywhere}}
 <p>Suite: <code>{_cell(report.get('suite_id'))}</code></p>
 <p class="status" aria-label="Report status">Status: {_cell(summary.get('status','unknown'))}</p>
 <section class="summary" aria-label="Evaluation summary">{summary_cards}</section>
-<table class="report-table"><thead><tr><th>Case</th><th>Assertion</th><th>Result</th><th>Finding</th><th>Span evidence</th></tr></thead>
+<table class="report-table"><caption class="sr-only">Assertion results and supporting trace evidence</caption><thead><tr><th scope="col">Case</th><th scope="col">Assertion</th><th scope="col">Result</th><th scope="col">Finding</th><th scope="col">Span evidence</th></tr></thead>
 <tbody>{''.join(rows)}</tbody></table>
 </main></body></html>
 """
