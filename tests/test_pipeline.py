@@ -12,7 +12,7 @@ from pathlib import Path
 from tracebench.errors import InputError
 from tracebench.evaluate import compare, evaluate_file, load_suite, score
 from tracebench.otel import Span, Trace, load_otlp
-from tracebench.privacy import redact_text
+from tracebench.privacy import redact, redact_text
 from tracebench.report import write_html, write_json, write_junit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -139,6 +139,20 @@ class TracePipelineTests(unittest.TestCase):
         for result in (missing, partial, invalid, redacted):
             with self.subTest(message=result["message"]):
                 self.assertEqual(result["status"], "not_evaluable")
+
+        wildcard_report = score(
+            suite,
+            [self._trace_with_input_usage("task", "2" * 32, [100])],
+            ("gen_ai.usage.*",),
+        )
+        wildcard_result = wildcard_report["cases"][0]["assertions"][0]
+        self.assertEqual(wildcard_result["status"], "not_evaluable")
+        self.assertNotIn("actual", wildcard_result)
+        self.assertNotIn("metrics", wildcard_report["cases"][0])
+        self.assertEqual(
+            redact({"gen_ai.usage.input_tokens": 100}, redact_keys=("gen_ai.usage.*",)),
+            {"gen_ai.usage.input_tokens": "[REDACTED]"},
+        )
 
     def test_suite_rejects_invalid_max_input_token_limits(self):
         for limit in (-1, True, 1.5):

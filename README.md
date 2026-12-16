@@ -76,11 +76,12 @@ Use `max_input_tokens` to set a per-case budget from complete, provider-reported
 
 ### Privacy
 
-Raw trace values are kept in memory only while the command runs; TraceBench does not persist or upload input traces. Reports redact common secret-bearing attribute keys, bearer values, known token formats (including OpenAI, GitHub, Slack, Hugging Face, Google, AWS, and Stripe prefixes), email addresses, formatted U.S. Social Security numbers, and Luhn-valid 13–19 digit payment card numbers by default. Add project-specific attribute keys with repeatable `--redact-key` options:
+Raw trace values are kept in memory only while the command runs; TraceBench does not persist or upload input traces. Reports redact common secret-bearing attribute keys, bearer values, known token formats (including OpenAI, GitHub, Slack, Hugging Face, Google, AWS, and Stripe prefixes), email addresses, formatted U.S. Social Security numbers, and Luhn-valid 13–19 digit payment card numbers by default. Add project-specific attribute keys or shell-style wildcard patterns with repeatable `--redact-key` options:
 
 ```bash
 tracebench score --suite eval/suite.json --traces artifacts/run.otlp.json \
   --redact-key customer.reference --redact-key internal.account_id \
+  --redact-key 'gen_ai.usage.*' \
   --html-out output/report.html
 ```
 

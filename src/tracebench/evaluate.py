@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from fnmatch import fnmatchcase
 import json
 import math
 from pathlib import Path
@@ -136,6 +137,20 @@ def _attribute(span: Span, key: str) -> Any:
 
 
 _INPUT_TOKEN_ATTRIBUTE = "gen_ai.usage.input_tokens"
+_INPUT_USAGE_REDACTION_KEYS = {
+    _INPUT_TOKEN_ATTRIBUTE,
+    "total",
+    "metrics",
+    "input_usage",
+}
+
+
+def _input_usage_is_redacted(redact_keys: tuple[str, ...]) -> bool:
+    return any(
+        fnmatchcase(key.casefold(), pattern.casefold())
+        for key in _INPUT_USAGE_REDACTION_KEYS
+        for pattern in redact_keys
+    )
 
 
 def _input_usage(trace: Trace) -> dict[str, Any] | None:
@@ -329,7 +344,7 @@ def _score_assertion(
         passed = duration_ms <= assertion["limit"]
         return result(assertion, "pass" if passed else "fail", f"trace duration {duration_ms:.3f} ms {'is within' if passed else 'exceeds'} limit", duration_ms=round(duration_ms, 3), limit_ms=assertion["limit"])
     if kind == "max_input_tokens":
-        if {_INPUT_TOKEN_ATTRIBUTE, "total", "metrics", "input_usage"} & {key.casefold() for key in redact_keys}:
+        if _input_usage_is_redacted(redact_keys):
             return result(assertion, "not_evaluable", "input-token measurement is hidden by redaction")
         usage = _input_usage(trace)
         if usage is None:
@@ -361,7 +376,7 @@ def score(
         if len(case_traces) > 1:
             raise InputError(f"multiple traces map to case {case_id!r}; split runs or use distinct case IDs")
 
-    hide_usage = bool({_INPUT_TOKEN_ATTRIBUTE, "total", "metrics", "input_usage"} & {k.casefold() for k in redact_keys})
+    hide_usage = _input_usage_is_redacted(redact_keys)
     cases_out = []
     for case in suite["cases"]:
         case_id = case["id"]

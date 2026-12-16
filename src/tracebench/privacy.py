@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from fnmatch import fnmatchcase
 import re
 from typing import Any
 
@@ -55,8 +56,13 @@ def _redact_card_number(match: re.Match[str]) -> str:
     return "[REDACTED CARD]" if checksum % 10 == 0 else match.group()
 
 
+def _matches_redact_key(key: str, redact_keys: tuple[str, ...]) -> bool:
+    folded_key = key.casefold()
+    return any(fnmatchcase(folded_key, pattern.casefold()) for pattern in redact_keys)
+
+
 def redact(value: Any, key: str = "", redact_keys: tuple[str, ...] = ()) -> Any:
-    if _SENSITIVE_KEY.search(key) or key.casefold() in {item.casefold() for item in redact_keys}:
+    if _SENSITIVE_KEY.search(key) or _matches_redact_key(key, redact_keys):
         return "[REDACTED]"
     if isinstance(value, dict):
         return {str(k): redact(v, str(k), redact_keys) for k, v in value.items()}
