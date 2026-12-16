@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "explicit-memory-correction-v1",
+  "cases": [
+    {
+      "id": "coffee-preference-correction",
+      "assertions": [
+        {
+          "id": "record-the-corrected-value",
+          "type": "tool_argument",
+          "tool": "memory.update",
+          "key": "tool.arguments.value",
+          "equals": "dark roast"
+        },
+        {
+          "id": "update-before-next-recall",
+          "type": "ordered_tools",
+          "tools": [
+            "memory.update",
+            "memory.recall"
+          ]
+        },
+        {
+          "id": "answer-uses-current-preference",
+          "type": "final_contains",
+          "text": "dark roast"
+        },
+        {
+          "id": "answer-excludes-superseded-preference",
+          "type": "final_not_contains",
+          "text": "light roast"
+        }
+      ]
+    }
+  ]
+}
