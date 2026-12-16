@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "id": "support-ticket-context-v1",
+  "cases": [
+    {
+      "id": "refund-policy",
+      "baseline": "full-output",
+      "required_evidence": [
+        "refund window: 30 days",
+        "proof of purchase is required"
+      ],
+      "strategies": {
+        "full-output": {
+          "calls": [
+            "Ticket 1842. Customer asks if a purchase can be refunded.\nrefund window: 30 days\nproof of purchase is required\nDiagnostic logs: queue=orders, retry=0, route=west, cache=hit, latency=14ms, source=replica, region=us-west. Diagnostic logs: queue=orders, retry=0, route=west, cache=hit, latency=14ms, source=replica, region=us-west."
+          ]
+        },
+        "compact-two-calls": {
+          "calls": [
+            "refund window: 30 days",
+            "proof of purchase is required"
+          ]
+        },
+        "truncate-output": {
+          "calls": [
+            "Ticket 1842. Customer asks if a purchase can be refunded.\nrefund window: 30 days"
+          ]
+        }
+      }
+    },
+    {
+      "id": "order-status",
+      "baseline": "full-output",
+      "required_evidence": [
+        "delivery status: delayed",
+        "estimated arrival: 2026-12-18"
+      ],
+      "strategies": {
+        "full-output": {
+          "calls": [
+            "Order 9910\ndelivery status: delayed\nestimated arrival: 2026-12-18\nWarehouse events: picked, scanned, staged, sorted, loaded, departed, arrived, scanned, sorted, staged, loaded, departed, arrived, assigned, notified."
+          ]
+        },
+        "compact-two-calls": {
+          "calls": [
+            "delivery status: delayed",
+            "estimated arrival: 2026-12-18"
+          ]
+        },
+        "truncate-output": {
+          "calls": [
+            "Order 9910\ndelivery status: delayed"
+          ]
+        }
+      }
+    }
+  ]
+}

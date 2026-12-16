@@ -1,0 +1,249 @@
+"""Deterministic measurements for tool-output context reduction strategies."""
+
+from __future__ import annotations
+
+import html
+import json
+import math
+from pathlib import Path
+from typing import Any
+
+from .errors import InputError
+from .jsonutil import DuplicateJSONKeyError, reject_duplicate_keys
+from .privacy import redact
+
+
+def load_benchmark(path: str | Path) -> dict[str, Any]:
+    """Load and validate a context benchmark JSON file."""
+    source = Path(path)
+    try:
+        value = json.loads(
+            source.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_keys
+        )
+    except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
+        raise InputError(f"cannot read context benchmark {source}: {exc}") from exc
+    if not isinstance(value, dict):
+        raise InputError("context benchmark must be a JSON object")
+    if type(value.get("schema_version")) is not int or value["schema_version"] != 1:
+        raise InputError("context benchmark schema_version must be 1")
+    benchmark_id = value.get("id")
+    if not _valid_text(benchmark_id) or not benchmark_id.strip():
+        raise InputError("context benchmark id must be a non-empty string")
+    cases = value.get("cases")
+    if not isinstance(cases, list) or not cases:
+        raise InputError("context benchmark cases must be a non-empty array")
+
+    seen: set[str] = set()
+    expected_strategies: set[str] | None = None
+    for index, case in enumerate(cases):
+        location = f"context benchmark case {index + 1}"
+        if not isinstance(case, dict):
+            raise InputError(f"{location} must be an object")
+        case_id = case.get("id")
+        if not _valid_text(case_id) or not case_id.strip():
+            raise InputError(f"{location} id must be a non-empty string")
+        if case_id in seen:
+            raise InputError(f"duplicate context benchmark case id {case_id!r}")
+        seen.add(case_id)
+        evidence = case.get("required_evidence")
+        if (
+            not isinstance(evidence, list)
+            or not evidence
+            or any(not _valid_text(item) or not item for item in evidence)
+        ):
+            raise InputError(f"{location} required_evidence must contain non-empty strings")
+        if len(set(evidence)) != len(evidence):
+            raise InputError(f"{location} required_evidence items must be unique")
+        strategies = case.get("strategies")
+        if not isinstance(strategies, dict) or len(strategies) < 2:
+            raise InputError(f"{location} must define at least two strategies")
+        current_strategies = set(strategies)
+        if expected_strategies is None:
+            expected_strategies = current_strategies
+        elif current_strategies != expected_strategies:
+            raise InputError(f"{location} must use the same strategy names as other cases")
+        for name, strategy in strategies.items():
+            if not _valid_text(name) or not name.strip() or not isinstance(strategy, dict):
+                raise InputError(f"{location} strategy names and values are invalid")
+            calls = strategy.get("calls")
+            if not isinstance(calls, list) or any(not _valid_text(call) for call in calls):
+                raise InputError(f"{location} strategy {name!r} calls must be an array of strings")
+        if not isinstance(case.get("baseline"), str) or case["baseline"] not in strategies:
+            raise InputError(f"{location} baseline must name a defined strategy")
+    return value
+
+
+def evaluate_benchmark(benchmark: dict[str, Any]) -> dict[str, Any]:
+    """Measure context bytes, estimated tokens, calls, and exact evidence retention."""
+    cases = benchmark["cases"]
+    strategy_names = sorted({name for case in cases for name in case["strategies"]})
+    totals = {name: _empty_totals() for name in strategy_names}
+    case_results = []
+
+    for case in cases:
+        case_strategies = {}
+        evidence_items = case["required_evidence"]
+        for name, strategy in sorted(case["strategies"].items()):
+            calls = strategy["calls"]
+            text = "\n".join(calls)
+            retained = [item for item in evidence_items if item in text]
+            output_bytes = sum(len(call.encode("utf-8")) for call in calls)
+            result = {
+                "call_count": len(calls),
+                "output_bytes": output_bytes,
+                "estimated_tokens": sum(
+                    math.ceil(len(call.encode("utf-8")) / 4) for call in calls
+                ),
+                "required_evidence_count": len(evidence_items),
+                "retained_evidence_count": len(retained),
+                "evidence_recall": len(retained) / len(evidence_items),
+                "retained_evidence": retained,
+                "missing_evidence": [item for item in evidence_items if item not in text],
+            }
+            case_strategies[name] = result
+            aggregate = totals[name]
+            aggregate["cases"] += 1
+            aggregate["calls"] += result["call_count"]
+            aggregate["output_bytes"] += result["output_bytes"]
+            aggregate["estimated_tokens"] += result["estimated_tokens"]
+            aggregate["required_evidence_count"] += len(evidence_items)
+            aggregate["retained_evidence_count"] += len(retained)
+
+        baseline_name = case["baseline"]
+        baseline = case_strategies[baseline_name]
+        for name, result in case_strategies.items():
+            result["byte_reduction_vs_baseline"] = _reduction(
+                baseline["output_bytes"], result["output_bytes"]
+            )
+            result["estimated_unit_reduction_vs_baseline"] = _reduction(
+                baseline["estimated_tokens"], result["estimated_tokens"]
+            )
+            result["extra_calls_vs_baseline"] = result["call_count"] - baseline["call_count"]
+        case_results.append({"id": case["id"], "baseline": baseline_name, "strategies": case_strategies})
+
+    strategy_results = {}
+    for name, result in sorted(totals.items()):
+        evidence_count = result.pop("required_evidence_count")
+        retained_count = result.pop("retained_evidence_count")
+        result["evidence_recall"] = retained_count / evidence_count if evidence_count else 1.0
+        strategy_results[name] = result
+
+    baseline_names = {case["baseline"] for case in cases}
+    if len(baseline_names) != 1:
+        raise InputError("all cases must use the same baseline strategy for aggregate comparisons")
+    baseline_name = next(iter(baseline_names))
+    baseline_total = strategy_results[baseline_name]
+    for name, result in strategy_results.items():
+        result["byte_reduction_vs_baseline"] = _reduction(
+            baseline_total["output_bytes"], result["output_bytes"]
+        )
+        result["estimated_unit_reduction_vs_baseline"] = _reduction(
+            baseline_total["estimated_tokens"], result["estimated_tokens"]
+        )
+        result["extra_calls_vs_baseline"] = result["calls"] - baseline_total["calls"]
+
+    report = {
+        "schema_version": 1,
+        "benchmark_id": benchmark["id"],
+        "baseline": baseline_name,
+        "method": {
+            "size_estimate": "sum(ceil(each output UTF-8 byte count / 4)), an approximate proxy",
+            "evidence_retention": "exact substring match against benchmark-author required evidence",
+            "scope": "measures tool-output context only, not hidden system prompts or model reasoning",
+        },
+        "strategies": strategy_results,
+        "cases": case_results,
+    }
+    return redact(report)
+
+
+def render_context_html(report: dict[str, Any]) -> str:
+    """Render a compact offline report with escaped benchmark content."""
+    summary_rows = "".join(
+        "<tr>"
+        f"<th>{html.escape(name)}</th>"
+        f"<td>{values['calls']}</td><td>{values['output_bytes']}</td>"
+        f"<td>{values['estimated_tokens']}</td>"
+        f"<td>{values['evidence_recall']:.1%}</td>"
+        f"<td>{_percent(values['byte_reduction_vs_baseline'])}</td>"
+        f"<td>{_percent(values['estimated_unit_reduction_vs_baseline'])}</td>"
+        f"<td>{values['extra_calls_vs_baseline']:+}</td></tr>"
+        for name, values in report["strategies"].items()
+    )
+    case_sections = []
+    for case in report["cases"]:
+        rows = "".join(
+            "<tr>"
+            f"<th>{html.escape(name)}</th>"
+            f"<td>{result['call_count']}</td><td>{result['output_bytes']}</td>"
+            f"<td>{result['estimated_tokens']}</td>"
+            f"<td>{result['evidence_recall']:.1%}</td>"
+            f"<td>{_percent(result['byte_reduction_vs_baseline'])}</td>"
+            f"<td>{_percent(result['estimated_unit_reduction_vs_baseline'])}</td>"
+            f"<td>{result['extra_calls_vs_baseline']:+}</td></tr>"
+            for name, result in case["strategies"].items()
+        )
+        missing = [
+            f"{name}: {', '.join(result['missing_evidence'])}"
+            for name, result in case["strategies"].items()
+            if result["missing_evidence"]
+        ]
+        missing_html = (
+            f"<p><strong>Missing evidence</strong> {html.escape('; '.join(missing))}</p>"
+            if missing
+            else "<p>All required evidence was retained by every strategy.</p>"
+        )
+        case_sections.append(
+            f"<section><h2>{html.escape(case['id'])}</h2>{missing_html}"
+            "<div class='table-wrap'><table><thead><tr><th>Strategy</th><th>Calls</th>"
+            "<th>Output bytes</th><th>Token estimate</th><th>Evidence recall</th>"
+            "<th>Byte change vs baseline</th><th>Token estimate change</th>"
+            "<th>Extra calls</th></tr></thead>"
+            f"<tbody>{rows}</tbody></table></div></section>"
+        )
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';">
+<title>Context benchmark: {html.escape(report['benchmark_id'])}</title>
+<style>
+*{{box-sizing:border-box}}body{{font:15px/1.5 system-ui,sans-serif;max-width:1180px;margin:2rem auto;padding:0 1rem;color:#172033}}
+.table-wrap{{overflow-x:auto}}table{{border-collapse:collapse;width:100%;min-width:680px;margin:1rem 0 2rem;font-variant-numeric:tabular-nums}}
+th,td{{border:1px solid #ccd3df;padding:.6rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}}
+th{{background:#f1f4f8}}.note{{padding:1rem;background:#f5f8fc;border-left:4px solid #3478b8}}
+section{{margin-top:2rem}}@media(max-width:600px){{body{{margin:1rem auto;padding:0 .7rem}}}}
+</style></head><body><h1>Context efficiency benchmark</h1>
+<p>Benchmark <code>{html.escape(report['benchmark_id'])}</code>. Baseline strategy <code>{html.escape(report['baseline'])}</code>.</p>
+<p class="note">Token counts are estimated from UTF-8 bytes. Evidence recall uses exact substring matches. These are proxies for context cost and evidence retention. They do not measure model answer quality or hidden prompt tokens.</p>
+<h2>Aggregate results</h2><div class="table-wrap"><table><thead><tr><th>Strategy</th><th>Calls</th><th>Output bytes</th><th>Token estimate</th><th>Evidence recall</th><th>Byte change vs baseline</th><th>Token estimate change</th><th>Extra calls</th></tr></thead><tbody>{summary_rows}</tbody></table></div>
+{''.join(case_sections)}</body></html>\n"""
+
+
+def _empty_totals() -> dict[str, int]:
+    return {
+        "cases": 0,
+        "calls": 0,
+        "output_bytes": 0,
+        "estimated_tokens": 0,
+        "required_evidence_count": 0,
+        "retained_evidence_count": 0,
+    }
+
+
+def _valid_text(value: Any) -> bool:
+    if not isinstance(value, str):
+        return False
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
+def _reduction(baseline: int, candidate: int) -> float | None:
+    if baseline == 0:
+        return 0.0 if candidate == 0 else None
+    return (baseline - candidate) / baseline
+
+
+def _percent(value: float | None) -> str:
+    return "N/A" if value is None else f"{value:+.1%}"

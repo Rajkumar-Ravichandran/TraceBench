@@ -1,0 +1,167 @@
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from tracebench.cli import main
+from tracebench.context_benchmark import (
+    evaluate_benchmark,
+    load_benchmark,
+    render_context_html,
+)
+from tracebench.errors import InputError
+
+EXAMPLE = Path(__file__).parents[1] / "examples" / "context-benchmark.json"
+
+
+class ContextBenchmarkTests(unittest.TestCase):
+    def test_example_reports_reduction_evidence_and_extra_calls(self):
+        report = evaluate_benchmark(load_benchmark(EXAMPLE))
+        strategies = report["strategies"]
+
+        self.assertEqual(
+            report["method"]["size_estimate"],
+            "sum(ceil(each output UTF-8 byte count / 4)), an approximate proxy",
+        )
+        self.assertLess(strategies["compact-two-calls"]["output_bytes"], strategies["full-output"]["output_bytes"])
+        self.assertEqual(strategies["compact-two-calls"]["evidence_recall"], 1.0)
+        self.assertEqual(strategies["compact-two-calls"]["extra_calls_vs_baseline"], 2)
+        self.assertGreater(
+            strategies["compact-two-calls"]["estimated_unit_reduction_vs_baseline"], 0.7
+        )
+        self.assertLess(strategies["truncate-output"]["evidence_recall"], 1.0)
+        self.assertEqual(strategies["truncate-output"]["extra_calls_vs_baseline"], 0)
+
+    def test_estimated_tokens_and_utf8_byte_counts_are_deterministic(self):
+        benchmark = {
+            "schema_version": 1,
+            "id": "unicode",
+            "cases": [{
+                "id": "one",
+                "baseline": "raw",
+                "required_evidence": ["café"],
+                "strategies": {
+                    "raw": {"calls": ["café"]},
+                    "small": {"calls": ["café"]},
+                },
+            }],
+        }
+
+        report = evaluate_benchmark(benchmark)
+
+        self.assertEqual(report["strategies"]["raw"]["output_bytes"], 5)
+        self.assertEqual(report["strategies"]["raw"]["estimated_tokens"], 2)
+
+    def test_loader_rejects_duplicate_json_keys_and_mismatched_strategies(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "benchmark.json"
+            path.write_text('{"schema_version":1,"schema_version":1}', encoding="utf-8")
+            with self.assertRaisesRegex(InputError, "duplicate JSON key"):
+                load_benchmark(path)
+
+            value = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+            value["cases"][1]["strategies"].pop("truncate-output")
+            path.write_text(json.dumps(value), encoding="utf-8")
+            with self.assertRaisesRegex(InputError, "same strategy names"):
+                load_benchmark(path)
+
+    def test_loader_rejects_boolean_schema_version_and_invalid_unicode(self):
+        benchmark = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+        benchmark["schema_version"] = True
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "benchmark.json"
+            path.write_text(json.dumps(benchmark), encoding="utf-8")
+            with self.assertRaisesRegex(InputError, "schema_version must be 1"):
+                load_benchmark(path)
+
+            benchmark["schema_version"] = 1
+            benchmark["cases"][0]["strategies"]["full-output"]["calls"] = ["bad\ud800"]
+            path.write_text(json.dumps(benchmark), encoding="utf-8")
+            with self.assertRaisesRegex(InputError, "calls must be an array of strings"):
+                load_benchmark(path)
+
+    def test_loader_rejects_mixed_baselines(self):
+        benchmark = load_benchmark(EXAMPLE)
+        benchmark["cases"][1]["baseline"] = "compact-two-calls"
+        with self.assertRaisesRegex(InputError, "same baseline"):
+            evaluate_benchmark(benchmark)
+
+    def test_zero_output_baseline_does_not_claim_a_finite_reduction(self):
+        benchmark = {
+            "schema_version": 1,
+            "id": "empty-baseline",
+            "cases": [{
+                "id": "empty",
+                "baseline": "empty",
+                "required_evidence": ["needed"],
+                "strategies": {
+                    "empty": {"calls": []},
+                    "candidate": {"calls": ["needed"]},
+                },
+            }],
+        }
+
+        report = evaluate_benchmark(benchmark)
+
+        self.assertIsNone(
+            report["strategies"]["candidate"]["byte_reduction_vs_baseline"]
+        )
+        self.assertIn("N/A", render_context_html(report))
+
+    def test_html_escapes_benchmark_text_and_explains_proxy_limits(self):
+        report = evaluate_benchmark(load_benchmark(EXAMPLE))
+        report["benchmark_id"] = "<script>alert(1)</script>"
+        rendered = render_context_html(report)
+
+        self.assertNotIn("<script>alert(1)</script>", rendered)
+        self.assertIn("&lt;script&gt;", rendered)
+        self.assertIn("do not measure model answer quality", rendered)
+        self.assertIn("Content-Security-Policy", rendered)
+
+    def test_default_redaction_applies_to_evidence_excerpts(self):
+        benchmark = {
+            "schema_version": 1,
+            "id": "redaction",
+            "cases": [{
+                "id": "email",
+                "baseline": "full",
+                "required_evidence": ["contact private@example.test"],
+                "strategies": {
+                    "full": {"calls": ["contact private@example.test"]},
+                    "compact": {"calls": ["contact private@example.test"]},
+                },
+            }],
+        }
+
+        report = evaluate_benchmark(benchmark)
+        serialized = json.dumps(report)
+
+        self.assertNotIn("private@example.test", serialized)
+        self.assertIn("[REDACTED EMAIL]", serialized)
+
+    def test_cli_writes_json_and_html_and_blocks_input_overwrite(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            code = main([
+                "context-benchmark", str(EXAMPLE),
+                "--json-out", str(output / "report.json"),
+                "--html-out", str(output / "report.html"),
+            ])
+            self.assertEqual(code, 0)
+            saved_report = json.loads((output / "report.json").read_text())
+            self.assertIn("strategies", saved_report)
+            self.assertIsInstance(
+                saved_report["strategies"]["compact-two-calls"][
+                    "estimated_unit_reduction_vs_baseline"
+                ], float,
+            )
+            self.assertIn("Context efficiency benchmark", (output / "report.html").read_text())
+            self.assertEqual(main([
+                "context-benchmark", str(EXAMPLE), "--json-out", str(EXAMPLE)
+            ]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
