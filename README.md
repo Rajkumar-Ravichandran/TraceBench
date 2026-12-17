@@ -123,7 +123,11 @@ The baseline passes. The candidate records the delete call but returns the old v
 
 ## Trace input and reports
 
-The importer reads OTLP JSON exports with `resourceSpans`, `scopeSpans`, and spans. It normalizes trace/span IDs, parent IDs, nanosecond timestamps, resource and instrumentation-scope attributes, span attributes, events, links, and status. Common tool-name attributes include `gen_ai.tool.name`, `tool.name`, `toolName`, and `function.name`.
+The importer reads OTLP JSON exports with `resourceSpans`, `scopeSpans`, and spans. All JSON inputs
+have a 128-level nesting limit to keep parsing predictable across Python versions. It normalizes
+trace/span IDs, parent IDs, nanosecond timestamps, resource and instrumentation-scope attributes,
+span attributes, events, links, and status. Common tool-name attributes include
+`gen_ai.tool.name`, `tool.name`, `toolName`, and `function.name`.
 
 Reports include assertion status, case-level baseline/candidate changes, and span IDs and attributes that support each result. JUnit XML emits one test per assertion for CI test publishers; failing and not-evaluable assertions both remain failures so missing evidence cannot turn a CI job green. JSON, HTML, and JUnit XML are deterministic for identical input. HTML is self-contained, escapes trace content, has no JavaScript, and needs no network access.
 

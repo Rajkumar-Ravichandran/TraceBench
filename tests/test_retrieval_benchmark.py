@@ -98,6 +98,13 @@ class RetrievalBenchmarkTests(unittest.TestCase):
             with self.assertRaisesRegex(InputError, "top_k must be unique integers"):
                 load_retrieval_benchmark(path)
 
+    def test_loader_rejects_excessive_json_nesting(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "deep-benchmark.json"
+            path.write_text('{"ignored":' + "[" * 129 + "0" + "]" * 129 + "}")
+            with self.assertRaisesRegex(InputError, "JSON nesting exceeds the 128-level limit"):
+                load_retrieval_benchmark(path)
+
     def test_loader_enforces_input_text_limits(self):
         value = json.loads(EXAMPLE.read_text(encoding="utf-8"))
         with tempfile.TemporaryDirectory() as directory:

@@ -11,6 +11,7 @@ from pathlib import Path
 
 from tracebench.errors import InputError
 from tracebench.evaluate import compare, evaluate_file, load_suite, score
+from tracebench.jsonutil import check_json_nesting
 from tracebench.otel import Span, Trace, load_otlp
 from tracebench.privacy import redact, redact_text
 from tracebench.report import write_html, write_json, write_junit
@@ -20,6 +21,9 @@ EXAMPLES = ROOT / "examples"
 
 
 class TracePipelineTests(unittest.TestCase):
+    def test_json_depth_check_ignores_delimiters_inside_escaped_strings(self):
+        check_json_nesting('{"value":"' + "[{}]" * 256 + '\\"still a string"}')
+
     def _trace_with_input_usage(self, case_id, trace_id, values):
         spans = [Span(trace_id, "1" * 16, None, "query", 10, 20, "UNSET", {"tool.name": "query"})]
         for index, value in enumerate(values, start=2):
@@ -1326,6 +1330,30 @@ class TracePipelineTests(unittest.TestCase):
             with self.assertRaisesRegex(InputError, "duplicate JSON key: resourceSpans"):
                 load_otlp(duplicate)
 
+    def test_otlp_rejects_excessive_json_nesting(self):
+        nested = {"stringValue": "leaf"}
+        for _ in range(129):
+            nested = {"arrayValue": {"values": [nested]}}
+        payload = {
+            "resourceSpans": [{"scopeSpans": [{"spans": [{
+                "traceId": "a" * 32,
+                "spanId": "b" * 16,
+                "name": "nested-value",
+                "startTimeUnixNano": "1",
+                "endTimeUnixNano": "2",
+                "attributes": [{"key": "nested", "value": nested}],
+            }]}]}],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "deep-value.json"
+            path.write_text(json.dumps(payload))
+            with self.assertRaisesRegex(InputError, "JSON nesting exceeds the 128-level limit"):
+                load_otlp(path)
+
+            path.write_text('{"resourceSpans":[],"ignored":' + "[" * 129 + "0" + "]" * 129 + "}")
+            with self.assertRaisesRegex(InputError, "JSON nesting exceeds the 128-level limit"):
+                load_otlp(path)
+
     def test_otlp_status_rejects_boolean_and_float_codes(self):
         with tempfile.TemporaryDirectory() as tmp:
             for index, code in enumerate((True, False, 1.0, 2.0)):
@@ -1418,6 +1446,13 @@ class TracePipelineTests(unittest.TestCase):
                 '"cases":[{"id":"case","assertions":[{"type":"required_tool","tool":"x"}]}]}'
             )
             with self.assertRaisesRegex(InputError, "duplicate JSON key: schema_version"):
+                load_suite(path)
+
+    def test_suite_loader_rejects_excessive_json_nesting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "deep-suite.json"
+            path.write_text('{"ignored":' + "[" * 129 + "0" + "]" * 129 + "}")
+            with self.assertRaisesRegex(InputError, "JSON nesting exceeds the 128-level limit"):
                 load_suite(path)
 
     def test_identical_input_produces_byte_identical_json_html_and_junit(self):
