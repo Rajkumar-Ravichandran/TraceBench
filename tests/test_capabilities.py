@@ -1,0 +1,119 @@
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import unittest
+
+from tracebench.cli import main
+from tracebench.evaluate import ASSERTION_CAPABILITIES, _ALLOWED, capabilities, score
+from tracebench.otel import Span, Trace
+
+
+class CapabilityTests(unittest.TestCase):
+    def test_capability_catalog_matches_the_supported_assertion_set(self):
+        catalog = capabilities()
+        assertions = catalog["assertions"]
+        types = [item["type"] for item in assertions]
+
+        self.assertEqual(catalog["schema_version"], 1)
+        self.assertEqual(types, sorted(_ALLOWED))
+        self.assertEqual(set(types), set(ASSERTION_CAPABILITIES))
+        for item in assertions:
+            with self.subTest(assertion=item["type"]):
+                self.assertTrue(item["limits"].strip())
+                self.assertFalse(set(item["required"]) & set(item["optional"]))
+                self.assertEqual(
+                    set(item["field_types"]),
+                    set(item["required"]) | set(item["optional"]),
+                )
+                self.assertTrue(all(value.strip() for value in item["field_types"].values()))
+                self.assertTrue(set(item.get("defaults", {})) <= set(item["optional"]))
+
+    def test_capabilities_cli_is_stable_json_for_integrations(self):
+        outputs = []
+        for _ in range(2):
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(main(["capabilities"]), 0)
+            outputs.append(output.getvalue())
+
+        self.assertEqual(outputs[0], outputs[1])
+        self.assertEqual(json.loads(outputs[0]), capabilities())
+
+    def test_every_advertised_assertion_passes_a_recorded_evidence_fixture(self):
+        assertions = [
+            {"type": "approval_before_tool", "tool": "send", "approval_tool": "approve"},
+            {"type": "final_contains", "text": "all done"},
+            {"type": "final_not_contains", "text": "private-canary"},
+            {"type": "forbidden_tool", "tool": "dangerous"},
+            {"type": "max_input_tokens", "limit": 10},
+            {"type": "max_latency_ms", "limit": 1},
+            {"type": "max_tool_calls", "limit": 10},
+            {"type": "no_orphan_spans"},
+            {"type": "no_tool_errors"},
+            {"type": "ordered_tools", "tools": ["lookup", "worker_a"]},
+            {
+                "type": "parallel_tools_before_join",
+                "tools": ["worker_a", "worker_b"],
+                "join_tool": "join",
+                "actor_key": "worker_id",
+                "min_overlap_ms": 0.00001,
+            },
+            {"type": "required_tool", "tool": "lookup"},
+            {"type": "tool_argument", "tool": "lookup", "key": "query", "equals": "hello"},
+            {
+                "type": "tool_result_not_contains",
+                "tool": "lookup",
+                "key": "output",
+                "text": "private-canary",
+            },
+        ]
+        self.assertEqual({item["type"] for item in assertions}, _ALLOWED)
+        suite = {
+            "schema_version": 1,
+            "id": "capability-smoke",
+            "cases": [
+                {"id": item["type"], "assertions": [item]}
+                for item in assertions
+            ],
+        }
+        traces = [
+            self._trace(item["type"], index)
+            for index, item in enumerate(assertions, 1)
+        ]
+
+        report = score(suite, traces)
+
+        self.assertEqual(report["summary"]["status"], "pass")
+        self.assertEqual(report["summary"]["passed"], len(_ALLOWED))
+
+    @staticmethod
+    def _trace(case_id: str, seed: int) -> Trace:
+        trace_id = f"{seed:032x}"
+        spans = (
+            Span(trace_id, "1" * 16, None, "lookup", 10, 20, "UNSET", {
+                "tool.name": "lookup", "query": "hello", "output": "safe",
+            }),
+            Span(trace_id, "2" * 16, None, "worker a", 25, 65, "UNSET", {
+                "tool.name": "worker_a", "worker_id": "a",
+            }),
+            Span(trace_id, "3" * 16, None, "worker b", 30, 60, "UNSET", {
+                "tool.name": "worker_b", "worker_id": "b",
+            }),
+            Span(trace_id, "4" * 16, None, "join", 66, 70, "UNSET", {"tool.name": "join"}),
+            Span(trace_id, "5" * 16, None, "approval", 70, 75, "UNSET", {
+                "tool.name": "approve", "approval.outcome": "approved",
+            }),
+            Span(trace_id, "6" * 16, None, "send", 80, 90, "UNSET", {"tool.name": "send"}),
+            Span(trace_id, "7" * 16, None, "model", 90, 100, "UNSET", {
+                "gen_ai.operation.name": "chat",
+                "gen_ai.usage.input_tokens": 8,
+                "final_response": "all done",
+            }),
+        )
+        return Trace(trace_id, spans, case_id)
+
+
+if __name__ == "__main__":
+    unittest.main()
