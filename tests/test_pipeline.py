@@ -898,6 +898,69 @@ class TracePipelineTests(unittest.TestCase):
                 if artifact != junit_path:
                     self.assertIn("[REDACTED]", text)
 
+    def test_genai_content_is_redacted_in_evidence_after_raw_trace_assertions(self):
+        prompt = "private prompt payload 7Q9"
+        answer = "private answer payload 4M2"
+        trace_id = "e" * 32
+        span = Span(trace_id, "1" * 16, None, "chat", 10, 20, "UNSET", {
+            "gen_ai.input.messages": [{"role": "user", "content": prompt}],
+            "gen_ai.output.messages": json.dumps([{"role": "assistant", "content": answer}]),
+            "gen_ai.system_instructions": "private system instruction",
+            "gen_ai.tool.call.arguments": {"query": "private tool argument"},
+            "gen_ai.retrieval.query.text": "private retrieval query",
+            "gen_ai.memory.records": [{"text": "private memory record"}],
+            "gen_ai.usage.input_tokens": 42,
+            "final_response": answer,
+        })
+        suite = {"schema_version": 1, "id": "privacy", "cases": [{
+            "id": "private-content",
+            "assertions": [{"type": "final_contains", "text": "private answer payload"}],
+        }]}
+
+        result = score(suite, [Trace(trace_id, (span,), "private-content")])
+        evidence = result["cases"][0]["assertions"][0]["evidence"][0]["attributes"]
+        with tempfile.TemporaryDirectory() as tmp:
+            artifacts = [Path(tmp) / "report.json", Path(tmp) / "report.html", Path(tmp) / "report.xml"]
+            write_json(result, artifacts[0])
+            write_html(result, artifacts[1])
+            write_junit(result, artifacts[2])
+            serialized = "\n".join(path.read_text(encoding="utf-8") for path in artifacts)
+
+        self.assertEqual(result["summary"]["status"], "pass")
+        self.assertEqual(evidence["gen_ai.usage.input_tokens"], 42)
+        for value in (
+            prompt,
+            answer,
+            "private system instruction",
+            "private tool argument",
+            "private retrieval query",
+            "private memory record",
+        ):
+            with self.subTest(value=value):
+                self.assertNotIn(value, serialized)
+        for key in (
+            "gen_ai.input.messages",
+            "gen_ai.output.messages",
+            "gen_ai.system_instructions",
+            "gen_ai.tool.call.arguments",
+            "gen_ai.retrieval.query.text",
+            "gen_ai.memory.records",
+        ):
+            self.assertEqual(evidence[key], "[REDACTED]")
+
+    def test_genai_content_redaction_covers_legacy_event_content_and_references(self):
+        cleaned = redact({
+            "gen_ai.event.content": "private event payload",
+            "gen_ai.input.messages_ref": "s3://private-bucket/request.json",
+            "gen_ai.tool.call.result": {"value": "private tool result"},
+            "gen_ai.operation.name": "chat",
+        })
+
+        self.assertEqual(cleaned["gen_ai.event.content"], "[REDACTED]")
+        self.assertEqual(cleaned["gen_ai.input.messages_ref"], "[REDACTED]")
+        self.assertEqual(cleaned["gen_ai.tool.call.result"], "[REDACTED]")
+        self.assertEqual(cleaned["gen_ai.operation.name"], "chat")
+
     def test_default_redaction_catches_common_provider_token_prefixes(self):
         credentials = [
             "ghp_" + "A" * 36,

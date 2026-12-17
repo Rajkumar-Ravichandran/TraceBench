@@ -11,6 +11,32 @@ _SENSITIVE_KEY = re.compile(
     r"access[_-]?key|private[_-]?key|client[_-]?secret|email|phone|ssn)(?:$|[._-])",
     re.IGNORECASE,
 )
+# OpenTelemetry GenAI content attributes can contain prompts, completions,
+# tool payloads, retrieval content, or references to externally stored content.
+# Match exact semantic-convention names so useful metadata such as token counts
+# and operation names remains available in reports.
+_SENSITIVE_GENAI_CONTENT_KEYS = frozenset({
+    "final_response",
+    "response.output",
+    "gen_ai.response.output",
+    "gen_ai.system_instructions",
+    "gen_ai.system_instructions_ref",
+    "gen_ai.input.messages",
+    "gen_ai.input.messages_ref",
+    "gen_ai.output.messages",
+    "gen_ai.output.messages_ref",
+    "gen_ai.tool.definitions",
+    "gen_ai.tool.definitions_ref",
+    "gen_ai.tool.call.arguments",
+    "gen_ai.tool.call.result",
+    "gen_ai.retrieval.query.text",
+    "gen_ai.retrieval.documents",
+    "gen_ai.retrieval.documents_ref",
+    "gen_ai.prompt.variables",
+    "gen_ai.memory.query.text",
+    "gen_ai.memory.records",
+    "gen_ai.event.content",
+})
 _BEARER_VALUE = re.compile(r"(?i)\b(bearer\s+)[A-Za-z0-9._~+/=-]+")
 _US_SSN_VALUE = re.compile(r"(?<!\d)(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?!\d)")
 _CARD_NUMBER_VALUE = re.compile(r"(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)")
@@ -49,6 +75,8 @@ def redact_text(value: str) -> str:
 
 
 def _sensitive_key(key: str) -> bool:
+    if key.casefold() in _SENSITIVE_GENAI_CONTENT_KEYS:
+        return True
     # Normalize camelCase and acronym boundaries so common OTLP names such as
     # userEmail, phoneNumber, and HTTPAuthorizationHeader match the key rules.
     normalized = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1_\2", key)
