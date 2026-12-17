@@ -100,6 +100,7 @@
           ],
           "join_tool": "merge_findings",
           "actor_key": "agent.name",
+          "workspace_key": "workspace.id",
           "min_overlap_ms": 50
         },
         {

@@ -548,6 +548,12 @@
                   "value": {
                     "stringValue": "analyst-a"
                   }
+                },
+                {
+                  "key": "workspace.id",
+                  "value": {
+                    "stringValue": "worktree-a"
+                  }
                 }
               ],
               "status": {
@@ -578,6 +584,12 @@
                   "key": "agent.name",
                   "value": {
                     "stringValue": "analyst-b"
+                  }
+                },
+                {
+                  "key": "workspace.id",
+                  "value": {
+                    "stringValue": "worktree-b"
                   }
                 }
               ],
