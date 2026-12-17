@@ -217,6 +217,18 @@ tracebench context-benchmark \
 
 `retrieval-benchmark` tests SQLite FTS5 BM25 over a fixed local chunk set. Add queries, labeled relevant chunk IDs, and one or more `top_k` cutoffs. The JSON and offline HTML reports show macro precision and recall at each cutoff, retrieval coverage, returned bytes, and a byte-based token estimate. Reports omit query text by default because queries can contain private or proprietary data. Use `--include-query-text` only when the report needs query text and you have reviewed it for disclosure. Source chunk text is never included in reports.
 
+For exact retrieval tests, a query can also set `must_retrieve_chunk_ids` and `must_not_retrieve_chunk_ids`. Each cutoff must include every required ID and exclude every forbidden ID. A violation sets the report gate to `fail` and makes the command exit with status `1`. These are exact ID checks over the retriever's returned set. They do not assess semantic relevance or answer quality.
+
+```json
+{
+  "id": "policy-recall",
+  "text": "refund eligibility and exceptions",
+  "relevant_chunk_ids": ["refund-policy"],
+  "must_retrieve_chunk_ids": ["refund-policy"],
+  "must_not_retrieve_chunk_ids": ["internal-draft"]
+}
+```
+
 ```bash
 tracebench retrieval-benchmark examples/retrieval-benchmark.json \
   --json-out output/retrieval-benchmark.json \
