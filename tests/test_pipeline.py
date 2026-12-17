@@ -210,6 +210,26 @@ class TracePipelineTests(unittest.TestCase):
                 with self.subTest(format=path.suffix):
                     self.assertNotIn("PARENT-TAIL-CANARY-8F2", path.read_text())
 
+    def test_restart_resume_example_detects_replayed_side_effect_attempt(self):
+        suite_path = EXAMPLES / "restart-resume-suite.json"
+        baseline = evaluate_file(
+            suite_path, EXAMPLES / "restart-resume-baseline.otlp.json"
+        )
+        candidate = evaluate_file(
+            suite_path, EXAMPLES / "restart-resume-candidate.otlp.json"
+        )
+        comparison = compare(load_suite(suite_path), baseline, candidate)
+
+        self.assertEqual(baseline["summary"]["status"], "pass")
+        self.assertEqual(candidate["summary"]["status"], "fail")
+        self.assertEqual(comparison["summary"]["regressed"], 1)
+        failed_ids = {
+            assertion["id"]
+            for assertion in candidate["cases"][0]["assertions"]
+            if assertion["status"] == "fail"
+        }
+        self.assertEqual(failed_ids, {"send-is-not-replayed"})
+
     def test_memory_correction_example_detects_stale_recall_after_update(self):
         suite_path = EXAMPLES / "memory-correction-suite.json"
         baseline = evaluate_file(
