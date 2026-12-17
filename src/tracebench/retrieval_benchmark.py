@@ -111,6 +111,23 @@ def load_retrieval_benchmark(path: str | Path) -> dict[str, Any]:
         missing = set(relevant) - chunk_ids
         if missing:
             raise InputError(f"retrieval query {query_id!r} refers to unknown chunk IDs")
+        must_retrieve = query.get("must_retrieve_chunk_ids", [])
+        must_not_retrieve = query.get("must_not_retrieve_chunk_ids", [])
+        for field, values in (
+            ("must_retrieve_chunk_ids", must_retrieve),
+            ("must_not_retrieve_chunk_ids", must_not_retrieve),
+        ):
+            if not isinstance(values, list) or any(not _valid_text(item) for item in values):
+                raise InputError(f"retrieval query {query_id!r} {field} must be an array of IDs")
+            if len(values) != len(set(values)):
+                raise InputError(f"retrieval query {query_id!r} {field} must not contain duplicate IDs")
+            unknown = set(values) - chunk_ids
+            if unknown:
+                raise InputError(f"retrieval query {query_id!r} {field} refers to unknown chunk IDs")
+        if set(must_retrieve) & set(must_not_retrieve):
+            raise InputError(
+                f"retrieval query {query_id!r} cannot require and forbid the same chunk ID"
+            )
         query_ids.add(query_id)
     return value
 
@@ -143,6 +160,7 @@ def evaluate_retrieval_benchmark(
             for k in top_k_values
         }
         query_results = []
+        gate_failures = []
 
         for query in benchmark["queries"]:
             match_expression = _fts_expression(query["text"])
@@ -154,10 +172,27 @@ def evaluate_retrieval_benchmark(
                     (match_expression, max(top_k_values)),
                 ).fetchall()
             relevant_ids = set(query["relevant_chunk_ids"])
+            must_retrieve = set(query.get("must_retrieve_chunk_ids", []))
+            must_not_retrieve = set(query.get("must_not_retrieve_chunk_ids", []))
             by_k = {}
             for k in top_k_values:
                 selected = matches[:k]
                 selected_ids = [item[0] for item in selected]
+                selected_set = set(selected_ids)
+                missing_required = sorted(must_retrieve - selected_set)
+                retrieved_forbidden = sorted(must_not_retrieve & selected_set)
+                constraints_satisfied = (
+                    not missing_required and not retrieved_forbidden
+                    if must_retrieve or must_not_retrieve
+                    else None
+                )
+                if constraints_satisfied is False:
+                    gate_failures.append({
+                        "query_id": query["id"],
+                        "top_k": k,
+                        "missing_required_chunk_ids": missing_required,
+                        "retrieved_forbidden_chunk_ids": retrieved_forbidden,
+                    })
                 hits = len(set(selected_ids) & relevant_ids)
                 denominator = min(k, len(benchmark["chunks"]))
                 precision = hits / denominator
@@ -166,6 +201,9 @@ def evaluate_retrieval_benchmark(
                 output_tokens = sum(math.ceil(len(body.encode("utf-8")) / 4) for _, body in selected)
                 by_k[str(k)] = {
                     "retrieved_chunk_ids": selected_ids,
+                    "missing_required_chunk_ids": missing_required,
+                    "retrieved_forbidden_chunk_ids": retrieved_forbidden,
+                    "constraints_satisfied": constraints_satisfied,
                     "relevant_hits": hits,
                     "precision_at_k": precision,
                     "recall_at_k": recall,
@@ -182,6 +220,8 @@ def evaluate_retrieval_benchmark(
             query_result = {
                 "id": query["id"],
                 "relevant_chunk_ids": sorted(relevant_ids),
+                "must_retrieve_chunk_ids": sorted(must_retrieve),
+                "must_not_retrieve_chunk_ids": sorted(must_not_retrieve),
                 "top_k": by_k,
             }
             if include_query_text:
@@ -212,6 +252,10 @@ def evaluate_retrieval_benchmark(
             },
             "summary": summary,
             "queries": query_results,
+            "gate": {
+                "status": "pass" if not gate_failures else "fail",
+                "failures": gate_failures,
+            },
         })
     finally:
         connection.close()
@@ -235,6 +279,9 @@ def render_retrieval_html(report: dict[str, Any]) -> str:
             "<tr>"
             f"<th>@{html.escape(k)}</th>"
             f"<td>{html.escape(', '.join(result['retrieved_chunk_ids']) or 'No matches')}</td>"
+            f"<td>{'Pass' if result['constraints_satisfied'] is True else 'Fail' if result['constraints_satisfied'] is False else 'N/A'}</td>"
+            f"<td>{html.escape(', '.join(result['missing_required_chunk_ids']) or 'None')}</td>"
+            f"<td>{html.escape(', '.join(result['retrieved_forbidden_chunk_ids']) or 'None')}</td>"
             f"<td>{result['precision_at_k']:.1%}</td>"
             f"<td>{_percent(result['recall_at_k'])}</td>"
             f"<td>{result['retrieved_output_bytes']}</td></tr>"
@@ -249,10 +296,23 @@ def render_retrieval_html(report: dict[str, Any]) -> str:
             )
             + f"<p><strong>Labeled relevant chunk IDs</strong> "
             f"{html.escape(', '.join(query['relevant_chunk_ids']) or 'None')}</p>"
+            f"<p><strong>Required chunk IDs</strong> {html.escape(', '.join(query.get('must_retrieve_chunk_ids', [])) or 'None')}</p>"
+            f"<p><strong>Forbidden chunk IDs</strong> {html.escape(', '.join(query.get('must_not_retrieve_chunk_ids', [])) or 'None')}</p>"
             "<div class='table-wrap'><table><thead><tr><th>Cutoff</th><th>Retrieved chunk IDs</th>"
+            "<th>Constraints</th><th>Missing required IDs</th><th>Retrieved forbidden IDs</th>"
             "<th>Precision</th><th>Recall</th><th>Output bytes</th></tr></thead>"
             f"<tbody>{rows}</tbody></table></div></section>"
         )
+    gate_failures = report.get("gate", {}).get("failures", [])
+    gate_failure_rows = "".join(
+        "<li>"
+        f"{html.escape(failure['query_id'])} @ {failure['top_k']}: missing "
+        f"{html.escape(', '.join(failure['missing_required_chunk_ids']) or 'none')}; "
+        "retrieved forbidden "
+        f"{html.escape(', '.join(failure['retrieved_forbidden_chunk_ids']) or 'none')}"
+        "</li>"
+        for failure in gate_failures
+    )
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';">
@@ -266,6 +326,8 @@ th,td{{border:1px solid #ccd3df;padding:.6rem;text-align:left;vertical-align:top
 </style></head><body><h1>Retrieval benchmark</h1>
 <p>Benchmark <code>{html.escape(report['benchmark_id'])}</code>. Retriever: {html.escape(report['retriever'])}.</p>
 <p class="note">Precision and recall use author-labeled relevant chunks. Output-token counts are a rough byte-based proxy. This lexical benchmark does not measure semantic retrieval or answer quality. Reports contain chunk IDs and metrics, not chunk text.</p>
+<h2>Retrieval constraint gate</h2><p>Status: <strong>{html.escape(report.get('gate', {}).get('status', 'not reported'))}</strong></p>
+{('<ul>' + gate_failure_rows + '</ul>') if gate_failures else '<p>No required/forbidden retrieval constraint failed.</p>'}
 <h2>Aggregate results</h2><div class="table-wrap"><table><thead><tr><th>Cutoff</th><th>Macro precision</th><th>Macro recall</th><th>Recall coverage</th><th>Output bytes</th><th>Token estimate</th></tr></thead><tbody>{summary_rows}</tbody></table></div>
 {''.join(query_sections)}</body></html>\n"""
 

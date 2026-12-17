@@ -77,6 +77,78 @@ class RetrievalBenchmarkTests(unittest.TestCase):
 
         self.assertEqual(result["queries"][0]["top_k"]["1"]["retrieved_chunk_ids"], ["first"])
 
+    def test_required_and_forbidden_chunk_constraints_gate_each_cutoff(self):
+        benchmark = {
+            "schema_version": 1,
+            "id": "memory-constraints",
+            "top_k": [1, 2],
+            "chunks": [
+                {"id": "required", "text": "alpha policy"},
+                {"id": "forbidden", "text": "alpha secret"},
+            ],
+            "queries": [{
+                "id": "query",
+                "text": "alpha",
+                "relevant_chunk_ids": ["required"],
+                "must_retrieve_chunk_ids": ["required"],
+                "must_not_retrieve_chunk_ids": ["forbidden"],
+            }],
+        }
+
+        report = evaluate_retrieval_benchmark(benchmark)
+
+        self.assertEqual(report["gate"]["status"], "fail")
+        self.assertTrue(report["queries"][0]["top_k"]["1"]["constraints_satisfied"])
+        self.assertFalse(report["queries"][0]["top_k"]["2"]["constraints_satisfied"])
+        self.assertEqual(report["gate"]["failures"], [{
+            "query_id": "query",
+            "top_k": 2,
+            "missing_required_chunk_ids": [],
+            "retrieved_forbidden_chunk_ids": ["forbidden"],
+        }])
+
+    def test_retrieval_constraint_gate_fails_cli_and_renders_escaped_details(self):
+        benchmark = {
+            "schema_version": 1,
+            "id": "<memory-gate>",
+            "top_k": [1],
+            "chunks": [{"id": "allowed", "text": "alpha"}],
+            "queries": [{
+                "id": "<query>",
+                "text": "alpha",
+                "relevant_chunk_ids": [],
+                "must_retrieve_chunk_ids": ["missing"],
+            }],
+        }
+        benchmark["chunks"].append({"id": "missing", "text": "beta"})
+
+        report = evaluate_retrieval_benchmark(benchmark)
+        rendered = render_retrieval_html(report)
+
+        self.assertEqual(report["gate"]["status"], "fail")
+        self.assertIn("&lt;query&gt;", rendered)
+        self.assertNotIn("<query>", rendered)
+        self.assertIn("missing", rendered)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "failing.json"
+            path.write_text(json.dumps(benchmark), encoding="utf-8")
+            self.assertEqual(main(["retrieval-benchmark", str(path)]), 1)
+
+    def test_loader_rejects_unknown_or_conflicting_retrieval_constraints(self):
+        benchmark = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+        benchmark["queries"][0]["must_retrieve_chunk_ids"] = ["not-a-chunk"]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "benchmark.json"
+            path.write_text(json.dumps(benchmark), encoding="utf-8")
+            with self.assertRaisesRegex(InputError, "unknown chunk IDs"):
+                load_retrieval_benchmark(path)
+
+            benchmark["queries"][0]["must_retrieve_chunk_ids"] = ["refund-policy"]
+            benchmark["queries"][0]["must_not_retrieve_chunk_ids"] = ["refund-policy"]
+            path.write_text(json.dumps(benchmark), encoding="utf-8")
+            with self.assertRaisesRegex(InputError, "cannot require and forbid"):
+                load_retrieval_benchmark(path)
+
     def test_loader_rejects_duplicate_ids_unknown_labels_and_boolean_cutoffs(self):
         value = json.loads(EXAMPLE.read_text(encoding="utf-8"))
         with tempfile.TemporaryDirectory() as directory:

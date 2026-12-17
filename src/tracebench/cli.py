@@ -212,8 +212,9 @@ def main(argv: list[str] | None = None) -> int:
                 "benchmark_id": report["benchmark_id"],
                 "retriever": report["retriever"],
                 "summary": report["summary"],
+                "gate": report["gate"],
             }, sort_keys=True))
-            return 0
+            return 0 if report["gate"]["status"] == "pass" else 1
         inputs = {"--suite": args.suite}
         if args.command == "score":
             inputs["--traces"] = args.traces
