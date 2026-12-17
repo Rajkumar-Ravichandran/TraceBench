@@ -10,7 +10,7 @@ from pathlib import Path
 from . import __version__
 from .context_benchmark import evaluate_benchmark, load_benchmark, render_context_html
 from .errors import InputError, TraceBenchError
-from .evaluate import compare, evaluate_file, load_suite
+from .evaluate import capabilities, compare, evaluate_file, load_suite
 from .otel import load_otlp
 from .retrieval_benchmark import (
     evaluate_retrieval_benchmark,
@@ -60,6 +60,11 @@ def _parser() -> argparse.ArgumentParser:
 
     validate = commands.add_parser("validate", help="validate an OTLP JSON export")
     validate.add_argument("traces", type=Path)
+
+    commands.add_parser(
+        "capabilities",
+        help="print machine-readable suite assertion types, fields, and evidence limits",
+    )
 
     validate_suite = commands.add_parser("validate-suite", help="validate an evaluation suite")
     validate_suite.add_argument("suite", type=Path)
@@ -122,6 +127,9 @@ def _emit(report: dict, json_path: Path | None, html_path: Path | None, junit_pa
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
+        if args.command == "capabilities":
+            print(json.dumps(capabilities(), sort_keys=True, separators=(",", ":")))
+            return 0
         if args.command == "validate":
             traces = load_otlp(args.traces)
             print(json.dumps({

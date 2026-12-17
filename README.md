@@ -20,6 +20,7 @@ python -m pip install .
 
 tracebench validate examples/baseline.otlp.json
 tracebench validate-suite examples/suite.json
+tracebench capabilities
 tracebench score \
   --suite examples/suite.json \
   --traces examples/baseline.otlp.json \
@@ -44,6 +45,8 @@ tracebench compare \
 ```
 
 `validate-suite` checks suite structure and assertion definitions before any traces are available. The compare command exits `0` when the candidate passes without missing or extra cases. It exits `1` for failed or not-evaluable assertions, regressions, missing cases, or unexpected cases. Invalid files and suite definitions exit `2` with a concise diagnostic.
+
+The `tracebench capabilities` command prints stable JSON for every supported assertion, its required and optional fields, and the limits of its recorded evidence. Integrations can use this command to discover suite capabilities without parsing README text. It needs no trace file or model API.
 
 ## What it checks
 

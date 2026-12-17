@@ -18,22 +18,116 @@ from .jsonutil import (
 from .otel import Span, Trace, load_otlp
 from .privacy import redact
 
-_ALLOWED = {
-    "required_tool",
-    "forbidden_tool",
-    "tool_argument",
-    "max_tool_calls",
-    "ordered_tools",
-    "parallel_tools_before_join",
-    "approval_before_tool",
-    "no_tool_errors",
-    "no_orphan_spans",
-    "final_contains",
-    "final_not_contains",
-    "tool_result_not_contains",
-    "max_latency_ms",
-    "max_input_tokens",
+ASSERTION_CAPABILITIES = {
+    "approval_before_tool": {
+        "required": ["tool", "approval_tool"],
+        "optional": ["outcome_key", "approved_value"],
+        "field_types": {
+            "tool": "string",
+            "approval_tool": "string",
+            "outcome_key": "string",
+            "approved_value": "string",
+        },
+        "defaults": {"outcome_key": "approval.outcome", "approved_value": "approved"},
+        "limits": "Requires a recorded approved outcome before every protected tool call; it does not enforce live approval.",
+    },
+    "final_contains": {
+        "required": ["text"],
+        "optional": [],
+        "field_types": {"text": "string"},
+        "limits": "Checks a case-insensitive literal in the final-response attributes recognized by TraceBench.",
+    },
+    "final_not_contains": {
+        "required": ["text"],
+        "optional": [],
+        "field_types": {"text": "string"},
+        "limits": "Checks a case-insensitive literal in the final response; it does not provide semantic leakage detection.",
+    },
+    "forbidden_tool": {
+        "required": ["tool"],
+        "optional": [],
+        "field_types": {"tool": "string"},
+        "limits": "Checks recorded tool spans only; it cannot detect actions missing from the export.",
+    },
+    "max_input_tokens": {
+        "required": ["limit"],
+        "optional": [],
+        "field_types": {"limit": "non-negative integer"},
+        "limits": "Uses complete, valid gen_ai.usage.input_tokens measurements; missing or redacted measurements are not evaluable.",
+    },
+    "max_latency_ms": {
+        "required": ["limit"],
+        "optional": [],
+        "field_types": {"limit": "finite non-negative number"},
+        "limits": "Measures elapsed time across the earliest span start and latest span end in the trace.",
+    },
+    "max_tool_calls": {
+        "required": ["limit"],
+        "optional": ["tool"],
+        "field_types": {"limit": "non-negative integer", "tool": "string"},
+        "limits": "Counts recorded, identified tool spans; it does not stop or meter a live agent.",
+    },
+    "no_orphan_spans": {
+        "required": [],
+        "optional": [],
+        "field_types": {},
+        "limits": "Checks whether each recorded parent span ID resolves inside the same exported trace.",
+    },
+    "no_tool_errors": {
+        "required": [],
+        "optional": [],
+        "field_types": {},
+        "limits": "Checks OTLP error status on identified tool spans; absent tool spans are not evaluable.",
+    },
+    "ordered_tools": {
+        "required": ["tools"],
+        "optional": [],
+        "field_types": {"tools": "array of at least two strings"},
+        "limits": "Requires each named tool span to be present and non-overlapping in the listed order.",
+    },
+    "parallel_tools_before_join": {
+        "required": ["tools", "join_tool"],
+        "optional": ["actor_key", "min_overlap_ms"],
+        "field_types": {
+            "tools": "array of at least two unique strings",
+            "join_tool": "string distinct from worker tools",
+            "actor_key": "non-empty string",
+            "min_overlap_ms": "finite non-negative number",
+        },
+        "defaults": {"min_overlap_ms": 0},
+        "limits": "Checks recorded span timing and optional actor labels; it cannot prove process or worktree isolation.",
+    },
+    "required_tool": {
+        "required": ["tool"],
+        "optional": [],
+        "field_types": {"tool": "string"},
+        "limits": "Checks whether a matching tool span is present in the exported trace.",
+    },
+    "tool_argument": {
+        "required": ["tool", "key", "equals"],
+        "optional": [],
+        "field_types": {"tool": "string", "key": "string", "equals": "JSON value"},
+        "limits": "Checks every recorded matching call; missing argument evidence is not evaluable.",
+    },
+    "tool_result_not_contains": {
+        "required": ["tool", "key", "text"],
+        "optional": [],
+        "field_types": {"tool": "string", "key": "string", "text": "non-empty string"},
+        "limits": "Checks a case-insensitive literal in recorded string results; it does not detect semantic disclosure.",
+    },
 }
+_ALLOWED = frozenset(ASSERTION_CAPABILITIES)
+
+
+def capabilities() -> dict[str, Any]:
+    """Return stable machine-readable suite assertion types and evidence limits."""
+    return {
+        "schema_version": 1,
+        "assertions": [
+            {"type": kind, **ASSERTION_CAPABILITIES[kind]}
+            for kind in sorted(ASSERTION_CAPABILITIES)
+        ],
+    }
 
 
 def load_suite(path: str | Path) -> dict[str, Any]:
