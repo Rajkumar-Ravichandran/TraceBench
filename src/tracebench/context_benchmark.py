@@ -195,6 +195,9 @@ def evaluate_benchmark(benchmark: dict[str, Any]) -> dict[str, Any]:
         )
         result["retained_forbidden_content_count"] = retained_forbidden_count
         result["forbidden_content_count"] = forbidden_count
+        case_recalls = [case["strategies"][name]["evidence_recall"] for case in case_results]
+        result["macro_case_evidence_recall"] = sum(case_recalls) / len(case_recalls)
+        result["worst_case_evidence_recall"] = min(case_recalls)
         strategy_results[name] = result
 
     baseline_names = {case["baseline"] for case in cases}
@@ -218,6 +221,7 @@ def evaluate_benchmark(benchmark: dict[str, Any]) -> dict[str, Any]:
         "method": {
             "size_estimate": "sum(ceil(each output UTF-8 byte count / 4)), an approximate proxy",
             "evidence_retention": "exact substring match against benchmark-author required evidence",
+            "aggregate_evidence_recall": "micro-average over evidence items; macro_case_evidence_recall weights each case equally; worst_case_evidence_recall is the minimum case score",
             "forbidden_content": "exact substring match against benchmark-author forbidden content",
             "scope": "measures tool-output context only, not hidden system prompts or model reasoning",
         },
@@ -265,6 +269,8 @@ def render_context_html(report: dict[str, Any]) -> str:
         f"<td>{values['estimated_tokens']}</td>"
         f"<td>{values['evidence_recall']:.1%}</td>"
         f"<td>{values['retained_forbidden_content_count']}/{values['forbidden_content_count']}</td>"
+        f"<td>{values['macro_case_evidence_recall']:.1%}</td>"
+        f"<td>{values['worst_case_evidence_recall']:.1%}</td>"
         f"<td>{_percent(values['byte_reduction_vs_baseline'])}</td>"
         f"<td>{_percent(values['estimated_unit_reduction_vs_baseline'])}</td>"
         f"<td>{values['extra_calls_vs_baseline']:+}</td></tr>"
@@ -351,8 +357,8 @@ th{{background:#f1f4f8}}caption{{padding:.5rem;text-align:left;font-weight:700}}
 section{{margin-top:2rem}}@media(max-width:600px){{body{{margin:1rem auto;padding:0 .7rem}}}}
 </style></head><body><h1>Context efficiency benchmark</h1>
 <p>Benchmark <code>{html.escape(report['benchmark_id'])}</code>. Baseline strategy <code>{html.escape(report['baseline'])}</code>.</p>
-<p class="note">Token counts are estimated from UTF-8 bytes. Evidence recall and forbidden-text checks use exact substring matches from the benchmark author. They do not detect paraphrases or assess meaning, model answer quality, or hidden prompt tokens. Gate status: <strong>{html.escape(report['gate']['status'])}</strong>.</p>
-<h2>Aggregate results</h2><div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable aggregate strategy results"><table><caption>Aggregate strategy results</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Calls</th><th scope="col">Output bytes</th><th scope="col">Token estimate</th><th scope="col">Evidence recall</th><th scope="col">Forbidden text retained</th><th scope="col">Byte change vs baseline</th><th scope="col">Token estimate change</th><th scope="col">Extra calls</th></tr></thead><tbody>{summary_rows}</tbody></table></div>
+<p class="note">Token counts are estimated from UTF-8 bytes. Evidence recall and forbidden-text checks use exact substring matches from the benchmark author. Micro recall weights evidence items equally. Macro recall weights cases equally. Worst-case recall reports the lowest case score. These are proxies for context cost and evidence retention. They do not detect paraphrases or assess meaning, model answer quality, or hidden prompt tokens. Gate status: <strong>{html.escape(report['gate']['status'])}</strong>.</p>
+<h2>Aggregate results</h2><div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable aggregate strategy results"><table><caption>Aggregate strategy results</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Calls</th><th scope="col">Output bytes</th><th scope="col">Token estimate</th><th scope="col">Evidence recall, micro</th><th scope="col">Evidence recall, macro by case</th><th scope="col">Worst-case evidence recall</th><th scope="col">Forbidden text retained</th><th scope="col">Byte change vs baseline</th><th scope="col">Token estimate change</th><th scope="col">Extra calls</th></tr></thead><tbody>{summary_rows}</tbody></table></div>
 {gate_failure_section}
 {''.join(case_sections)}</body></html>\n"""
 
