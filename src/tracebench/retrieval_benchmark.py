@@ -102,7 +102,9 @@ def load_retrieval_benchmark(path: str | Path) -> dict[str, Any]:
     return value
 
 
-def evaluate_retrieval_benchmark(benchmark: dict[str, Any]) -> dict[str, Any]:
+def evaluate_retrieval_benchmark(
+    benchmark: dict[str, Any], *, include_query_text: bool = False
+) -> dict[str, Any]:
     """Score SQLite FTS5 results with recall, precision, and returned-context size."""
     connection = sqlite3.connect(":memory:")
     try:
@@ -164,12 +166,14 @@ def evaluate_retrieval_benchmark(benchmark: dict[str, Any]) -> dict[str, Any]:
                 aggregate["retrieved_chunks"] += len(selected)
                 aggregate["retrieved_output_bytes"] += output_bytes
                 aggregate["estimated_output_tokens"] += output_tokens
-            query_results.append({
+            query_result = {
                 "id": query["id"],
-                "query": query["text"],
                 "relevant_chunk_ids": sorted(relevant_ids),
                 "top_k": by_k,
-            })
+            }
+            if include_query_text:
+                query_result["query"] = query["text"]
+            query_results.append(query_result)
 
         summary = {
             str(k): {
@@ -225,8 +229,12 @@ def render_retrieval_html(report: dict[str, Any]) -> str:
         )
         query_sections.append(
             f"<section><h2>{html.escape(query['id'])}</h2>"
-            f"<p><strong>Query</strong> {html.escape(query['query'])}</p>"
-            f"<p><strong>Labeled relevant chunk IDs</strong> "
+            + (
+                f"<p><strong>Query</strong> {html.escape(query['query'])}</p>"
+                if "query" in query
+                else ""
+            )
+            + f"<p><strong>Labeled relevant chunk IDs</strong> "
             f"{html.escape(', '.join(query['relevant_chunk_ids']) or 'None')}</p>"
             "<div class='table-wrap'><table><thead><tr><th>Cutoff</th><th>Retrieved chunk IDs</th>"
             "<th>Precision</th><th>Recall</th><th>Output bytes</th></tr></thead>"

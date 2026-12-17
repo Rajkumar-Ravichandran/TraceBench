@@ -77,6 +77,11 @@ def _parser() -> argparse.ArgumentParser:
     retrieval_benchmark.add_argument("benchmark", type=Path)
     retrieval_benchmark.add_argument("--json-out", type=Path)
     retrieval_benchmark.add_argument("--html-out", type=Path)
+    retrieval_benchmark.add_argument(
+        "--include-query-text",
+        action="store_true",
+        help="include benchmark queries in reports, which may expose private data",
+    )
 
     score = commands.add_parser("score", help="run deterministic assertions against a trace export")
     score.add_argument("--suite", required=True, type=Path)
@@ -168,7 +173,10 @@ def main(argv: list[str] | None = None) -> int:
                 args.json_out, args.html_out, None,
                 {"--benchmark": args.benchmark},
             )
-            report = evaluate_retrieval_benchmark(load_retrieval_benchmark(args.benchmark))
+            report = evaluate_retrieval_benchmark(
+                load_retrieval_benchmark(args.benchmark),
+                include_query_text=args.include_query_text,
+            )
             if args.json_out:
                 try:
                     write_json(report, args.json_out)
