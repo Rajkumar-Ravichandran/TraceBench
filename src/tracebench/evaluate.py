@@ -99,15 +99,16 @@ ASSERTION_CAPABILITIES = {
     },
     "parallel_tools_before_join": {
         "required": ["tools", "join_tool"],
-        "optional": ["actor_key", "min_overlap_ms"],
+        "optional": ["actor_key", "workspace_key", "min_overlap_ms"],
         "field_types": {
             "tools": "array of at least two unique strings",
             "join_tool": "string distinct from worker tools",
             "actor_key": "non-empty string",
+            "workspace_key": "non-empty string",
             "min_overlap_ms": "finite non-negative number",
         },
         "defaults": {"min_overlap_ms": 0},
-        "limits": "Checks recorded span timing and optional actor labels; it cannot prove process or worktree isolation.",
+        "limits": "Checks recorded span timing and optional actor and workspace labels; it cannot prove OS-level process or worktree isolation.",
     },
     "required_tool": {
         "required": ["tool"],
@@ -242,6 +243,8 @@ def load_suite(path: str | Path) -> dict[str, Any]:
                     raise InputError("parallel_tools_before_join join_tool must not be a worker tool")
                 if "actor_key" in assertion and not _nonblank(assertion["actor_key"]):
                     raise InputError("parallel_tools_before_join actor_key must be non-empty")
+                if "workspace_key" in assertion and not _nonblank(assertion["workspace_key"]):
+                    raise InputError("parallel_tools_before_join workspace_key must be non-empty")
                 minimum = assertion.get("min_overlap_ms", 0)
                 if (
                     isinstance(minimum, bool)
@@ -598,6 +601,26 @@ def _score_assertion(
                     actors=actors,
                 )
 
+        workspace_key = assertion.get("workspace_key")
+        if workspace_key is not None:
+            workspaces = [_attribute(span, workspace_key) for span in workers]
+            if any(not _nonblank(workspace) for workspace in workspaces):
+                return result(
+                    assertion,
+                    "not_evaluable",
+                    f"worker spans do not all record a non-empty string workspace attribute {workspace_key!r}",
+                    evidence,
+                    workspace_key=workspace_key,
+                )
+            if len(set(workspaces)) != len(workspaces):
+                return result(
+                    assertion,
+                    "fail",
+                    f"worker spans do not have distinct values for workspace attribute {workspace_key!r}",
+                    evidence,
+                    workspace_key=workspace_key,
+                )
+
         overlap_ns = min(span.end_ns for span in workers) - max(
             span.start_ns for span in workers
         )
@@ -641,6 +664,7 @@ def _score_assertion(
             min_overlap_ms=minimum_overlap_ms,
             join_delay_ms=(join.start_ns - workers_end_ns) / 1_000_000,
             actor_key=actor_key,
+            workspace_key=workspace_key,
         )
     if kind == "approval_before_tool":
         protected = _tools(trace, assertion["tool"])

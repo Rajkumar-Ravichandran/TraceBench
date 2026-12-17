@@ -1552,6 +1552,50 @@ class TracePipelineTests(unittest.TestCase):
         self.assertEqual(repeated_actor["status"], "fail")
         self.assertEqual(missing_actor["status"], "not_evaluable")
 
+    def test_parallel_assertion_checks_distinct_recorded_workspaces(self):
+        suite = {
+            "schema_version": 1,
+            "id": "parallel-workspaces",
+            "cases": [{"id": "case", "assertions": [{
+                "type": "parallel_tools_before_join",
+                "tools": ["extract", "check"],
+                "join_tool": "merge",
+                "actor_key": "agent.name",
+                "workspace_key": "workspace.id",
+            }]}],
+        }
+        trace_id = "c" * 32
+
+        def make_trace(workspace_b):
+            return Trace(trace_id, (
+                Span(trace_id, "1" * 16, None, "extract", 10, 100, "UNSET", {
+                    "tool.name": "extract", "agent.name": "worker-a",
+                    "workspace.id": "worktree-a",
+                }),
+                Span(trace_id, "2" * 16, None, "check", 20, 110, "UNSET", {
+                    "tool.name": "check", "agent.name": "worker-b",
+                    **({} if workspace_b is None else {"workspace.id": workspace_b}),
+                }),
+                Span(trace_id, "3" * 16, None, "merge", 120, 130, "UNSET", {
+                    "tool.name": "merge",
+                }),
+            ), "case")
+
+        isolated = score(suite, [make_trace("worktree-b")])["cases"][0]["assertions"][0]
+        shared = score(suite, [make_trace("worktree-a")])["cases"][0]["assertions"][0]
+        missing = score(suite, [make_trace(None)])["cases"][0]["assertions"][0]
+        malformed = score(suite, [make_trace(42)])["cases"][0]["assertions"][0]
+
+        self.assertEqual(isolated["status"], "pass")
+        self.assertEqual(isolated["workspace_key"], "workspace.id")
+        self.assertEqual(shared["status"], "fail")
+        self.assertIn("distinct values", shared["message"])
+        self.assertNotIn("workspaces", shared)
+        self.assertEqual(missing["status"], "not_evaluable")
+        self.assertIn("do not all record", missing["message"])
+        self.assertEqual(malformed["status"], "not_evaluable")
+        self.assertIn("non-empty string workspace", malformed["message"])
+
     def test_parallel_assertion_definition_rejects_duplicate_tools_and_bad_limits(self):
         assertion = {
             "type": "parallel_tools_before_join",
@@ -1564,6 +1608,7 @@ class TracePipelineTests(unittest.TestCase):
             {**assertion, "min_overlap_ms": -1},
             {**assertion, "min_overlap_ms": True},
             {**assertion, "actor_key": " "},
+            {**assertion, "workspace_key": " "},
         )
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "suite.json"

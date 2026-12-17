@@ -64,6 +64,7 @@ class CapabilityTests(unittest.TestCase):
                 "tools": ["worker_a", "worker_b"],
                 "join_tool": "join",
                 "actor_key": "worker_id",
+                "workspace_key": "workspace.id",
                 "min_overlap_ms": 0.00001,
             },
             {"type": "required_tool", "tool": "lookup"},
@@ -103,10 +104,10 @@ class CapabilityTests(unittest.TestCase):
                 "retrieved_ids": ["memory-a"],
             }),
             Span(trace_id, "2" * 16, None, "worker a", 25, 65, "UNSET", {
-                "tool.name": "worker_a", "worker_id": "a",
+                "tool.name": "worker_a", "worker_id": "a", "workspace.id": "worktree-a",
             }),
             Span(trace_id, "3" * 16, None, "worker b", 30, 60, "UNSET", {
-                "tool.name": "worker_b", "worker_id": "b",
+                "tool.name": "worker_b", "worker_id": "b", "workspace.id": "worktree-b",
             }),
             Span(trace_id, "4" * 16, None, "join", 66, 70, "UNSET", {"tool.name": "join"}),
             Span(trace_id, "5" * 16, None, "approval", 70, 75, "UNSET", {

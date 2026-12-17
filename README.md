@@ -59,7 +59,7 @@ An evaluation suite is a versioned JSON file. Each case ID must match a trace at
 | `tool_argument` | Every invocation of a named tool records the expected argument value. A conflicting invocation fails; missing argument evidence is not-evaluable. Dotted paths can address OTLP key-value-list attributes. |
 | `max_tool_calls` | The trace contains no more than a set number of identified tool spans, globally or for one named tool. This counts recorded calls; it does not estimate money or stop a live agent. |
 | `ordered_tools` | Named tool spans occurred in a strict, non-overlapping order. Overlapping spans are not-evaluable rather than arbitrarily ordered. |
-| `parallel_tools_before_join` | Named worker tool spans overlapped for the required duration, and a named join tool started after all workers completed. Optional `actor_key` requires one distinct recorded actor value per worker. This checks recorded span timing and labels. It does not prove separate processes, isolated worktrees, or correct worker results. |
+| `parallel_tools_before_join` | Named worker tool spans overlapped for the required duration, and a named join tool started after all workers completed. Optional `actor_key` and `workspace_key` require distinct recorded actor and workspace values per worker. This checks recorded span timing and labels. It does not prove OS-level process or worktree isolation, or correct worker results. |
 | `approval_before_tool` | A recorded approval with `approval.outcome=approved` completed before **every** protected tool call. Set `outcome_key` and `approved_value` to match your trace schema. Optional `actor_key` requires both spans to record the same actor. Missing actor evidence is not-evaluable, and a recorded actor mismatch fails. This checks trace evidence only. |
 | `no_tool_errors` | No identified tool span has OTLP error status. |
 | `no_orphan_spans` | Every non-root span's parent ID resolves in the same trace. |
@@ -301,7 +301,7 @@ Redaction reduces accidental disclosure; review a report before sharing it. Trac
 - `baseline.otlp.json` exercises approval-before-send, tool arguments, retrieval order, error status, and concurrent subagents.
 - `candidate.otlp.json` deliberately sends before approval, calls a forbidden deletion tool, repeats a document fetch, omits summarization, and records a failed tool.
 - The parallel-review case has overlapping analyst spans. TraceBench checks that both analysts and the merge ran without claiming an unsupported order between the analysts.
-- The parallel-review case checks that two attributed analyst spans overlapped for at least 50 ms and that the merge started after both ended. This validates recorded orchestration timing only.
+- The parallel-review case checks that two attributed analyst spans overlapped for at least 50 ms, carry distinct `workspace.id` values, and that the merge started after both ended. Set `workspace_key` to an attribute recorded on every worker span. Missing or non-string IDs are not evaluable, and repeated IDs fail. This validates recorded orchestration metadata only. It does not prove that the workspaces are separate at the operating-system level or that workers cannot access each other’s files.
 - Synthetic bearer/API key and email values verify default report redaction.
 
 The sample traces are synthetic fixtures, not evidence from a live agent or provider.
