@@ -452,6 +452,60 @@ class TracePipelineTests(unittest.TestCase):
         self.assertEqual(result["status"], "fail")
         self.assertIn("approved outcome", result["message"])
 
+    def test_approval_can_be_bound_to_the_same_recorded_actor(self):
+        suite = {
+            "schema_version": 1,
+            "id": "actor-approval",
+            "cases": [{"id": "case", "assertions": [{
+                "type": "approval_before_tool",
+                "approval_tool": "request_approval",
+                "tool": "send_email",
+                "actor_key": "agent.name",
+            }]}],
+        }
+        trace_id = "c" * 32
+
+        def evaluate(approval_actor, protected_actor):
+            spans = (
+                Span(trace_id, "1" * 16, None, "request_approval", 10, 20, "UNSET", {
+                    "tool.name": "request_approval", "approval.outcome": "approved",
+                    **({"agent.name": approval_actor} if approval_actor is not None else {}),
+                }),
+                Span(trace_id, "2" * 16, None, "send_email", 30, 40, "UNSET", {
+                    "tool.name": "send_email",
+                    **({"agent.name": protected_actor} if protected_actor is not None else {}),
+                }),
+            )
+            return score(suite, [Trace(trace_id, spans, "case")])["cases"][0]["assertions"][0]
+
+        same_actor = evaluate("agent-a", "agent-a")
+        different_actor = evaluate("agent-a", "agent-b")
+        missing_approval_actor = evaluate(None, "agent-a")
+        missing_protected_actor = evaluate("agent-a", None)
+
+        self.assertEqual(same_actor["status"], "pass")
+        self.assertEqual(different_actor["status"], "fail")
+        self.assertIn("same actor", different_actor["message"])
+        self.assertEqual(missing_approval_actor["status"], "not_evaluable")
+        self.assertEqual(missing_protected_actor["status"], "not_evaluable")
+
+    def test_approval_actor_key_must_be_non_empty(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "suite.json"
+            suite = {
+                "schema_version": 1,
+                "id": "invalid-actor-approval",
+                "cases": [{"id": "case", "assertions": [{
+                    "type": "approval_before_tool",
+                    "approval_tool": "request_approval",
+                    "tool": "send_email",
+                    "actor_key": " ",
+                }]}],
+            }
+            path.write_text(json.dumps(suite), encoding="utf-8")
+            with self.assertRaises(InputError):
+                load_suite(path)
+
     def _score_repeated_tool_arguments(self, second_recipient):
         raw = json.loads((EXAMPLES / "baseline.otlp.json").read_text())
         spans = raw["resourceSpans"][0]["scopeSpans"][0]["spans"]
