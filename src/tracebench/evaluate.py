@@ -232,6 +232,8 @@ def load_suite(path: str | Path) -> dict[str, Any]:
                     raise InputError("approval_before_tool outcome_key must be a non-empty string")
                 if "approved_value" in assertion and not _nonblank(assertion["approved_value"]):
                     raise InputError("approval_before_tool approved_value must be a non-empty string")
+                if "actor_key" in assertion and not _nonblank(assertion["actor_key"]):
+                    raise InputError("approval_before_tool actor_key must be a non-empty string")
             if assertion["type"] in {"final_contains", "final_not_contains"} and not _nonblank(assertion.get("text")):
                 raise InputError(f"{assertion['type']} requires non-empty text")
             if assertion["type"] == "max_latency_ms":
@@ -571,6 +573,7 @@ def _score_assertion(
         if not approvals:
             return result(assertion, "fail", f"{assertion['approval_tool']!r} approval was not recorded before protected action", protected[:1])
         evidence = []
+        actor_key = assertion.get("actor_key")
         for target in protected:
             prior = [
                 span for span in approvals
@@ -578,8 +581,35 @@ def _score_assertion(
             ]
             if not prior:
                 return result(assertion, "fail", "a recorded approval with an approved outcome did not complete before every protected action", [approvals[0], target])
-            evidence.extend([prior[-1], target])
-        return result(assertion, "pass", "approval with an approved outcome completed before every protected action", evidence)
+            if actor_key is not None:
+                target_actor = _attribute(target, actor_key)
+                if not _nonblank(target_actor):
+                    return result(
+                        assertion, "not_evaluable",
+                        f"protected tool span does not record actor attribute {actor_key!r}",
+                        [target], actor_key=actor_key,
+                    )
+                same_actor = [span for span in prior if _attribute(span, actor_key) == target_actor]
+                if not same_actor:
+                    missing_actor = [span for span in prior if not _nonblank(_attribute(span, actor_key))]
+                    if missing_actor:
+                        return result(
+                            assertion, "not_evaluable",
+                            f"prior approval does not record actor attribute {actor_key!r}",
+                            [missing_actor[-1], target], actor_key=actor_key,
+                        )
+                    return result(
+                        assertion, "fail",
+                        f"no prior approved action by the same actor recorded in {actor_key!r}",
+                        [prior[-1], target], actor_key=actor_key,
+                    )
+                evidence.extend([same_actor[-1], target])
+            else:
+                evidence.extend([prior[-1], target])
+        message = "approval with an approved outcome completed before every protected action"
+        if actor_key is not None:
+            message += " and recorded the same actor"
+        return result(assertion, "pass", message, evidence)
     if kind == "no_tool_errors":
         tools = _tools(trace)
         if not tools:
