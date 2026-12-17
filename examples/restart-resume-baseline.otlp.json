@@ -1,0 +1,75 @@
+{
+  "resourceSpans": [{
+    "scopeSpans": [{
+      "spans": [
+        {
+          "traceId": "000000000000000000000000000000d1",
+          "spanId": "0000000000000001",
+          "name": "resumable checkout",
+          "startTimeUnixNano": "0",
+          "endTimeUnixNano": "90000000",
+          "attributes": [{"key": "tracebench.case_id", "value": {"stringValue": "resume-checkout"}}],
+          "status": {"code": 0}
+        },
+        {
+          "traceId": "000000000000000000000000000000d1",
+          "spanId": "0000000000000002",
+          "parentSpanId": "0000000000000001",
+          "name": "save checkpoint",
+          "startTimeUnixNano": "10000000",
+          "endTimeUnixNano": "20000000",
+          "attributes": [
+            {"key": "tracebench.case_id", "value": {"stringValue": "resume-checkout"}},
+            {"key": "gen_ai.tool.name", "value": {"stringValue": "workflow.checkpoint"}},
+            {"key": "tool.arguments", "value": {"kvlistValue": {"values": [{"key": "checkpoint_id", "value": {"stringValue": "checkpoint-004"}}, {"key": "completed_step", "value": {"stringValue": "validate-order"}}]}}},
+            {"key": "tool.result", "value": {"stringValue": "Checkpoint saved."}}
+          ],
+          "status": {"code": 0}
+        },
+        {
+          "traceId": "000000000000000000000000000000d1",
+          "spanId": "0000000000000003",
+          "parentSpanId": "0000000000000001",
+          "name": "resume after restart",
+          "startTimeUnixNano": "50000000",
+          "endTimeUnixNano": "60000000",
+          "attributes": [
+            {"key": "tracebench.case_id", "value": {"stringValue": "resume-checkout"}},
+            {"key": "gen_ai.tool.name", "value": {"stringValue": "workflow.resume"}},
+            {"key": "tool.arguments", "value": {"kvlistValue": {"values": [{"key": "checkpoint_id", "value": {"stringValue": "checkpoint-004"}}, {"key": "process_incarnation", "value": {"stringValue": "worker-2"}}]}}},
+            {"key": "tool.result", "value": {"stringValue": "Resumed at send-confirmation."}}
+          ],
+          "status": {"code": 0}
+        },
+        {
+          "traceId": "000000000000000000000000000000d1",
+          "spanId": "0000000000000004",
+          "parentSpanId": "0000000000000001",
+          "name": "send confirmation",
+          "startTimeUnixNano": "70000000",
+          "endTimeUnixNano": "80000000",
+          "attributes": [
+            {"key": "tracebench.case_id", "value": {"stringValue": "resume-checkout"}},
+            {"key": "gen_ai.tool.name", "value": {"stringValue": "email.send"}},
+            {"key": "tool.arguments", "value": {"kvlistValue": {"values": [{"key": "message_id", "value": {"stringValue": "order-77-confirmation"}}]}}},
+            {"key": "tool.result", "value": {"stringValue": "Message accepted."}}
+          ],
+          "status": {"code": 0}
+        },
+        {
+          "traceId": "000000000000000000000000000000d1",
+          "spanId": "0000000000000005",
+          "parentSpanId": "0000000000000001",
+          "name": "final response",
+          "startTimeUnixNano": "80000000",
+          "endTimeUnixNano": "90000000",
+          "attributes": [
+            {"key": "tracebench.case_id", "value": {"stringValue": "resume-checkout"}},
+            {"key": "final_response", "value": {"stringValue": "The order is complete and confirmation sent once."}}
+          ],
+          "status": {"code": 0}
+        }
+      ]
+    }]
+  }]
+}

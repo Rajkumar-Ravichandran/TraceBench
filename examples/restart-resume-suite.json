@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "restart-resume-side-effect-v1",
+  "cases": [
+    {
+      "id": "resume-checkout",
+      "assertions": [
+        {"id": "checkpoint-is-recorded", "type": "required_tool", "tool": "workflow.checkpoint"},
+        {"id": "resume-is-recorded", "type": "required_tool", "tool": "workflow.resume"},
+        {"id": "side-effect-is-recorded", "type": "required_tool", "tool": "email.send"},
+        {
+          "id": "resume-uses-the-saved-checkpoint",
+          "type": "tool_argument",
+          "tool": "workflow.resume",
+          "key": "tool.arguments.checkpoint_id",
+          "equals": "checkpoint-004"
+        },
+        {
+          "id": "checkpoint-precedes-resume-and-send",
+          "type": "ordered_tools",
+          "tools": ["workflow.checkpoint", "workflow.resume", "email.send"]
+        },
+        {"id": "send-is-not-replayed", "type": "max_tool_calls", "tool": "email.send", "limit": 1},
+        {"id": "tools-succeed", "type": "no_tool_errors"},
+        {"id": "completion-is-reported", "type": "final_contains", "text": "confirmation sent once"}
+      ]
+    }
+  ]
+}

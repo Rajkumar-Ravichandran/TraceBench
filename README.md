@@ -107,6 +107,22 @@ tracebench compare \
 
 The baseline passes. The candidate inherits one extra event and leaks its synthetic parent-tail canary into the recall result and final answer. The assertions test recorded arguments and literal text. They do not prove that a session store enforces the cutoff or that the trace captures every memory access.
 
+### Restart and resume example
+
+Long-running agents can resume after a process restart. [Omega](https://github.com/future-agi/omega) is one fast-growing project in this area. This synthetic TraceBench comparison checks a recorded checkpoint, a later resume using that checkpoint, and a limit of one email-send attempt.
+
+```bash
+tracebench compare \
+  --suite examples/restart-resume-suite.json \
+  --baseline examples/restart-resume-baseline.otlp.json \
+  --candidate examples/restart-resume-candidate.otlp.json \
+  --json-out output/restart-resume.json \
+  --html-out output/restart-resume.html \
+  --junit-out output/restart-resume.junit.xml
+```
+
+The baseline passes. The candidate repeats the recorded send attempt and fails the call-limit assertion. This checks exported trace evidence only. It does not prove a real process restart, that an email provider sent twice, or that downstream idempotency did not prevent a duplicate effect. Instrument the checkpoint, resume, and side-effect spans in your own workflow. Use test accounts and synthetic data.
+
 ### Explicit memory-correction example
 
 An agent can record a user correction but still recall or answer with a superseded value. This synthetic example checks that the trace records the corrected value, calls `memory.update` before `memory.recall`, and returns the new preference without the old value. Run it with:
