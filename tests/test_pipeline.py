@@ -314,6 +314,178 @@ class TracePipelineTests(unittest.TestCase):
                 result = score(suite, [trace])["cases"][0]["assertions"][0]
                 self.assertEqual(result["status"], "not_evaluable")
 
+    def test_final_citations_must_reference_ids_from_prior_tool_results(self):
+        trace_id = "c" * 32
+        suite = {"schema_version": 1, "id": "memory-citations", "cases": [{
+            "id": "recall-answer", "assertions": [{
+                "type": "final_citations_in_tool_results",
+                "tool": "memory.recall",
+                "result_ids_key": "retrieved_ids",
+                "citation_ids_key": "citation_ids",
+            }],
+        }]}
+
+        def evaluate(citations):
+            trace = Trace(trace_id, (
+                Span(trace_id, "1" * 16, None, "recall", 10, 20, "UNSET", {
+                    "tool.name": "memory.recall",
+                    "retrieved_ids": ["private-memory-a", "private-memory-b"],
+                }),
+                Span(trace_id, "2" * 16, None, "final response", 30, 40, "UNSET", {
+                    "final_response": "Answer based on prior memory.",
+                    "citation_ids": citations,
+                }),
+            ), "recall-answer")
+            return score(suite, [trace])["cases"][0]["assertions"][0]
+
+        passed = evaluate(["private-memory-a"])
+        failed = evaluate(["fabricated-memory-id"])
+
+        self.assertEqual(passed["status"], "pass")
+        self.assertEqual(passed["retrieved_id_count"], 2)
+        self.assertEqual(passed["citation_id_count"], 1)
+        self.assertEqual(failed["status"], "fail")
+        self.assertEqual(failed["unsupported_id_count"], 1)
+        self.assertNotIn("private-memory-a", json.dumps(passed))
+        self.assertNotIn("fabricated-memory-id", json.dumps(failed))
+
+    def test_final_citation_check_fails_when_required_citations_are_absent(self):
+        trace_id = "d" * 32
+        suite = {"schema_version": 1, "id": "memory-citations", "cases": [{
+            "id": "recall-answer", "assertions": [{
+                "type": "final_citations_in_tool_results",
+                "tool": "memory.recall",
+                "result_ids_key": "retrieved_ids",
+                "citation_ids_key": "citation_ids",
+                "min_citations": 1,
+            }],
+        }]}
+        trace = Trace(trace_id, (
+            Span(trace_id, "1" * 16, None, "recall", 10, 20, "UNSET", {
+                "tool.name": "memory.recall", "retrieved_ids": ["memory-a"],
+            }),
+            Span(trace_id, "2" * 16, None, "final response", 30, 40, "UNSET", {
+                "final_response": "Unsupported response.", "citation_ids": [],
+            }),
+        ), "recall-answer")
+
+        result = score(suite, [trace])["cases"][0]["assertions"][0]
+
+        self.assertEqual(result["status"], "fail")
+        self.assertIn("fewer citation IDs", result["message"])
+
+    def test_duplicate_citation_ids_do_not_satisfy_minimum(self):
+        trace_id = "f" * 32
+        suite = {"schema_version": 1, "id": "memory-citations", "cases": [{
+            "id": "recall-answer", "assertions": [{
+                "type": "final_citations_in_tool_results",
+                "tool": "memory.recall",
+                "result_ids_key": "retrieved_ids",
+                "citation_ids_key": "citation_ids",
+                "min_citations": 2,
+            }],
+        }]}
+        trace = Trace(trace_id, (
+            Span(trace_id, "1" * 16, None, "recall", 10, 20, "UNSET", {
+                "tool.name": "memory.recall", "retrieved_ids": ["memory-a", "memory-b"],
+            }),
+            Span(trace_id, "2" * 16, None, "final response", 30, 40, "UNSET", {
+                "final_response": "Answer.", "citation_ids": ["memory-a", "memory-a"],
+            }),
+        ), "recall-answer")
+
+        result = score(suite, [trace])["cases"][0]["assertions"][0]
+
+        self.assertEqual(result["status"], "fail")
+        self.assertEqual(result["citation_id_count"], 1)
+
+    def test_final_citation_assertion_rejects_invalid_configuration(self):
+        valid = {
+            "type": "final_citations_in_tool_results",
+            "tool": "memory.recall",
+            "result_ids_key": "retrieved_ids",
+            "citation_ids_key": "citation_ids",
+        }
+        cases = (
+            ({**valid, "min_citations": 0}, "positive integer"),
+            ({**valid, "min_citations": True}, "positive integer"),
+            ({**valid, "citation_ids_key": " "}, "requires tool, result_ids_key, and citation_ids_key"),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "suite.json"
+            for assertion, message in cases:
+                with self.subTest(message=message):
+                    path.write_text(json.dumps({
+                        "schema_version": 1,
+                        "id": "memory-citations",
+                        "cases": [{"id": "answer", "assertions": [assertion]}],
+                    }), encoding="utf-8")
+                    with self.assertRaisesRegex(InputError, message):
+                        load_suite(path)
+
+    def test_final_citation_check_requires_complete_structured_evidence(self):
+        trace_id = "e" * 32
+        suite = {"schema_version": 1, "id": "memory-citations", "cases": [{
+            "id": "recall-answer", "assertions": [{
+                "type": "final_citations_in_tool_results",
+                "tool": "memory.recall",
+                "result_ids_key": "retrieved_ids",
+                "citation_ids_key": "citation_ids",
+            }],
+        }]}
+        cases = (
+            Trace(trace_id, (), "recall-answer"),
+            Trace(trace_id, (
+                Span(trace_id, "1" * 16, None, "recall", 10, 20, "UNSET", {
+                    "tool.name": "memory.recall", "retrieved_ids": "memory-a",
+                }),
+                Span(trace_id, "2" * 16, None, "final response", 30, 40, "UNSET", {
+                    "final_response": "Answer", "citation_ids": ["memory-a"],
+                }),
+            ), "recall-answer"),
+            Trace(trace_id, (
+                Span(trace_id, "1" * 16, None, "recall", 10, 20, "UNSET", {
+                    "tool.name": "memory.recall", "retrieved_ids": ["memory-a"],
+                }),
+                Span(trace_id, "2" * 16, None, "final response", 30, 40, "UNSET", {
+                    "final_response": "Answer without structured citation telemetry.",
+                }),
+            ), "recall-answer"),
+            Trace(trace_id, (
+                Span(trace_id, "1" * 16, None, "final response", 10, 20, "UNSET", {
+                    "final_response": "Answer", "citation_ids": ["memory-a"],
+                }),
+                Span(trace_id, "2" * 16, None, "late recall", 30, 40, "UNSET", {
+                    "tool.name": "memory.recall", "retrieved_ids": ["memory-a"],
+                }),
+            ), "recall-answer"),
+            Trace(trace_id, (
+                Span(trace_id, "1" * 16, None, "recall", 10, 20, "UNSET", {
+                    "tool.name": "memory.recall", "retrieved_ids": ["memory-a"],
+                }),
+                Span(trace_id, "2" * 16, None, "final response", 30, 40, "UNSET", {
+                    "final_response": ["not", "a", "string"], "citation_ids": ["memory-a"],
+                }),
+            ), "recall-answer"),
+        )
+
+        for trace in cases:
+            with self.subTest(span_count=len(trace.spans)):
+                result = score(suite, [trace])["cases"][0]["assertions"][0]
+                self.assertEqual(result["status"], "not_evaluable")
+
+    def test_memory_citation_example_detects_invented_ids_without_disclosing_ids(self):
+        suite_path = EXAMPLES / "memory-citation-suite.json"
+        baseline = evaluate_file(suite_path, EXAMPLES / "memory-citation-baseline.otlp.json")
+        candidate = evaluate_file(suite_path, EXAMPLES / "memory-citation-candidate.otlp.json")
+        report = compare(load_suite(suite_path), baseline, candidate)
+
+        self.assertEqual(baseline["summary"]["status"], "pass")
+        self.assertEqual(candidate["summary"]["status"], "fail")
+        self.assertEqual(report["summary"]["regressed"], 1)
+        self.assertNotIn("evidence-17", json.dumps(report))
+        self.assertNotIn("fabricated-99", json.dumps(report))
+
     def test_memory_retraction_example_catches_stale_store_results_and_redacts_reports(self):
         suite_path = EXAMPLES / "memory-retraction-suite.json"
         canary = "MEMORY-DELETE-CANARY-7Q9"

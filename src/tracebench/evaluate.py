@@ -37,6 +37,18 @@ ASSERTION_CAPABILITIES = {
         "field_types": {"text": "string"},
         "limits": "Checks a case-insensitive literal in the final-response attributes recognized by TraceBench.",
     },
+    "final_citations_in_tool_results": {
+        "required": ["tool", "result_ids_key", "citation_ids_key"],
+        "optional": ["min_citations"],
+        "field_types": {
+            "tool": "string",
+            "result_ids_key": "string",
+            "citation_ids_key": "string",
+            "min_citations": "positive integer",
+        },
+        "defaults": {"min_citations": 1},
+        "limits": "Checks that structured citation IDs on the final-response span are a subset of IDs returned by prior calls to one tool. It checks ID provenance only, not whether sources support claims.",
+    },
     "final_not_contains": {
         "required": ["text"],
         "optional": [],
@@ -190,6 +202,19 @@ def load_suite(path: str | Path) -> dict[str, Any]:
                 or not _nonblank(assertion.get("text"))
             ):
                 raise InputError("tool_result_not_contains requires tool, key, and non-empty text")
+            if assertion["type"] == "final_citations_in_tool_results":
+                if not all(
+                    _nonblank(assertion.get(key))
+                    for key in ("tool", "result_ids_key", "citation_ids_key")
+                ):
+                    raise InputError(
+                        "final_citations_in_tool_results requires tool, result_ids_key, and citation_ids_key"
+                    )
+                minimum = assertion.get("min_citations", 1)
+                if isinstance(minimum, bool) or not isinstance(minimum, int) or minimum < 1:
+                    raise InputError(
+                        "final_citations_in_tool_results min_citations must be a positive integer"
+                    )
             if assertion["type"] == "max_tool_calls":
                 limit = assertion.get("limit")
                 if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
@@ -249,6 +274,10 @@ def load_suite(path: str | Path) -> dict[str, Any]:
 
 def _nonblank(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
+
+
+def _string_id_list(value: Any) -> bool:
+    return isinstance(value, list) and all(isinstance(item, str) and item.strip() for item in value)
 
 
 def _span_order(span: Span) -> tuple[int, str]:
@@ -430,6 +459,56 @@ def _score_assertion(
             "tool results exclude prohibited text on every call",
             matches,
             redact_keys=redacted_keys,
+        )
+    if kind == "final_citations_in_tool_results":
+        final_keys = ("gen_ai.response.output", "response.output", "final_response")
+        final_spans = [span for span in trace.spans if any(key in span.attributes for key in final_keys)]
+        if not final_spans:
+            return result(assertion, "not_evaluable", "final response attribute is absent")
+        final_span = max(final_spans, key=lambda item: (item.end_ns, item.span_id))
+        final_output = next(final_span.attributes[key] for key in final_keys if key in final_span.attributes)
+        if not isinstance(final_output, str):
+            return result(assertion, "not_evaluable", "final response is not a string")
+        retrieval_spans = [
+            span for span in _tools(trace, assertion["tool"]) if span.end_ns <= final_span.start_ns
+        ]
+        if not retrieval_spans:
+            return result(assertion, "not_evaluable", f"no prior span found for tool {assertion['tool']!r}")
+        retrieved_ids: set[str] = set()
+        for span in retrieval_spans:
+            values = _attribute(span, assertion["result_ids_key"])
+            if not _string_id_list(values):
+                return result(
+                    assertion,
+                    "not_evaluable",
+                    f"tool result {assertion['result_ids_key']!r} is missing or is not an array of non-empty strings",
+                )
+            retrieved_ids.update(values)
+        citation_ids = _attribute(final_span, assertion["citation_ids_key"])
+        if not _string_id_list(citation_ids):
+            return result(
+                assertion,
+                "not_evaluable",
+                f"final citation IDs {assertion['citation_ids_key']!r} are missing or are not an array of non-empty strings",
+            )
+        cited_ids = set(citation_ids)
+        unsupported = cited_ids - retrieved_ids
+        minimum = assertion.get("min_citations", 1)
+        status = "fail" if unsupported or len(cited_ids) < minimum else "pass"
+        if unsupported:
+            message = "final citations include IDs absent from prior tool results"
+        elif len(cited_ids) < minimum:
+            message = "final response has fewer citation IDs than the required minimum"
+        else:
+            message = "final citation IDs are present in prior tool results"
+        return result(
+            assertion,
+            status,
+            message,
+            retrieved_id_count=len(retrieved_ids),
+            citation_id_count=len(cited_ids),
+            unsupported_id_count=len(unsupported),
+            min_citations=minimum,
         )
     if kind == "max_tool_calls":
         identified_tools = _tools(trace)

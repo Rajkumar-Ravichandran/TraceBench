@@ -7,6 +7,7 @@
 - `baseline.otlp.json`: valid four-case OTLP JSON export; all assertions pass.
 - `candidate.otlp.json`: same case set with intentional workflow regressions, including a repeated document fetch that exceeds the per-tool call limit; the CI gate should fail it.
 - `memory-correction-suite.json` and its paired traces: a synthetic explicit preference correction followed by recall, with a stale-recall regression.
+- `memory-citation-suite.json` and its paired traces: structured citation IDs are checked against IDs from earlier memory-tool results. The candidate includes a fabricated ID.
 - `memory-retraction-suite.json` and its paired traces: a synthetic delete request followed by recall, with a stale tool-result and final-answer regression.
 - `session-lineage-suite.json` and its paired traces: a synthetic child-session fork with an explicit event cutoff, plus a parent-tail canary regression.
 - `restart-resume-suite.json` and its paired traces: a synthetic checkpoint and restart sequence. The candidate repeats a recorded side-effect call, which breaches the configured call limit.
