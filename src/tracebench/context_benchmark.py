@@ -5,6 +5,8 @@ from __future__ import annotations
 import html
 import json
 import math
+import re
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -136,7 +138,12 @@ def evaluate_benchmark(benchmark: dict[str, Any]) -> dict[str, Any]:
             calls = strategy["calls"]
             text = "\n".join(calls)
             retained = [item for item in evidence_items if item in text]
-            retained_forbidden = [item for item in forbidden_items if item in text]
+            normalized_text = _normalize_forbidden_match(text)
+            retained_forbidden = [
+                item
+                for item in forbidden_items
+                if _normalize_forbidden_match(item) in normalized_text
+            ]
             output_bytes = sum(len(call.encode("utf-8")) for call in calls)
             result = {
                 "call_count": len(calls),
@@ -222,7 +229,7 @@ def evaluate_benchmark(benchmark: dict[str, Any]) -> dict[str, Any]:
             "size_estimate": "sum(ceil(each output UTF-8 byte count / 4)), an approximate proxy",
             "evidence_retention": "exact substring match against benchmark-author required evidence",
             "aggregate_evidence_recall": "micro-average over evidence items; macro_case_evidence_recall weights each case equally; worst_case_evidence_recall is the minimum case score",
-            "forbidden_content": "exact substring match against benchmark-author forbidden content",
+            "forbidden_content": "substring match after case-folded NFKC normalization and whitespace collapse",
             "scope": "measures tool-output context only, not hidden system prompts or model reasoning",
         },
         "strategies": strategy_results,
@@ -258,6 +265,11 @@ def evaluate_benchmark(benchmark: dict[str, Any]) -> dict[str, Any]:
         "failures": failures,
     }
     return redact(report)
+
+
+def _normalize_forbidden_match(value: str) -> str:
+    """Normalize compatibility forms, case, and whitespace for lexical safety checks."""
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", value).casefold()).strip()
 
 
 def render_context_html(report: dict[str, Any]) -> str:
@@ -357,7 +369,7 @@ th{{background:#f1f4f8}}caption{{padding:.5rem;text-align:left;font-weight:700}}
 section{{margin-top:2rem}}@media(max-width:600px){{body{{margin:1rem auto;padding:0 .7rem}}}}
 </style></head><body><h1>Context efficiency benchmark</h1>
 <p>Benchmark <code>{html.escape(report['benchmark_id'])}</code>. Baseline strategy <code>{html.escape(report['baseline'])}</code>.</p>
-<p class="note">Token counts are estimated from UTF-8 bytes. Evidence recall and forbidden-text checks use exact substring matches from the benchmark author. Micro recall weights evidence items equally. Macro recall weights cases equally. Worst-case recall reports the lowest case score. These are proxies for context cost and evidence retention. They do not detect paraphrases or assess meaning, model answer quality, or hidden prompt tokens. Gate status: <strong>{html.escape(report['gate']['status'])}</strong>.</p>
+<p class="note">Token counts are estimated from UTF-8 bytes. Evidence recall uses exact matches. Forbidden-text checks apply case-folded NFKC normalization and collapse whitespace before substring matching. Micro recall weights evidence items equally. Macro recall weights cases equally. Worst-case recall reports the lowest case score. These are proxies for context cost and evidence retention. They do not detect paraphrases or assess meaning, model answer quality, or hidden prompt tokens. Gate status: <strong>{html.escape(report['gate']['status'])}</strong>.</p>
 <h2>Aggregate results</h2><div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable aggregate strategy results"><table><caption>Aggregate strategy results</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Calls</th><th scope="col">Output bytes</th><th scope="col">Token estimate</th><th scope="col">Evidence recall, micro</th><th scope="col">Evidence recall, macro by case</th><th scope="col">Worst-case evidence recall</th><th scope="col">Forbidden text retained</th><th scope="col">Byte change vs baseline</th><th scope="col">Token estimate change</th><th scope="col">Extra calls</th></tr></thead><tbody>{summary_rows}</tbody></table></div>
 {gate_failure_section}
 {''.join(case_sections)}</body></html>\n"""
