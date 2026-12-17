@@ -233,6 +233,10 @@ def write_html(report: dict[str, Any], path: str | Path) -> None:
             for assertion_id in assertion_ids:
                 before_result = before.get(assertion_id)
                 after_result = after.get(assertion_id)
+                assertion_evidence = _evidence({
+                    "baseline": before_result,
+                    "candidate": after_result,
+                })
                 if after_result is None:
                     result = "missing"
                     finding = "assertion is absent from the candidate"
@@ -251,7 +255,7 @@ def write_html(report: dict[str, Any], path: str | Path) -> None:
                     ("Assertion", _cell(assertion_id)),
                     ("Result", _cell(result)),
                     ("Finding", _cell(finding)),
-                    ("Span evidence", f'<details><summary>trace details</summary><pre tabindex="0">{evidence}</pre></details>'),
+                    ("Span evidence", f'<details><summary>assertion details</summary><pre tabindex="0">{assertion_evidence}</pre></details>'),
                 ]))
     document = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
