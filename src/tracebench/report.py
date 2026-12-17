@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import re
+import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
@@ -12,11 +14,29 @@ from typing import Any
 from .privacy import redact
 
 
-def write_json(report: dict[str, Any], path: str | Path) -> None:
-    report = redact(report)
+def write_atomic(path: str | Path, content: str | bytes) -> None:
+    """Replace an output only after its complete contents are written."""
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+    data = content.encode("utf-8") if isinstance(content, str) else content
+    temporary_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="wb", dir=target.parent, prefix=f".{target.name}.", suffix=".tmp", delete=False
+        ) as temporary_file:
+            temporary_path = Path(temporary_file.name)
+            temporary_file.write(data)
+            temporary_file.flush()
+            os.fsync(temporary_file.fileno())
+        os.replace(temporary_path, target)
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
+
+
+def write_json(report: dict[str, Any], path: str | Path) -> None:
+    report = redact(report)
+    write_atomic(path, json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
 
 
 _XML_INVALID = re.compile("[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ud800-\\udfff\\ufffe\\uffff]")
@@ -109,9 +129,7 @@ def write_junit(report: dict[str, Any], path: str | Path) -> None:
             })
             failure.text = _xml_safe(json.dumps(details, sort_keys=True, ensure_ascii=False)) if details else _xml_safe(message)
 
-    target = Path(path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(ET.tostring(root, encoding="utf-8", xml_declaration=True) + b"\n")
+    write_atomic(path, ET.tostring(root, encoding="utf-8", xml_declaration=True) + b"\n")
 
 
 def _cell(value: Any) -> str:
@@ -298,6 +316,4 @@ code{{background:#f1f4f8;padding:.1rem .25rem;overflow-wrap:anywhere}}
 <tbody>{''.join(rows)}</tbody></table>
 </main></body></html>
 """
-    target = Path(path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(document, encoding="utf-8")
+    write_atomic(path, document)

@@ -17,7 +17,7 @@ from .retrieval_benchmark import (
     load_retrieval_benchmark,
     render_retrieval_html,
 )
-from .report import write_html, write_json, write_junit
+from .report import write_atomic, write_html, write_json, write_junit
 
 
 def _same_path(first: Path, second: Path) -> bool:
@@ -164,7 +164,7 @@ def main(argv: list[str] | None = None) -> int:
                     ) from exc
             if args.html_out:
                 try:
-                    args.html_out.write_text(render_context_html(report), encoding="utf-8")
+                    write_atomic(args.html_out, render_context_html(report))
                 except OSError as exc:
                     reason = exc.strerror or "filesystem error"
                     raise InputError(
@@ -196,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
                     ) from exc
             if args.html_out:
                 try:
-                    args.html_out.write_text(render_retrieval_html(report), encoding="utf-8")
+                    write_atomic(args.html_out, render_retrieval_html(report))
                 except OSError as exc:
                     reason = exc.strerror or "filesystem error"
                     raise InputError(

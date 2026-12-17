@@ -8,19 +8,33 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from unittest.mock import patch
 
 from tracebench.errors import InputError
 from tracebench.evaluate import compare, evaluate_file, load_suite, score
 from tracebench.jsonutil import check_json_nesting
 from tracebench.otel import Span, Trace, load_otlp
 from tracebench.privacy import redact, redact_text
-from tracebench.report import write_html, write_json, write_junit
+from tracebench.report import write_atomic, write_html, write_json, write_junit
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "examples"
 
 
 class TracePipelineTests(unittest.TestCase):
+    def test_atomic_writer_preserves_previous_file_when_replace_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "reports" / "report.json"
+            target.parent.mkdir()
+            target.write_text("previous complete report", encoding="utf-8")
+
+            with patch("tracebench.report.os.replace", side_effect=OSError("simulated replace failure")):
+                with self.assertRaisesRegex(OSError, "simulated replace failure"):
+                    write_atomic(target, '{"new": "report"}')
+
+            self.assertEqual(target.read_text(encoding="utf-8"), "previous complete report")
+            self.assertEqual(list(target.parent.iterdir()), [target])
+
     def test_json_depth_check_ignores_delimiters_inside_escaped_strings(self):
         check_json_nesting('{"value":"' + "[{}]" * 256 + '\\"still a string"}')
 
