@@ -23,6 +23,7 @@ MAX_CHUNKS = 10_000
 MAX_QUERIES = 1_000
 MAX_TEXT_BYTES = 10 * 1024 * 1024
 MAX_QUERY_BYTES = 1 * 1024 * 1024
+MAX_RESULT_BYTES = 10 * 1024 * 1024
 MAX_ID_BYTES = 512
 MAX_TOP_K = 100
 TOKEN_PATTERN = re.compile(r"[^\W_]+", re.UNICODE)
@@ -132,22 +133,99 @@ def load_retrieval_benchmark(path: str | Path) -> dict[str, Any]:
     return value
 
 
-def evaluate_retrieval_benchmark(
-    benchmark: dict[str, Any], *, include_query_text: bool = False
-) -> dict[str, Any]:
-    """Score SQLite FTS5 results with recall, precision, and returned-context size."""
-    connection = sqlite3.connect(":memory:")
+def load_retrieval_results(path: str | Path, benchmark: dict[str, Any]) -> dict[str, Any]:
+    """Load a ranked result export for the exact queries and chunks in a benchmark."""
+    source = Path(path)
     try:
-        try:
-            connection.execute(
-                "CREATE VIRTUAL TABLE chunks USING fts5(chunk_id UNINDEXED, body, tokenize='unicode61')"
+        with source.open("rb") as stream:
+            raw = stream.read(MAX_RESULT_BYTES + 1)
+        if len(raw) > MAX_RESULT_BYTES:
+            raise InputError(f"retrieval results exceed {MAX_RESULT_BYTES} bytes")
+        text = raw.decode("utf-8")
+        check_json_nesting(text)
+        value = json.loads(text, object_pairs_hook=reject_duplicate_keys)
+    except InputError:
+        raise
+    except JSONNestingError as exc:
+        raise InputError(f"retrieval results contain {exc}") from exc
+    except (
+        OSError,
+        UnicodeError,
+        json.JSONDecodeError,
+        DuplicateJSONKeyError,
+        RecursionError,
+    ) as exc:
+        raise InputError(f"cannot read retrieval results {source}: {exc}") from exc
+    if not isinstance(value, dict):
+        raise InputError("retrieval results must be a JSON object")
+    if type(value.get("schema_version")) is not int or value["schema_version"] != 1:
+        raise InputError("retrieval results schema_version must be 1")
+    if value.get("benchmark_id") != benchmark["id"]:
+        raise InputError("retrieval results benchmark_id does not match the benchmark")
+    retriever = value.get("retriever")
+    if not isinstance(retriever, str) or not retriever.strip():
+        raise InputError(f"retrieval results retriever must be a non-empty string up to {MAX_ID_BYTES} bytes")
+    try:
+        retriever_size = len(retriever.encode("utf-8"))
+    except UnicodeEncodeError as exc:
+        raise InputError("retrieval results retriever must be valid UTF-8") from exc
+    if retriever_size > MAX_ID_BYTES:
+        raise InputError(f"retrieval results retriever must be a non-empty string up to {MAX_ID_BYTES} bytes")
+
+    rows = value.get("results")
+    if not isinstance(rows, list) or len(rows) != len(benchmark["queries"]):
+        raise InputError("retrieval results must contain exactly one row for every benchmark query")
+    query_by_id = {query["id"]: query for query in benchmark["queries"]}
+    chunk_ids = {chunk["id"] for chunk in benchmark["chunks"]}
+    required_ranked_count = min(max(benchmark["top_k"]), len(chunk_ids))
+    rankings: dict[str, list[str]] = {}
+    for index, row in enumerate(rows, 1):
+        if not isinstance(row, dict):
+            raise InputError(f"retrieval result {index} must be an object")
+        query_id = row.get("query_id")
+        if not _valid_text(query_id) or query_id not in query_by_id:
+            raise InputError(f"retrieval result {index} has an unknown query_id")
+        if query_id in rankings:
+            raise InputError(f"retrieval results contain duplicate query_id {query_id!r}")
+        ranked_ids = row.get("ranked_chunk_ids")
+        if not isinstance(ranked_ids, list) or len(ranked_ids) != required_ranked_count:
+            raise InputError(
+                f"retrieval result {query_id!r} must rank exactly {required_ranked_count} chunk IDs"
             )
-        except sqlite3.OperationalError as exc:
-            raise InputError("SQLite was built without FTS5 support") from exc
-        connection.executemany(
-            "INSERT INTO chunks(chunk_id, body) VALUES (?, ?)",
-            [(chunk["id"], chunk["text"]) for chunk in benchmark["chunks"]],
-        )
+        if any(not _valid_text(chunk_id) for chunk_id in ranked_ids):
+            raise InputError(f"retrieval result {query_id!r} ranked_chunk_ids must be an array of IDs")
+        if len(set(ranked_ids)) != len(ranked_ids):
+            raise InputError(f"retrieval result {query_id!r} contains duplicate chunk IDs")
+        if set(ranked_ids) - chunk_ids:
+            raise InputError(f"retrieval result {query_id!r} contains unknown chunk IDs")
+        rankings[query_id] = ranked_ids
+    if set(rankings) != set(query_by_id):
+        raise InputError("retrieval results must contain exactly one row for every benchmark query")
+    return {"retriever": retriever.strip(), "rankings": rankings}
+
+
+def evaluate_retrieval_benchmark(
+    benchmark: dict[str, Any],
+    *,
+    include_query_text: bool = False,
+    retrieval_results: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Score the built-in FTS5 search or imported ranked IDs with common metrics."""
+    connection = None
+    try:
+        if retrieval_results is None:
+            connection = sqlite3.connect(":memory:")
+            try:
+                connection.execute(
+                    "CREATE VIRTUAL TABLE chunks USING fts5(chunk_id UNINDEXED, body, tokenize='unicode61')"
+                )
+            except sqlite3.OperationalError as exc:
+                raise InputError("SQLite was built without FTS5 support") from exc
+            connection.executemany(
+                "INSERT INTO chunks(chunk_id, body) VALUES (?, ?)",
+                [(chunk["id"], chunk["text"]) for chunk in benchmark["chunks"]],
+            )
+        chunk_text = {chunk["id"]: chunk["text"] for chunk in benchmark["chunks"]}
         top_k_values = sorted(benchmark["top_k"])
         per_k = {
             k: {
@@ -164,14 +242,20 @@ def evaluate_retrieval_benchmark(
         gate_infeasible = []
 
         for query in benchmark["queries"]:
-            match_expression = _fts_expression(query["text"])
-            matches = []
-            if match_expression:
-                matches = connection.execute(
-                    "SELECT chunk_id, body FROM chunks WHERE chunks MATCH ? "
-                    "ORDER BY bm25(chunks), rowid LIMIT ?",
-                    (match_expression, max(top_k_values)),
-                ).fetchall()
+            if retrieval_results is None:
+                match_expression = _fts_expression(query["text"])
+                matches = []
+                if match_expression:
+                    matches = connection.execute(
+                        "SELECT chunk_id, body FROM chunks WHERE chunks MATCH ? "
+                        "ORDER BY bm25(chunks), rowid LIMIT ?",
+                        (match_expression, max(top_k_values)),
+                    ).fetchall()
+            else:
+                matches = [
+                    (chunk_id, chunk_text[chunk_id])
+                    for chunk_id in retrieval_results["rankings"][query["id"]]
+                ]
             relevant_ids = set(query["relevant_chunk_ids"])
             must_retrieve = set(query.get("must_retrieve_chunk_ids", []))
             must_not_retrieve = set(query.get("must_not_retrieve_chunk_ids", []))
@@ -268,12 +352,16 @@ def evaluate_retrieval_benchmark(
         return redact({
             "schema_version": 1,
             "benchmark_id": benchmark["id"],
-            "retriever": "SQLite FTS5 BM25 over Unicode tokenized chunks",
+            "retriever": (
+                "SQLite FTS5 BM25 over Unicode tokenized chunks"
+                if retrieval_results is None
+                else retrieval_results["retriever"]
+            ),
             "method": {
                 "precision": "macro mean of relevant results divided by k (or corpus size when smaller)",
                 "recall": "macro mean over queries with at least one labeled relevant chunk",
                 "size_estimate": "sum(ceil(each returned chunk UTF-8 byte count / 4)), an approximate proxy",
-                "scope": "lexical retrieval only; does not measure semantic matching or answer quality",
+                "scope": "retrieval outcomes only; does not measure answer quality",
             },
             "summary": summary,
             "queries": query_results,
@@ -284,7 +372,8 @@ def evaluate_retrieval_benchmark(
             },
         })
     finally:
-        connection.close()
+        if connection is not None:
+            connection.close()
 
 
 def render_retrieval_html(report: dict[str, Any]) -> str:
