@@ -16,6 +16,7 @@ from .report import write_atomic, write_html, write_json, write_junit
 from .retrieval_benchmark import (
     evaluate_retrieval_benchmark,
     load_retrieval_benchmark,
+    load_retrieval_results,
     render_retrieval_html,
 )
 
@@ -84,6 +85,11 @@ def _parser() -> argparse.ArgumentParser:
         "retrieval-benchmark", help="measure local retrieval quality and context cost"
     )
     retrieval_benchmark.add_argument("benchmark", type=Path)
+    retrieval_benchmark.add_argument(
+        "--results-json",
+        type=Path,
+        help="score ranked chunk IDs exported by another retriever instead of using SQLite FTS5",
+    )
     retrieval_benchmark.add_argument("--json-out", type=Path)
     retrieval_benchmark.add_argument("--html-out", type=Path)
     retrieval_benchmark.add_argument(
@@ -184,13 +190,23 @@ def main(argv: list[str] | None = None) -> int:
             }, sort_keys=True))
             return 0 if report["gate"]["status"] == "pass" else 1
         if args.command == "retrieval-benchmark":
+            input_paths = {"--benchmark": args.benchmark}
+            if args.results_json:
+                input_paths["--results-json"] = args.results_json
             _validate_output_paths(
                 args.json_out, args.html_out, None,
-                {"--benchmark": args.benchmark},
+                input_paths,
+            )
+            benchmark = load_retrieval_benchmark(args.benchmark)
+            retrieval_results = (
+                load_retrieval_results(args.results_json, benchmark)
+                if args.results_json
+                else None
             )
             report = evaluate_retrieval_benchmark(
-                load_retrieval_benchmark(args.benchmark),
+                benchmark,
                 include_query_text=args.include_query_text,
+                retrieval_results=retrieval_results,
             )
             if args.json_out:
                 try:

@@ -12,10 +12,12 @@ from tracebench.retrieval_benchmark import (
     MAX_TEXT_BYTES,
     evaluate_retrieval_benchmark,
     load_retrieval_benchmark,
+    load_retrieval_results,
     render_retrieval_html,
 )
 
 EXAMPLE = Path(__file__).parents[1] / "examples" / "retrieval-benchmark.json"
+RESULTS_EXAMPLE = Path(__file__).parents[1] / "examples" / "retrieval-results.example.json"
 
 
 class RetrievalBenchmarkTests(unittest.TestCase):
@@ -28,6 +30,17 @@ class RetrievalBenchmarkTests(unittest.TestCase):
         self.assertEqual(report["summary"]["1"]["macro_precision_at_k"], 0.6)
         self.assertGreater(report["summary"]["3"]["retrieved_output_bytes"],
                            report["summary"]["1"]["retrieved_output_bytes"])
+
+    def test_imported_results_example_is_scored_without_query_or_chunk_text(self):
+        benchmark = load_retrieval_benchmark(EXAMPLE)
+        results = load_retrieval_results(RESULTS_EXAMPLE, benchmark)
+
+        report = evaluate_retrieval_benchmark(benchmark, retrieval_results=results)
+
+        self.assertEqual(report["retriever"], "illustrative-example-ranker")
+        self.assertEqual(report["summary"]["5"]["query_count"], 5)
+        self.assertNotIn("query", report["queries"][0])
+        self.assertNotIn(benchmark["chunks"][0]["text"], json.dumps(report))
 
     def test_unicode_terms_and_empty_relevance_are_scored(self):
         report = evaluate_retrieval_benchmark(load_retrieval_benchmark(EXAMPLE))
@@ -210,6 +223,137 @@ class RetrievalBenchmarkTests(unittest.TestCase):
             path.write_text(json.dumps(value), encoding="utf-8")
             with self.assertRaisesRegex(InputError, "top_k must be unique integers"):
                 load_retrieval_benchmark(path)
+
+    def test_imported_rankings_use_shared_metrics_and_constraints(self):
+        benchmark = {
+            "schema_version": 1,
+            "id": "external-search",
+            "top_k": [1, 2],
+            "chunks": [
+                {"id": "required", "text": "private required chunk text"},
+                {"id": "forbidden", "text": "private forbidden chunk text"},
+                {"id": "other", "text": "private unrelated chunk text"},
+            ],
+            "queries": [{
+                "id": "q1",
+                "text": "private query words",
+                "relevant_chunk_ids": ["required"],
+                "must_retrieve_chunk_ids": ["required"],
+                "must_not_retrieve_chunk_ids": ["forbidden"],
+            }],
+        }
+        payload = {
+            "schema_version": 1,
+            "benchmark_id": "external-search",
+            "retriever": "<script>fixture-ranker</script>",
+            "results": [{"query_id": "q1", "ranked_chunk_ids": ["required", "forbidden"]}],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "results.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            imported = load_retrieval_results(path, benchmark)
+
+        report = evaluate_retrieval_benchmark(benchmark, retrieval_results=imported)
+        row = report["queries"][0]
+        self.assertEqual(report["retriever"], "<script>fixture-ranker</script>")
+        self.assertTrue(row["top_k"]["1"]["constraints_satisfied"])
+        self.assertFalse(row["top_k"]["2"]["constraints_satisfied"])
+        self.assertEqual(report["gate"]["status"], "fail")
+        self.assertEqual(row["top_k"]["1"]["precision_at_k"], 1.0)
+        self.assertNotIn("private required chunk text", json.dumps(report))
+        self.assertNotIn("private query words", json.dumps(report))
+        rendered = render_retrieval_html(report)
+        self.assertIn("&lt;script&gt;fixture-ranker&lt;/script&gt;", rendered)
+        self.assertNotIn("<script>fixture-ranker</script>", rendered)
+        self.assertNotIn("private forbidden chunk text", rendered)
+
+    def test_results_loader_rejects_mismatched_incomplete_and_invalid_rankings(self):
+        benchmark = {
+            "schema_version": 1,
+            "id": "loader-validation",
+            "top_k": [1, 2],
+            "chunks": [{"id": "a", "text": "alpha"}, {"id": "b", "text": "beta"}],
+            "queries": [
+                {"id": "q1", "text": "alpha", "relevant_chunk_ids": ["a"]},
+                {"id": "q2", "text": "beta", "relevant_chunk_ids": ["b"]},
+            ],
+        }
+        valid = {
+            "schema_version": 1,
+            "benchmark_id": "loader-validation",
+            "retriever": "fixture-ranker",
+            "results": [
+                {"query_id": "q1", "ranked_chunk_ids": ["a", "b"]},
+                {"query_id": "q2", "ranked_chunk_ids": ["b", "a"]},
+            ],
+        }
+        invalid_cases = [
+            ({**valid, "benchmark_id": "different"}, "does not match"),
+            ({**valid, "retriever": "\ud800"}, "valid UTF-8"),
+            ({**valid, "results": valid["results"][:1]}, "exactly one row"),
+            ({**valid, "results": [valid["results"][0], valid["results"][0]]}, "duplicate query_id"),
+            ({**valid, "results": [{"query_id": "q1", "ranked_chunk_ids": ["a"]}, valid["results"][1]]}, "rank exactly 2"),
+            ({**valid, "results": [{"query_id": "q1", "ranked_chunk_ids": ["a", "a"]}, valid["results"][1]]}, "duplicate chunk IDs"),
+            ({**valid, "results": [{"query_id": "q1", "ranked_chunk_ids": ["a", "missing"]}, valid["results"][1]]}, "unknown chunk IDs"),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "results.json"
+            for payload, message in invalid_cases:
+                with self.subTest(message=message):
+                    path.write_text(json.dumps(payload), encoding="utf-8")
+                    with self.assertRaisesRegex(InputError, message):
+                        load_retrieval_results(path, benchmark)
+
+    def test_cli_scores_imported_results_and_protects_input_paths(self):
+        benchmark = {
+            "schema_version": 1,
+            "id": "cli-import",
+            "top_k": [1],
+            "chunks": [{"id": "required", "text": "alpha"}],
+            "queries": [{
+                "id": "q1",
+                "text": "alpha",
+                "relevant_chunk_ids": ["required"],
+                "must_retrieve_chunk_ids": ["required"],
+            }],
+        }
+        results = {
+            "schema_version": 1,
+            "benchmark_id": "cli-import",
+            "retriever": "fixture-ranker",
+            "results": [{"query_id": "q1", "ranked_chunk_ids": ["required"]}],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            benchmark_path = root / "benchmark.json"
+            results_path = root / "results.json"
+            report_path = root / "report.json"
+            benchmark_path.write_text(json.dumps(benchmark), encoding="utf-8")
+            results_path.write_text(json.dumps(results), encoding="utf-8")
+            self.assertEqual(
+                main([
+                    "retrieval-benchmark",
+                    str(benchmark_path),
+                    "--results-json",
+                    str(results_path),
+                    "--json-out",
+                    str(report_path),
+                ]),
+                0,
+            )
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            self.assertEqual(report["retriever"], "fixture-ranker")
+            self.assertEqual(
+                main([
+                    "retrieval-benchmark",
+                    str(benchmark_path),
+                    "--results-json",
+                    str(results_path),
+                    "--json-out",
+                    str(results_path),
+                ]),
+                2,
+            )
 
     def test_loader_rejects_excessive_json_nesting(self):
         with tempfile.TemporaryDirectory() as directory:

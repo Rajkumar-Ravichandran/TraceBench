@@ -237,6 +237,33 @@ tracebench retrieval-benchmark examples/retrieval-benchmark.json \
 
 Add `--include-query-text` to include the benchmark queries in the JSON and HTML reports. Default secret and personal-data redaction still applies.
 
+To compare another retriever, export its ordered chunk IDs and pass the result file with `--results-json`. This works with local engines such as Xerj or with a custom retrieval pipeline. TraceBench scores the supplied rankings with the same relevance metrics, exact-ID gates, and returned-context size measures as its FTS5 baseline. It does not connect to or run the external retriever.
+
+The results file has `schema_version: 1`, a `benchmark_id` that matches the benchmark, a short `retriever` label, and one `results` row for every query. Each row has `query_id` and `ranked_chunk_ids`, ordered from highest to lowest rank. Each ranking must contain exactly `min(max(top_k), number of chunks)` unique known IDs. This keeps all requested cutoffs comparable. The file contains IDs only. TraceBench reads chunk text from the local benchmark to calculate returned-context bytes and token estimates. It does not include query or chunk text in reports by default.
+
+```json
+{
+  "schema_version": 1,
+  "benchmark_id": "support-knowledge-retrieval-v1",
+  "retriever": "xerj local hybrid",
+  "results": [
+    {
+      "query_id": "refund-window",
+      "ranked_chunk_ids": ["refund-policy", "refund-status", "refund-method", "return-label", "billing-cycle"]
+    }
+  ]
+}
+```
+
+The full input must contain a row for each query. `examples/retrieval-results.example.json` shows the complete shape with illustrative rankings. It is not a measured Xerj run. Use your retriever's real output for comparisons.
+
+```bash
+tracebench retrieval-benchmark examples/retrieval-benchmark.json \
+  --results-json examples/retrieval-results.example.json \
+  --json-out output/retrieval-results.json \
+  --html-out output/retrieval-results.html
+```
+
 The fixture is synthetic. Labels need human review. FTS5 is a lexical baseline. It can miss relevant chunks whose words differ from the query. Precision and recall do not measure answer correctness, semantic retrieval, or end-to-end agent quality. Use approved, redacted data and review reports before sharing them. The tool uses SQLite from Python's standard library and needs an SQLite build with FTS5 enabled.
 
 ### Privacy
