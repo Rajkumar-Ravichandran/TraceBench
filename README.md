@@ -10,6 +10,7 @@ Portfolio cross-links (agent evaluation curriculum):
 
 - **[agent-evals-lab](https://github.com/Rajkumar-Ravichandran/agent-evals-lab)** — twelve-stage eval harness; TraceBench covers **trajectory + CI regression** stages.
 - **[rag-eval-bench](https://github.com/Rajkumar-Ravichandran/rag-eval-bench)** — golden RAG eval for **dataset + baseline** stage.
+- **[context-sandbox-lab](https://github.com/Rajkumar-Ravichandran/context-sandbox-lab)** — sandbox + FTS tool-output reduction, MCP/hooks, byte/evidence gates ([integration doc](integrations/CONTEXT_SANDBOX.md)).
 
 Full map: [agent-evals-lab/PORTFOLIO.md](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/PORTFOLIO.md).
 
@@ -148,6 +149,15 @@ tracebench context-benchmark examples/context-benchmark.json \
 The synthetic example compares full output, a compact two-call approach, and truncation. The compact strategy retains all required evidence with fewer output bytes, while adding calls. Truncation saves output with no extra calls but drops required evidence. The token estimate is the sum of `ceil(UTF-8 output bytes / 4)` for each call. This is a rough proxy, not a provider tokenizer measurement. Evidence recall uses exact substring matches against author-supplied evidence. It does not assess paraphrases, answer quality, hidden prompts, reasoning tokens, tool latency, or provider billing. Use representative outputs from your own tasks and inspect these measurements beside the existing trace assertions and provider-reported token counts.
 
 The report includes matched and missing evidence text. Use synthetic or approved data, and review the report before sharing it. Default secret and personal-data redaction applies.
+
+**Sandbox + FTS strategy:** [context-sandbox-lab](https://github.com/Rajkumar-Ravichandran/context-sandbox-lab) publishes [`tracebench-with-sandbox.json`](https://github.com/Rajkumar-Ravichandran/context-sandbox-lab/blob/main/data/benchmarks/tracebench-with-sandbox.json) (adds `sandbox-fts` alongside the bundled strategies). See [integrations/CONTEXT_SANDBOX.md](integrations/CONTEXT_SANDBOX.md).
+
+```bash
+tracebench context-benchmark \
+  https://raw.githubusercontent.com/Rajkumar-Ravichandran/context-sandbox-lab/main/data/benchmarks/tracebench-with-sandbox.json \
+  --json-out output/context-with-sandbox.json \
+  --html-out output/context-with-sandbox.html
+```
 
 ### Benchmark indexed retrieval
 
