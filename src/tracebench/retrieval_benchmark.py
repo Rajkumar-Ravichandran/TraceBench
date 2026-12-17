@@ -161,6 +161,7 @@ def evaluate_retrieval_benchmark(
         }
         query_results = []
         gate_failures = []
+        gate_infeasible = []
 
         for query in benchmark["queries"]:
             match_expression = _fts_expression(query["text"])
@@ -181,11 +182,28 @@ def evaluate_retrieval_benchmark(
                 selected_set = set(selected_ids)
                 missing_required = sorted(must_retrieve - selected_set)
                 retrieved_forbidden = sorted(must_not_retrieve & selected_set)
-                constraints_satisfied = (
-                    not missing_required and not retrieved_forbidden
-                    if must_retrieve or must_not_retrieve
-                    else None
-                )
+                infeasible_required = len(must_retrieve) > k
+                if retrieved_forbidden:
+                    constraints_satisfied = False
+                    constraint_status = "fail"
+                elif infeasible_required:
+                    constraints_satisfied = None
+                    constraint_status = "infeasible"
+                elif must_retrieve:
+                    constraints_satisfied = not missing_required
+                    constraint_status = "pass" if constraints_satisfied else "fail"
+                elif must_not_retrieve:
+                    constraints_satisfied = True
+                    constraint_status = "pass"
+                else:
+                    constraints_satisfied = None
+                    constraint_status = "not_applicable"
+                if infeasible_required:
+                    gate_infeasible.append({
+                        "query_id": query["id"],
+                        "top_k": k,
+                        "required_chunk_ids": sorted(must_retrieve),
+                    })
                 if constraints_satisfied is False:
                     gate_failures.append({
                         "query_id": query["id"],
@@ -204,6 +222,7 @@ def evaluate_retrieval_benchmark(
                     "missing_required_chunk_ids": missing_required,
                     "retrieved_forbidden_chunk_ids": retrieved_forbidden,
                     "constraints_satisfied": constraints_satisfied,
+                    "constraint_status": constraint_status,
                     "relevant_hits": hits,
                     "precision_at_k": precision,
                     "recall_at_k": recall,
@@ -240,6 +259,12 @@ def evaluate_retrieval_benchmark(
             }
             for k, result in per_k.items()
         }
+        if gate_failures:
+            gate_status = "fail"
+        elif gate_infeasible:
+            gate_status = "infeasible"
+        else:
+            gate_status = "pass"
         return redact({
             "schema_version": 1,
             "benchmark_id": benchmark["id"],
@@ -253,8 +278,9 @@ def evaluate_retrieval_benchmark(
             "summary": summary,
             "queries": query_results,
             "gate": {
-                "status": "pass" if not gate_failures else "fail",
+                "status": gate_status,
                 "failures": gate_failures,
+                "infeasible": gate_infeasible,
             },
         })
     finally:
@@ -279,7 +305,7 @@ def render_retrieval_html(report: dict[str, Any]) -> str:
             "<tr>"
             f"<th>@{html.escape(k)}</th>"
             f"<td>{html.escape(', '.join(result['retrieved_chunk_ids']) or 'No matches')}</td>"
-            f"<td>{'Pass' if result['constraints_satisfied'] is True else 'Fail' if result['constraints_satisfied'] is False else 'N/A'}</td>"
+            f"<td>{html.escape(result.get('constraint_status', 'not_applicable').replace('_', ' ').title())}</td>"
             f"<td>{html.escape(', '.join(result['missing_required_chunk_ids']) or 'None')}</td>"
             f"<td>{html.escape(', '.join(result['retrieved_forbidden_chunk_ids']) or 'None')}</td>"
             f"<td>{result['precision_at_k']:.1%}</td>"
@@ -304,6 +330,7 @@ def render_retrieval_html(report: dict[str, Any]) -> str:
             f"<tbody>{rows}</tbody></table></div></section>"
         )
     gate_failures = report.get("gate", {}).get("failures", [])
+    gate_infeasible = report.get("gate", {}).get("infeasible", [])
     gate_failure_rows = "".join(
         "<li>"
         f"{html.escape(failure['query_id'])} @ {failure['top_k']}: missing "
@@ -313,6 +340,23 @@ def render_retrieval_html(report: dict[str, Any]) -> str:
         "</li>"
         for failure in gate_failures
     )
+    gate_infeasible_rows = "".join(
+        "<li>"
+        f"{html.escape(item['query_id'])} @ {item['top_k']}: requires "
+        f"{html.escape(', '.join(item['required_chunk_ids']))}"
+        "</li>"
+        for item in gate_infeasible
+    )
+    gate_messages = []
+    if gate_failures:
+        gate_messages.append("<h3>Failed constraints</h3><ul>" + gate_failure_rows + "</ul>")
+    if gate_infeasible:
+        gate_messages.append(
+            "<h3>Infeasible constraints</h3><p>Required chunks exceed the cutoff.</p><ul>"
+            + gate_infeasible_rows + "</ul>"
+        )
+    if not gate_messages:
+        gate_messages.append("<p>No required/forbidden retrieval constraint failed.</p>")
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';">
@@ -327,7 +371,7 @@ th,td{{border:1px solid #ccd3df;padding:.6rem;text-align:left;vertical-align:top
 <p>Benchmark <code>{html.escape(report['benchmark_id'])}</code>. Retriever: {html.escape(report['retriever'])}.</p>
 <p class="note">Precision and recall use author-labeled relevant chunks. Output-token counts are a rough byte-based proxy. This lexical benchmark does not measure semantic retrieval or answer quality. Reports contain chunk IDs and metrics, not chunk text.</p>
 <h2>Retrieval constraint gate</h2><p>Status: <strong>{html.escape(report.get('gate', {}).get('status', 'not reported'))}</strong></p>
-{('<ul>' + gate_failure_rows + '</ul>') if gate_failures else '<p>No required/forbidden retrieval constraint failed.</p>'}
+{''.join(gate_messages)}
 <h2>Aggregate results</h2><div class="table-wrap"><table><thead><tr><th>Cutoff</th><th>Macro precision</th><th>Macro recall</th><th>Recall coverage</th><th>Output bytes</th><th>Token estimate</th></tr></thead><tbody>{summary_rows}</tbody></table></div>
 {''.join(query_sections)}</body></html>\n"""
 
