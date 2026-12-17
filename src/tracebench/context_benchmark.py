@@ -98,6 +98,26 @@ def load_benchmark(path: str | Path) -> dict[str, Any]:
                 raise InputError(
                     f"{location} evidence threshold for {name!r} must be between 0 and 1"
                 )
+        forbidden = case.get("forbidden_content", [])
+        if (
+            not isinstance(forbidden, list)
+            or any(not _valid_text(item) or not item for item in forbidden)
+        ):
+            raise InputError(f"{location} forbidden_content must be an array of non-empty strings")
+        if len(set(forbidden)) != len(forbidden):
+            raise InputError(f"{location} forbidden_content items must be unique")
+        maximum_forbidden = case.get("maximum_forbidden_content", {})
+        if not isinstance(maximum_forbidden, dict):
+            raise InputError(f"{location} maximum_forbidden_content must be an object")
+        if maximum_forbidden and not forbidden:
+            raise InputError(f"{location} maximum_forbidden_content requires forbidden_content")
+        for name, maximum in maximum_forbidden.items():
+            if name not in strategies:
+                raise InputError(f"{location} forbidden-content threshold names unknown strategy {name!r}")
+            if isinstance(maximum, bool) or not isinstance(maximum, int) or maximum < 0:
+                raise InputError(
+                    f"{location} forbidden-content threshold for {name!r} must be a non-negative integer"
+                )
     return value
 
 
@@ -111,10 +131,12 @@ def evaluate_benchmark(benchmark: dict[str, Any]) -> dict[str, Any]:
     for case in cases:
         case_strategies = {}
         evidence_items = case["required_evidence"]
+        forbidden_items = case.get("forbidden_content", [])
         for name, strategy in sorted(case["strategies"].items()):
             calls = strategy["calls"]
             text = "\n".join(calls)
             retained = [item for item in evidence_items if item in text]
+            retained_forbidden = [item for item in forbidden_items if item in text]
             output_bytes = sum(len(call.encode("utf-8")) for call in calls)
             result = {
                 "call_count": len(calls),
@@ -127,6 +149,9 @@ def evaluate_benchmark(benchmark: dict[str, Any]) -> dict[str, Any]:
                 "evidence_recall": len(retained) / len(evidence_items),
                 "retained_evidence": retained,
                 "missing_evidence": [item for item in evidence_items if item not in text],
+                "forbidden_content_count": len(forbidden_items),
+                "retained_forbidden_content_count": len(retained_forbidden),
+                "retained_forbidden_content": retained_forbidden,
             }
             case_strategies[name] = result
             aggregate = totals[name]
@@ -136,6 +161,8 @@ def evaluate_benchmark(benchmark: dict[str, Any]) -> dict[str, Any]:
             aggregate["estimated_tokens"] += result["estimated_tokens"]
             aggregate["required_evidence_count"] += len(evidence_items)
             aggregate["retained_evidence_count"] += len(retained)
+            aggregate["forbidden_content_count"] += len(forbidden_items)
+            aggregate["retained_forbidden_content_count"] += len(retained_forbidden)
 
         baseline_name = case["baseline"]
         baseline = case_strategies[baseline_name]
@@ -152,6 +179,7 @@ def evaluate_benchmark(benchmark: dict[str, Any]) -> dict[str, Any]:
             "id": case["id"],
             "baseline": baseline_name,
             "minimum_evidence_recall": thresholds,
+            "maximum_forbidden_content": case.get("maximum_forbidden_content", {}),
             "strategies": case_strategies,
         })
 
@@ -159,7 +187,14 @@ def evaluate_benchmark(benchmark: dict[str, Any]) -> dict[str, Any]:
     for name, result in sorted(totals.items()):
         evidence_count = result.pop("required_evidence_count")
         retained_count = result.pop("retained_evidence_count")
+        forbidden_count = result.pop("forbidden_content_count")
+        retained_forbidden_count = result.pop("retained_forbidden_content_count")
         result["evidence_recall"] = retained_count / evidence_count if evidence_count else 1.0
+        result["forbidden_content_retention"] = (
+            retained_forbidden_count / forbidden_count if forbidden_count else None
+        )
+        result["retained_forbidden_content_count"] = retained_forbidden_count
+        result["forbidden_content_count"] = forbidden_count
         strategy_results[name] = result
 
     baseline_names = {case["baseline"] for case in cases}
@@ -183,28 +218,40 @@ def evaluate_benchmark(benchmark: dict[str, Any]) -> dict[str, Any]:
         "method": {
             "size_estimate": "sum(ceil(each output UTF-8 byte count / 4)), an approximate proxy",
             "evidence_retention": "exact substring match against benchmark-author required evidence",
+            "forbidden_content": "exact substring match against benchmark-author forbidden content",
             "scope": "measures tool-output context only, not hidden system prompts or model reasoning",
         },
         "strategies": strategy_results,
         "cases": case_results,
     }
+    evidence_failures = [
+        {
+            "check": "minimum_evidence_recall",
+            "case_id": result["id"],
+            "strategy": name,
+            "minimum_evidence_recall": threshold,
+            "actual": result["strategies"][name]["evidence_recall"],
+        }
+        for result in case_results
+        for name, threshold in result["minimum_evidence_recall"].items()
+        if result["strategies"][name]["evidence_recall"] < threshold
+    ]
+    forbidden_failures = [
+        {
+            "check": "maximum_forbidden_content",
+            "case_id": result["id"],
+            "strategy": name,
+            "maximum_forbidden_content": maximum,
+            "actual": result["strategies"][name]["retained_forbidden_content_count"],
+        }
+        for result in case_results
+        for name, maximum in result["maximum_forbidden_content"].items()
+        if result["strategies"][name]["retained_forbidden_content_count"] > maximum
+    ]
+    failures = evidence_failures + forbidden_failures
     report["gate"] = {
-        "status": "pass" if all(
-            result["strategies"][name]["evidence_recall"] >= threshold
-            for result in case_results
-            for name, threshold in result["minimum_evidence_recall"].items()
-        ) else "fail",
-        "failures": [
-            {
-                "case_id": result["id"],
-                "strategy": name,
-                "minimum_evidence_recall": threshold,
-                "actual_evidence_recall": result["strategies"][name]["evidence_recall"],
-            }
-            for result in case_results
-            for name, threshold in result["minimum_evidence_recall"].items()
-            if result["strategies"][name]["evidence_recall"] < threshold
-        ],
+        "status": "pass" if not failures else "fail",
+        "failures": failures,
     }
     return redact(report)
 
@@ -217,6 +264,7 @@ def render_context_html(report: dict[str, Any]) -> str:
         f"<td>{values['calls']}</td><td>{values['output_bytes']}</td>"
         f"<td>{values['estimated_tokens']}</td>"
         f"<td>{values['evidence_recall']:.1%}</td>"
+        f"<td>{values['retained_forbidden_content_count']}/{values['forbidden_content_count']}</td>"
         f"<td>{_percent(values['byte_reduction_vs_baseline'])}</td>"
         f"<td>{_percent(values['estimated_unit_reduction_vs_baseline'])}</td>"
         f"<td>{values['extra_calls_vs_baseline']:+}</td></tr>"
@@ -230,6 +278,7 @@ def render_context_html(report: dict[str, Any]) -> str:
             f"<td>{result['call_count']}</td><td>{result['output_bytes']}</td>"
             f"<td>{result['estimated_tokens']}</td>"
             f"<td>{result['evidence_recall']:.1%}</td>"
+            f"<td>{result['retained_forbidden_content_count']}/{result['forbidden_content_count']}</td>"
             f"<td>{_percent(result['byte_reduction_vs_baseline'])}</td>"
             f"<td>{_percent(result['estimated_unit_reduction_vs_baseline'])}</td>"
             f"<td>{result['extra_calls_vs_baseline']:+}</td></tr>"
@@ -245,17 +294,51 @@ def render_context_html(report: dict[str, Any]) -> str:
             if missing
             else "<p>All required evidence was retained by every strategy.</p>"
         )
+        retained_forbidden = [
+            f"{name}: {', '.join(result['retained_forbidden_content'])}"
+            for name, result in case["strategies"].items()
+            if result["retained_forbidden_content"]
+        ]
+        gate_rules = [
+            f"{name}: evidence recall at least {threshold:.1%}"
+            for name, threshold in case["minimum_evidence_recall"].items()
+        ] + [
+            f"{name}: at most {maximum} listed forbidden phrase(s) retained"
+            for name, maximum in case["maximum_forbidden_content"].items()
+        ]
+        gate_rules_html = (
+            f"<p><strong>Gate rules</strong> {html.escape('; '.join(gate_rules))}</p>"
+            if gate_rules
+            else ""
+        )
+        forbidden_html = (
+            f"<p><strong>Forbidden text retained</strong> {html.escape('; '.join(retained_forbidden))}</p>"
+            if retained_forbidden
+            else "<p>No listed forbidden text was retained by any strategy.</p>"
+        )
         safe_case_id = html.escape(case["id"], quote=True)
         case_sections.append(
-            f"<section><h2>{html.escape(case['id'])}</h2>{missing_html}"
+            f"<section><h2>{html.escape(case['id'])}</h2>{gate_rules_html}{missing_html}{forbidden_html}"
             f'<div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable results for case {safe_case_id}">'
             "<table><caption>Strategy results for this case</caption><thead><tr>"
             '<th scope="col">Strategy</th><th scope="col">Calls</th>'
             '<th scope="col">Output bytes</th><th scope="col">Token estimate</th>'
-            '<th scope="col">Evidence recall</th><th scope="col">Byte change vs baseline</th>'
+            '<th scope="col">Evidence recall</th><th scope="col">Forbidden text retained</th>'
+            '<th scope="col">Byte change vs baseline</th>'
             '<th scope="col">Token estimate change</th><th scope="col">Extra calls</th></tr></thead>'
             f"<tbody>{rows}</tbody></table></div></section>"
         )
+    gate_failures = "".join(
+        "<li>"
+        f"{html.escape(failure['check'])} — case <code>{html.escape(failure['case_id'])}</code>, "
+        f"strategy <code>{html.escape(failure['strategy'])}</code>, "
+        f"threshold {html.escape(str(failure.get('minimum_evidence_recall', failure.get('maximum_forbidden_content'))))}, "
+        f"measured {html.escape(str(failure['actual']))}</li>"
+        for failure in report["gate"]["failures"]
+    )
+    gate_failure_section = (
+        f"<h2>Gate failures</h2><ul>{gate_failures}</ul>" if gate_failures else ""
+    )
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';">
@@ -268,8 +351,9 @@ th{{background:#f1f4f8}}caption{{padding:.5rem;text-align:left;font-weight:700}}
 section{{margin-top:2rem}}@media(max-width:600px){{body{{margin:1rem auto;padding:0 .7rem}}}}
 </style></head><body><h1>Context efficiency benchmark</h1>
 <p>Benchmark <code>{html.escape(report['benchmark_id'])}</code>. Baseline strategy <code>{html.escape(report['baseline'])}</code>.</p>
-<p class="note">Token counts are estimated from UTF-8 bytes. Evidence recall uses exact substring matches. These are proxies for context cost and evidence retention. They do not measure model answer quality or hidden prompt tokens. Gate status: <strong>{html.escape(report['gate']['status'])}</strong>.</p>
-<h2>Aggregate results</h2><div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable aggregate strategy results"><table><caption>Aggregate strategy results</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Calls</th><th scope="col">Output bytes</th><th scope="col">Token estimate</th><th scope="col">Evidence recall</th><th scope="col">Byte change vs baseline</th><th scope="col">Token estimate change</th><th scope="col">Extra calls</th></tr></thead><tbody>{summary_rows}</tbody></table></div>
+<p class="note">Token counts are estimated from UTF-8 bytes. Evidence recall and forbidden-text checks use exact substring matches from the benchmark author. They do not detect paraphrases or assess meaning, model answer quality, or hidden prompt tokens. Gate status: <strong>{html.escape(report['gate']['status'])}</strong>.</p>
+<h2>Aggregate results</h2><div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable aggregate strategy results"><table><caption>Aggregate strategy results</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Calls</th><th scope="col">Output bytes</th><th scope="col">Token estimate</th><th scope="col">Evidence recall</th><th scope="col">Forbidden text retained</th><th scope="col">Byte change vs baseline</th><th scope="col">Token estimate change</th><th scope="col">Extra calls</th></tr></thead><tbody>{summary_rows}</tbody></table></div>
+{gate_failure_section}
 {''.join(case_sections)}</body></html>\n"""
 
 
@@ -281,6 +365,8 @@ def _empty_totals() -> dict[str, int]:
         "estimated_tokens": 0,
         "required_evidence_count": 0,
         "retained_evidence_count": 0,
+        "forbidden_content_count": 0,
+        "retained_forbidden_content_count": 0,
     }
 
 

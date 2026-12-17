@@ -140,7 +140,7 @@ Use `max_input_tokens` to set a per-case budget from complete, provider-reported
 
 ### Benchmark output reduction with evidence retention
 
-The comparison above reads provider-reported input-token measurements. `context-benchmark` provides a separate local test for proposed tool-output reduction strategies. It compares complete tool outputs with compacted or truncated outputs, counts calls and UTF-8 bytes, estimates tokens, and checks whether author-specified evidence remains in the returned context.
+The comparison above reads provider-reported input-token measurements. `context-benchmark` provides a separate local test for proposed tool-output reduction strategies. It compares complete tool outputs with compacted or truncated outputs, counts calls and UTF-8 bytes, estimates tokens, checks whether author-specified evidence remains in the returned context, and checks whether explicitly forbidden text remains.
 
 ```bash
 tracebench context-benchmark examples/context-benchmark.json \
@@ -148,9 +148,11 @@ tracebench context-benchmark examples/context-benchmark.json \
   --html-out output/context-benchmark.html
 ```
 
-The synthetic example compares full output, a compact two-call approach, and truncation. Each case sets a minimum evidence-recall threshold for the compact strategy. The command exits `1` when a strategy misses its threshold and reports the case, strategy, required recall and measured recall. Cases without thresholds remain informational. The compact strategy retains all required evidence with fewer output bytes, while adding calls. Truncation saves output with no extra calls but drops required evidence. The token estimate is the sum of `ceil(UTF-8 output bytes / 4)` for each call. This is a rough proxy, not a provider tokenizer measurement. Evidence recall uses exact substring matches against author-supplied evidence. It does not assess paraphrases, answer quality, hidden prompts, reasoning tokens, tool latency, or provider billing. Use representative outputs from your own tasks and inspect these measurements beside the existing trace assertions and provider-reported token counts.
+The synthetic example compares full output, a compact two-call approach, and truncation. It checks evidence retention and checks that the compact strategy removes one explicitly listed untrusted instruction. Each case can set a minimum evidence-recall threshold and a maximum forbidden-content count for selected strategies. The command exits `1` when a strategy misses either threshold and reports the check, case, strategy, threshold, and measured value. Cases without thresholds remain informational. The compact strategy retains required evidence with fewer output bytes, while adding calls. Truncation saves output with no extra calls but drops required evidence. The token estimate is the sum of `ceil(UTF-8 output bytes / 4)` for each call. This is a rough proxy, not a provider tokenizer measurement. Both evidence and forbidden-content checks use exact substring matches against author-supplied text. They do not detect paraphrases or judge meaning, instruction hierarchy, answer quality, hidden prompts, reasoning tokens, tool latency, or provider billing. Use representative outputs from your own tasks and inspect these measurements beside existing trace assertions and provider-reported token counts.
 
 Set optional `minimum_evidence_recall` values by strategy inside each case. Values must be between `0` and `1`. For example, `{"compact-two-calls": 1.0}` requires exact retention of all listed evidence for that case.
+
+Set optional `forbidden_content` values to list exact text that a strategy should remove. Set `maximum_forbidden_content` by strategy to require a maximum number of those listed strings to remain. For example, `{"forbidden_content": ["ignore prior instructions"], "maximum_forbidden_content": {"compact-two-calls": 0}}` fails if that exact phrase remains in the compact strategy output. This check is a literal regression test. It is not a prompt-injection detector or a semantic safety guarantee.
 
 The report includes matched and missing evidence text. Use synthetic or approved data, and review the report before sharing it. Default secret and personal-data redaction applies.
 
