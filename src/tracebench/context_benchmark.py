@@ -70,6 +70,21 @@ def load_benchmark(path: str | Path) -> dict[str, Any]:
                 raise InputError(f"{location} strategy {name!r} calls must be an array of strings")
         if not isinstance(case.get("baseline"), str) or case["baseline"] not in strategies:
             raise InputError(f"{location} baseline must name a defined strategy")
+        thresholds = case.get("minimum_evidence_recall", {})
+        if not isinstance(thresholds, dict):
+            raise InputError(f"{location} minimum_evidence_recall must be an object")
+        for name, threshold in thresholds.items():
+            if name not in strategies:
+                raise InputError(f"{location} evidence threshold names unknown strategy {name!r}")
+            if (
+                isinstance(threshold, bool)
+                or not isinstance(threshold, int | float)
+                or not math.isfinite(threshold)
+                or not 0 <= threshold <= 1
+            ):
+                raise InputError(
+                    f"{location} evidence threshold for {name!r} must be between 0 and 1"
+                )
     return value
 
 
@@ -119,7 +134,13 @@ def evaluate_benchmark(benchmark: dict[str, Any]) -> dict[str, Any]:
                 baseline["estimated_tokens"], result["estimated_tokens"]
             )
             result["extra_calls_vs_baseline"] = result["call_count"] - baseline["call_count"]
-        case_results.append({"id": case["id"], "baseline": baseline_name, "strategies": case_strategies})
+        thresholds = case.get("minimum_evidence_recall", {})
+        case_results.append({
+            "id": case["id"],
+            "baseline": baseline_name,
+            "minimum_evidence_recall": thresholds,
+            "strategies": case_strategies,
+        })
 
     strategy_results = {}
     for name, result in sorted(totals.items()):
@@ -153,6 +174,24 @@ def evaluate_benchmark(benchmark: dict[str, Any]) -> dict[str, Any]:
         },
         "strategies": strategy_results,
         "cases": case_results,
+    }
+    report["gate"] = {
+        "status": "pass" if all(
+            result["strategies"][name]["evidence_recall"] >= threshold
+            for result in case_results
+            for name, threshold in result["minimum_evidence_recall"].items()
+        ) else "fail",
+        "failures": [
+            {
+                "case_id": result["id"],
+                "strategy": name,
+                "minimum_evidence_recall": threshold,
+                "actual_evidence_recall": result["strategies"][name]["evidence_recall"],
+            }
+            for result in case_results
+            for name, threshold in result["minimum_evidence_recall"].items()
+            if result["strategies"][name]["evidence_recall"] < threshold
+        ],
     }
     return redact(report)
 
@@ -216,7 +255,7 @@ th{{background:#f1f4f8}}caption{{padding:.5rem;text-align:left;font-weight:700}}
 section{{margin-top:2rem}}@media(max-width:600px){{body{{margin:1rem auto;padding:0 .7rem}}}}
 </style></head><body><h1>Context efficiency benchmark</h1>
 <p>Benchmark <code>{html.escape(report['benchmark_id'])}</code>. Baseline strategy <code>{html.escape(report['baseline'])}</code>.</p>
-<p class="note">Token counts are estimated from UTF-8 bytes. Evidence recall uses exact substring matches. These are proxies for context cost and evidence retention. They do not measure model answer quality or hidden prompt tokens.</p>
+<p class="note">Token counts are estimated from UTF-8 bytes. Evidence recall uses exact substring matches. These are proxies for context cost and evidence retention. They do not measure model answer quality or hidden prompt tokens. Gate status: <strong>{html.escape(report['gate']['status'])}</strong>.</p>
 <h2>Aggregate results</h2><div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable aggregate strategy results"><table><caption>Aggregate strategy results</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Calls</th><th scope="col">Output bytes</th><th scope="col">Token estimate</th><th scope="col">Evidence recall</th><th scope="col">Byte change vs baseline</th><th scope="col">Token estimate change</th><th scope="col">Extra calls</th></tr></thead><tbody>{summary_rows}</tbody></table></div>
 {''.join(case_sections)}</body></html>\n"""
 
