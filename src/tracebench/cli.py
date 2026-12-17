@@ -70,7 +70,7 @@ def _parser() -> argparse.ArgumentParser:
     validate_suite.add_argument("suite", type=Path)
 
     context_benchmark = commands.add_parser(
-        "context-benchmark", help="measure tool-output size and evidence retention"
+        "context-benchmark", help="measure tool-output size, evidence, and forbidden-text retention"
     )
     context_benchmark.add_argument("benchmark", type=Path)
     context_benchmark.add_argument("--json-out", type=Path)
