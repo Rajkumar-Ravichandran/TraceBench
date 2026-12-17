@@ -72,6 +72,7 @@ class ContextBenchmarkTests(unittest.TestCase):
 
         fake_tiktoken = SimpleNamespace(get_encoding=lambda name: FakeEncoding())
         benchmark = {
+            "schema_version": 1,
             "id": "local-token-count",
             "cases": [{
                 "id": "case",
@@ -156,6 +157,36 @@ class ContextBenchmarkTests(unittest.TestCase):
             path.write_text(json.dumps(value), encoding="utf-8")
             with self.assertRaisesRegex(InputError, "same strategy names"):
                 load_benchmark(path)
+
+    def test_evaluator_validates_direct_inputs_before_scoring(self):
+        malformed_inputs = [
+            (None, "must be a JSON object"),
+            ({"schema_version": 1, "id": "bad", "cases": [{}]}, "id must be a non-empty string"),
+            ({
+                "schema_version": 1,
+                "id": "unknown-baseline",
+                "cases": [{
+                    "id": "case",
+                    "baseline": "missing",
+                    "required_evidence": ["fact"],
+                    "strategies": {"raw": {"calls": []}, "small": {"calls": []}},
+                }],
+            }, "baseline must name a defined strategy"),
+            ({
+                "schema_version": 1,
+                "id": "bad-call",
+                "cases": [{
+                    "id": "case",
+                    "baseline": "raw",
+                    "required_evidence": ["fact"],
+                    "strategies": {"raw": {"calls": [None]}, "small": {"calls": []}},
+                }],
+            }, "calls must be an array of strings"),
+        ]
+
+        for benchmark, message in malformed_inputs:
+            with self.subTest(message=message), self.assertRaisesRegex(InputError, message):
+                evaluate_benchmark(benchmark)
 
     def test_loader_rejects_excessive_json_nesting(self):
         with tempfile.TemporaryDirectory() as directory:

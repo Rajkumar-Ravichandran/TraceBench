@@ -38,6 +38,12 @@ def load_benchmark(path: str | Path) -> dict[str, Any]:
         RecursionError,
     ) as exc:
         raise InputError(f"cannot read context benchmark {source}: {exc}") from exc
+    _validate_benchmark(value)
+    return value
+
+
+def _validate_benchmark(value: Any) -> None:
+    """Validate the in-memory schema used by both the loader and public evaluator."""
     if not isinstance(value, dict):
         raise InputError("context benchmark must be a JSON object")
     if type(value.get("schema_version")) is not int or value["schema_version"] != 1:
@@ -121,13 +127,13 @@ def load_benchmark(path: str | Path) -> dict[str, Any]:
                 raise InputError(
                     f"{location} forbidden-content threshold for {name!r} must be a non-negative integer"
                 )
-    return value
 
 
 def evaluate_benchmark(
     benchmark: dict[str, Any], *, tokenizer: str | None = None
 ) -> dict[str, Any]:
     """Measure context bytes, estimated tokens, calls, and exact evidence retention."""
+    _validate_benchmark(benchmark)
     token_counter, size_estimate = _token_counter(tokenizer)
     cases = benchmark["cases"]
     strategy_names = sorted({name for case in cases for name in case["strategies"]})
