@@ -10,7 +10,12 @@ from pathlib import Path
 from typing import Any
 
 from .errors import InputError
-from .jsonutil import DuplicateJSONKeyError, reject_duplicate_keys
+from .jsonutil import (
+    DuplicateJSONKeyError,
+    JSONNestingError,
+    check_json_nesting,
+    reject_duplicate_keys,
+)
 from .privacy import redact
 
 MAX_INPUT_BYTES = 25 * 1024 * 1024
@@ -170,14 +175,18 @@ def load_otlp(path: str | Path) -> list[Trace]:
     if size > MAX_INPUT_BYTES:
         raise InputError(f"trace file exceeds the {MAX_INPUT_BYTES}-byte input limit")
     try:
+        text = path.read_text(encoding="utf-8")
+        check_json_nesting(text)
         raw = json.loads(
-            path.read_text(encoding="utf-8"),
+            text,
             object_pairs_hook=reject_duplicate_keys,
             parse_constant=lambda value: (_ for _ in ()).throw(InputError(f"invalid JSON numeric constant: {value}")),
         )
     except DuplicateJSONKeyError as exc:
         raise InputError(f"trace file contains {exc}") from exc
-    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+    except JSONNestingError as exc:
+        raise InputError(f"trace file contains {exc}") from exc
+    except (OSError, UnicodeError, json.JSONDecodeError, RecursionError) as exc:
         raise InputError(f"invalid UTF-8 JSON trace file: {path}") from exc
     if not isinstance(raw, dict):
         raise InputError("OTLP export root must be an object")

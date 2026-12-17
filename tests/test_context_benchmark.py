@@ -67,6 +67,13 @@ class ContextBenchmarkTests(unittest.TestCase):
             with self.assertRaisesRegex(InputError, "same strategy names"):
                 load_benchmark(path)
 
+    def test_loader_rejects_excessive_json_nesting(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "deep-benchmark.json"
+            path.write_text('{"ignored":' + "[" * 129 + "0" + "]" * 129 + "}")
+            with self.assertRaisesRegex(InputError, "JSON nesting exceeds the 128-level limit"):
+                load_benchmark(path)
+
     def test_loader_rejects_boolean_schema_version_and_invalid_unicode(self):
         benchmark = json.loads(EXAMPLE.read_text(encoding="utf-8"))
         benchmark["schema_version"] = True

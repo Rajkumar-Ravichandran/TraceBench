@@ -11,7 +11,12 @@ from pathlib import Path
 from typing import Any
 
 from .errors import InputError
-from .jsonutil import DuplicateJSONKeyError, reject_duplicate_keys
+from .jsonutil import (
+    DuplicateJSONKeyError,
+    JSONNestingError,
+    check_json_nesting,
+    reject_duplicate_keys,
+)
 from .privacy import redact
 
 MAX_CHUNKS = 10_000
@@ -27,10 +32,18 @@ def load_retrieval_benchmark(path: str | Path) -> dict[str, Any]:
     """Load and validate a local retrieval benchmark JSON file."""
     source = Path(path)
     try:
-        value = json.loads(
-            source.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_keys
-        )
-    except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
+        text = source.read_text(encoding="utf-8")
+        check_json_nesting(text)
+        value = json.loads(text, object_pairs_hook=reject_duplicate_keys)
+    except JSONNestingError as exc:
+        raise InputError(f"retrieval benchmark contains {exc}") from exc
+    except (
+        OSError,
+        UnicodeError,
+        json.JSONDecodeError,
+        DuplicateJSONKeyError,
+        RecursionError,
+    ) as exc:
         raise InputError(f"cannot read retrieval benchmark {source}: {exc}") from exc
     if not isinstance(value, dict):
         raise InputError("retrieval benchmark must be a JSON object")
