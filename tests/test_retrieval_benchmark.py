@@ -133,7 +133,19 @@ class RetrievalBenchmarkTests(unittest.TestCase):
         report = evaluate_retrieval_benchmark(benchmark)
 
         self.assertNotIn("private@example.test", json.dumps(report))
+        self.assertNotIn("query", report["queries"][0])
+        self.assertNotIn("contact", json.dumps(report))
+
+    def test_query_text_requires_explicit_opt_in_and_is_redacted_when_included(self):
+        benchmark = load_retrieval_benchmark(EXAMPLE)
+        benchmark["queries"][0]["text"] = "contact private@example.test"
+
+        report = evaluate_retrieval_benchmark(benchmark, include_query_text=True)
+        rendered = render_retrieval_html(report)
+
         self.assertIn("[REDACTED EMAIL]", report["queries"][0]["query"])
+        self.assertNotIn("private@example.test", json.dumps(report))
+        self.assertIn("contact [REDACTED EMAIL]", rendered)
 
     def test_cli_writes_reports_and_rejects_overwriting_input(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -149,6 +161,22 @@ class RetrievalBenchmarkTests(unittest.TestCase):
             self.assertEqual(main([
                 "retrieval-benchmark", str(EXAMPLE), "--json-out", str(EXAMPLE),
             ]), 2)
+
+    def test_cli_omits_queries_unless_user_requests_them(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "report.json"
+            self.assertEqual(main([
+                "retrieval-benchmark", str(EXAMPLE), "--json-out", str(output),
+            ]), 0)
+            report = json.loads(output.read_text())
+            self.assertNotIn("query", report["queries"][0])
+
+            self.assertEqual(main([
+                "retrieval-benchmark", str(EXAMPLE), "--json-out", str(output),
+                "--include-query-text",
+            ]), 0)
+            report = json.loads(output.read_text())
+            self.assertIn("query", report["queries"][0])
 
 
 if __name__ == "__main__":

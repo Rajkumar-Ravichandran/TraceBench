@@ -151,13 +151,15 @@ The report includes matched and missing evidence text. Use synthetic or approved
 
 ### Benchmark indexed retrieval
 
-`retrieval-benchmark` tests SQLite FTS5 BM25 over a fixed local chunk set. Add queries, labeled relevant chunk IDs, and one or more `top_k` cutoffs. The JSON and offline HTML reports show macro precision and recall at each cutoff, retrieval coverage, returned bytes, and a byte-based token estimate. The report stores chunk IDs and measurements, not source chunk text.
+`retrieval-benchmark` tests SQLite FTS5 BM25 over a fixed local chunk set. Add queries, labeled relevant chunk IDs, and one or more `top_k` cutoffs. The JSON and offline HTML reports show macro precision and recall at each cutoff, retrieval coverage, returned bytes, and a byte-based token estimate. Reports omit query text by default because queries can contain private or proprietary data. Use `--include-query-text` only when the report needs query text and you have reviewed it for disclosure. Source chunk text is never included in reports.
 
 ```bash
 tracebench retrieval-benchmark examples/retrieval-benchmark.json \
   --json-out output/retrieval-benchmark.json \
   --html-out output/retrieval-benchmark.html
 ```
+
+Add `--include-query-text` to include the benchmark queries in the JSON and HTML reports. Default secret and personal-data redaction still applies.
 
 The fixture is synthetic. Labels need human review. FTS5 is a lexical baseline. It can miss relevant chunks whose words differ from the query. Precision and recall do not measure answer correctness, semantic retrieval, or end-to-end agent quality. Use approved, redacted data and review reports before sharing them. The tool uses SQLite from Python's standard library and needs an SQLite build with FTS5 enabled.
 
