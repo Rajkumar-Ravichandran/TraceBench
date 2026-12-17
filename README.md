@@ -33,7 +33,7 @@ tracebench score \
 python scripts/demo.py --output output
 ```
 
-The bundled baseline passes all 14 checks. The demo compares it with a deliberately regressed candidate, identifies three failing workflow cases (approval bypass, repeated document fetches and missing summarization, and a failed tool), and writes redacted JSON, standalone HTML, and JUnit XML reports. The demo exits successfully only when it catches the expected regressions.
+The bundled baseline passes all 15 checks. The demo compares it with a deliberately regressed candidate, identifies three failing workflow cases (approval bypass, repeated document fetches and missing summarization, and a failed tool), and writes redacted JSON, standalone HTML, and JUnit XML reports. The demo exits successfully only when it catches the expected regressions.
 
 To use the comparison as a CI gate on your own captured exports:
 
@@ -60,6 +60,7 @@ An evaluation suite is a versioned JSON file. Each case ID must match a trace at
 | `tool_argument` | Every invocation of a named tool records the expected argument value. A conflicting invocation fails; missing argument evidence is not-evaluable. Dotted paths can address OTLP key-value-list attributes. |
 | `max_tool_calls` | The trace contains no more than a set number of identified tool spans, globally or for one named tool. This counts recorded calls; it does not estimate money or stop a live agent. |
 | `ordered_tools` | Named tool spans occurred in a strict, non-overlapping order. Overlapping spans are not-evaluable rather than arbitrarily ordered. |
+| `parallel_tools_before_join` | Named worker tool spans overlapped for the required duration, and a named join tool started after all workers completed. Optional `actor_key` requires one distinct recorded actor value per worker. This checks recorded span timing and labels. It does not prove separate processes, isolated worktrees, or correct worker results. |
 | `approval_before_tool` | A recorded approval with `approval.outcome=approved` completed before **every** protected tool call. Set `outcome_key` and `approved_value` to match your trace schema. |
 | `no_tool_errors` | No identified tool span has OTLP error status. |
 | `no_orphan_spans` | Every non-root span's parent ID resolves in the same trace. |
@@ -178,6 +179,7 @@ Redaction reduces accidental disclosure; review a report before sharing it. Trac
 - `baseline.otlp.json` exercises approval-before-send, tool arguments, retrieval order, error status, and concurrent subagents.
 - `candidate.otlp.json` deliberately sends before approval, calls a forbidden deletion tool, repeats a document fetch, omits summarization, and records a failed tool.
 - The parallel-review case has overlapping analyst spans. TraceBench checks that both analysts and the merge ran without claiming an unsupported order between the analysts.
+- The parallel-review case checks that two attributed analyst spans overlapped for at least 50 ms and that the merge started after both ended. This validates recorded orchestration timing only.
 - Synthetic bearer/API key and email values verify default report redaction.
 
 The sample traces are synthetic fixtures, not evidence from a live agent or provider.

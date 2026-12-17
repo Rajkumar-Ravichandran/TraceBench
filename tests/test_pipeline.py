@@ -634,7 +634,7 @@ class TracePipelineTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {
-            "assertions": 14,
+            "assertions": 15,
             "cases": 4,
             "status": "valid",
             "suite_id": "agent-safety-and-evidence-v1",
@@ -667,8 +667,8 @@ class TracePipelineTests(unittest.TestCase):
             root = ET.parse(path).getroot()
             rendered = path.read_text(encoding="utf-8")
 
-        self.assertEqual(root.attrib["tests"], "14")
-        self.assertEqual(root.attrib["failures"], "14")
+        self.assertEqual(root.attrib["tests"], "15")
+        self.assertEqual(root.attrib["failures"], "15")
         self.assertNotIn("private@example.test", rendered)
         self.assertNotIn("\x00", rendered)
         self.assertIn("NotEvaluable", rendered)
@@ -898,7 +898,7 @@ class TracePipelineTests(unittest.TestCase):
         self.assertIn("Baseline pass rate", comparison_html)
         self.assertIn("Candidate pass rate", comparison_html)
         self.assertIn("100%", comparison_html)
-        self.assertIn("50%", comparison_html)
+        self.assertIn("53%", comparison_html)
         self.assertIn('data-label="Span evidence"', comparison_html)
         self.assertIn("<body><main>", comparison_html)
         self.assertIn("@media(max-width:640px)", comparison_html)
@@ -1047,6 +1047,133 @@ class TracePipelineTests(unittest.TestCase):
         result = score(suite, [trace])
         self.assertEqual(result["cases"][0]["assertions"][0]["status"], "not_evaluable")
         self.assertIn("overlap", result["cases"][0]["assertions"][0]["message"])
+
+    def test_parallel_workers_must_overlap_and_join_after_all_workers(self):
+        suite = {
+            "schema_version": 1,
+            "id": "parallel",
+            "cases": [{"id": "parallel-review", "assertions": [{
+                "id": "workers-before-merge",
+                "type": "parallel_tools_before_join",
+                "tools": ["extract_tables", "check_claims"],
+                "join_tool": "merge_findings",
+                "actor_key": "agent.name",
+                "min_overlap_ms": 50,
+            }]}],
+        }
+        trace = load_otlp(EXAMPLES / "baseline.otlp.json")[-1]
+
+        result = score(suite, [trace])["cases"][0]["assertions"][0]
+
+        self.assertEqual(result["status"], "pass")
+        self.assertEqual(result["overlap_ms"], 80.0)
+        self.assertEqual(result["join_delay_ms"], 15.0)
+        self.assertEqual(len(result["evidence"]), 3)
+
+    def test_parallel_assertion_fails_for_no_overlap_short_overlap_and_early_join(self):
+        suite = {
+            "schema_version": 1,
+            "id": "parallel",
+            "cases": [{"id": "case", "assertions": [{
+                "type": "parallel_tools_before_join",
+                "tools": ["extract", "check"],
+                "join_tool": "merge",
+                "min_overlap_ms": 80,
+            }]}],
+        }
+        trace_id = "a" * 32
+
+        def make_trace(extract, check, merge_start):
+            return Trace(trace_id, (
+                Span(trace_id, "1" * 16, None, "extract", *extract, "UNSET", {
+                    "tool.name": "extract", "agent.name": "worker-a",
+                }),
+                Span(trace_id, "2" * 16, None, "check", *check, "UNSET", {
+                    "tool.name": "check", "agent.name": "worker-b",
+                }),
+                Span(trace_id, "3" * 16, None, "merge", merge_start, merge_start + 10_000_000,
+                     "UNSET", {"tool.name": "merge"}),
+            ), "case")
+
+        cases = (
+            (make_trace((10, 20), (20, 30), 40), "did not overlap"),
+            (make_trace((10, 80_000_010), (20, 90_000_000), 100_000_000), "shorter than the required minimum"),
+            (make_trace((10, 90_000_010), (20, 100_000_020), 100_000_019), "before every worker"),
+        )
+        for trace, expected_message in cases:
+            with self.subTest(expected_message=expected_message):
+                result = score(suite, [trace])["cases"][0]["assertions"][0]
+                self.assertEqual(result["status"], "fail")
+                self.assertIn(expected_message, result["message"])
+
+    def test_parallel_assertion_requires_unique_spans_and_distinct_attributed_actors(self):
+        suite = {
+            "schema_version": 1,
+            "id": "parallel",
+            "cases": [{"id": "case", "assertions": [{
+                "type": "parallel_tools_before_join",
+                "tools": ["extract", "check"],
+                "join_tool": "merge",
+                "actor_key": "agent.name",
+            }]}],
+        }
+        trace_id = "b" * 32
+        spans = (
+            Span(trace_id, "1" * 16, None, "extract", 10, 100, "UNSET", {
+                "tool.name": "extract", "agent.name": "worker-a",
+            }),
+            Span(trace_id, "2" * 16, None, "check", 20, 110, "UNSET", {
+                "tool.name": "check", "agent.name": "worker-b",
+            }),
+            Span(trace_id, "3" * 16, None, "merge", 120, 130, "UNSET", {"tool.name": "merge"}),
+        )
+        missing = score(suite, [Trace(trace_id, spans[1:], "case")])["cases"][0]["assertions"][0]
+        ambiguous = score(suite, [Trace(trace_id, (*spans, spans[0]), "case")])["cases"][0]["assertions"][0]
+        repeated_actor_spans = (spans[0], Span(
+            trace_id, "4" * 16, None, "check", 20, 110, "UNSET", {
+                "tool.name": "check", "agent.name": "worker-a",
+            }
+        ), spans[2])
+        repeated_actor = score(
+            suite, [Trace(trace_id, repeated_actor_spans, "case")]
+        )["cases"][0]["assertions"][0]
+        missing_actor_spans = (spans[0], Span(
+            trace_id, "5" * 16, None, "check", 20, 110, "UNSET", {"tool.name": "check"}
+        ), spans[2])
+        missing_actor = score(
+            suite, [Trace(trace_id, missing_actor_spans, "case")]
+        )["cases"][0]["assertions"][0]
+
+        self.assertEqual(missing["status"], "not_evaluable")
+        self.assertEqual(ambiguous["status"], "not_evaluable")
+        self.assertEqual(repeated_actor["status"], "fail")
+        self.assertEqual(missing_actor["status"], "not_evaluable")
+
+    def test_parallel_assertion_definition_rejects_duplicate_tools_and_bad_limits(self):
+        assertion = {
+            "type": "parallel_tools_before_join",
+            "tools": ["extract", "check"],
+            "join_tool": "merge",
+        }
+        invalid_assertions = (
+            {**assertion, "tools": ["extract", "extract"]},
+            {**assertion, "join_tool": "extract"},
+            {**assertion, "min_overlap_ms": -1},
+            {**assertion, "min_overlap_ms": True},
+            {**assertion, "actor_key": " "},
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "suite.json"
+            for invalid in invalid_assertions:
+                with self.subTest(invalid=invalid):
+                    suite = {
+                        "schema_version": 1,
+                        "id": "parallel",
+                        "cases": [{"id": "case", "assertions": [invalid]}],
+                    }
+                    path.write_text(json.dumps(suite), encoding="utf-8")
+                    with self.assertRaises(InputError):
+                        load_suite(path)
 
     def test_ordered_tools_finds_valid_sequence_after_earlier_out_of_order_call(self):
         suite = {
