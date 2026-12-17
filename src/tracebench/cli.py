@@ -174,8 +174,9 @@ def main(argv: list[str] | None = None) -> int:
                 "benchmark_id": report["benchmark_id"],
                 "baseline": report["baseline"],
                 "strategies": report["strategies"],
+                "gate": report["gate"],
             }, sort_keys=True))
-            return 0
+            return 0 if report["gate"]["status"] == "pass" else 1
         if args.command == "retrieval-benchmark":
             _validate_output_paths(
                 args.json_out, args.html_out, None,

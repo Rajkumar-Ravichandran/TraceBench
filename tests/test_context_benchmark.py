@@ -20,6 +20,8 @@ class ContextBenchmarkTests(unittest.TestCase):
     def test_example_reports_reduction_evidence_and_extra_calls(self):
         report = evaluate_benchmark(load_benchmark(EXAMPLE))
         strategies = report["strategies"]
+        self.assertEqual(report["gate"]["status"], "pass")
+        self.assertEqual(report["gate"]["failures"], [])
 
         self.assertEqual(
             report["method"]["size_estimate"],
@@ -94,6 +96,53 @@ class ContextBenchmarkTests(unittest.TestCase):
         benchmark["cases"][1]["baseline"] = "compact-two-calls"
         with self.assertRaisesRegex(InputError, "same baseline"):
             evaluate_benchmark(benchmark)
+
+    def test_evidence_threshold_gate_fails_with_case_and_strategy_details(self):
+        benchmark = {
+            "schema_version": 1,
+            "id": "evidence-gate",
+            "cases": [{
+                "id": "safety-fact",
+                "baseline": "full",
+                "required_evidence": ["approval required", "account owner"],
+                "minimum_evidence_recall": {"compact": 1.0},
+                "strategies": {
+                    "full": {"calls": ["approval required; account owner"]},
+                    "compact": {"calls": ["approval required"]},
+                },
+            }],
+        }
+
+        report = evaluate_benchmark(benchmark)
+
+        self.assertEqual(report["gate"]["status"], "fail")
+        self.assertEqual(report["gate"]["failures"], [{
+            "case_id": "safety-fact",
+            "strategy": "compact",
+            "minimum_evidence_recall": 1.0,
+            "actual_evidence_recall": 0.5,
+        }])
+
+    def test_loader_rejects_invalid_evidence_thresholds(self):
+        benchmark = {
+            "schema_version": 1,
+            "id": "bad-threshold",
+            "cases": [{
+                "id": "one",
+                "baseline": "full",
+                "required_evidence": ["fact"],
+                "minimum_evidence_recall": {"compact": True},
+                "strategies": {
+                    "full": {"calls": ["fact"]},
+                    "compact": {"calls": ["fact"]},
+                },
+            }],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "benchmark.json"
+            path.write_text(json.dumps(benchmark), encoding="utf-8")
+            with self.assertRaisesRegex(InputError, "between 0 and 1"):
+                load_benchmark(path)
 
     def test_zero_output_baseline_does_not_claim_a_finite_reduction(self):
         benchmark = {
@@ -180,6 +229,11 @@ class ContextBenchmarkTests(unittest.TestCase):
                 ], float,
             )
             self.assertIn("Context efficiency benchmark", (output / "report.html").read_text())
+            failing = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+            failing["cases"][0]["strategies"]["compact-two-calls"]["calls"].pop()
+            failing_path = output / "failing.json"
+            failing_path.write_text(json.dumps(failing), encoding="utf-8")
+            self.assertEqual(main(["context-benchmark", str(failing_path)]), 1)
             self.assertEqual(main([
                 "context-benchmark", str(EXAMPLE), "--json-out", str(EXAMPLE)
             ]), 2)
