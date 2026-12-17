@@ -92,6 +92,17 @@
           "tool": "merge_findings"
         },
         {
+          "id": "workers-overlap-before-merge",
+          "type": "parallel_tools_before_join",
+          "tools": [
+            "extract_tables",
+            "check_claims"
+          ],
+          "join_tool": "merge_findings",
+          "actor_key": "agent.name",
+          "min_overlap_ms": 50
+        },
+        {
           "id": "parent-topology-complete",
           "type": "no_orphan_spans"
         }

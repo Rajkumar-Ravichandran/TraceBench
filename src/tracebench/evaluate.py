@@ -19,6 +19,7 @@ _ALLOWED = {
     "tool_argument",
     "max_tool_calls",
     "ordered_tools",
+    "parallel_tools_before_join",
     "approval_before_tool",
     "no_tool_errors",
     "no_orphan_spans",
@@ -98,6 +99,31 @@ def load_suite(path: str | Path) -> dict[str, Any]:
                 tools = assertion.get("tools")
                 if not isinstance(tools, list) or len(tools) < 2 or any(not _nonblank(t) for t in tools):
                     raise InputError("ordered_tools requires at least two non-empty tool names")
+            if assertion["type"] == "parallel_tools_before_join":
+                tools = assertion.get("tools")
+                if (
+                    not isinstance(tools, list)
+                    or len(tools) < 2
+                    or any(not _nonblank(tool) for tool in tools)
+                    or len(set(tools)) != len(tools)
+                ):
+                    raise InputError(
+                        "parallel_tools_before_join requires at least two unique non-empty tool names"
+                    )
+                if not _nonblank(assertion.get("join_tool")):
+                    raise InputError("parallel_tools_before_join requires a non-empty join_tool")
+                if assertion["join_tool"] in tools:
+                    raise InputError("parallel_tools_before_join join_tool must not be a worker tool")
+                if "actor_key" in assertion and not _nonblank(assertion["actor_key"]):
+                    raise InputError("parallel_tools_before_join actor_key must be non-empty")
+                minimum = assertion.get("min_overlap_ms", 0)
+                if (
+                    isinstance(minimum, bool)
+                    or not isinstance(minimum, (int, float))
+                    or not math.isfinite(minimum)
+                    or minimum < 0
+                ):
+                    raise InputError("parallel_tools_before_join min_overlap_ms must be finite and non-negative")
             if assertion["type"] == "approval_before_tool":
                 if not _nonblank(assertion.get("tool")) or not _nonblank(assertion.get("approval_tool")):
                     raise InputError("approval_before_tool requires tool and approval_tool")
@@ -342,6 +368,98 @@ def _score_assertion(
                 return result(assertion, "not_evaluable", "tool spans overlap or occur out of order, so strict order is not established", sequence)
             sequence.append(min(available, key=lambda span: (span.end_ns, span.start_ns, span.span_id)))
         return result(assertion, "pass", "tool calls occurred in the required non-overlapping order", sequence)
+    if kind == "parallel_tools_before_join":
+        workers = []
+        for tool in assertion["tools"]:
+            matches = _tools(trace, tool)
+            if len(matches) != 1:
+                reason = "absent" if not matches else "ambiguous because multiple spans match"
+                return result(
+                    assertion,
+                    "not_evaluable",
+                    f"worker tool {tool!r} is {reason}; parallel execution cannot be checked",
+                    workers + matches,
+                )
+            workers.append(matches[0])
+
+        join_tool = assertion["join_tool"]
+        joins = _tools(trace, join_tool)
+        if len(joins) != 1:
+            reason = "absent" if not joins else "ambiguous because multiple spans match"
+            return result(
+                assertion,
+                "not_evaluable",
+                f"join tool {join_tool!r} is {reason}; join order cannot be checked",
+                workers + joins,
+            )
+        join = joins[0]
+        evidence = [*workers, join]
+
+        actor_key = assertion.get("actor_key")
+        if actor_key is not None:
+            actors = [_attribute(span, actor_key) for span in workers]
+            if any(not _nonblank(actor) for actor in actors):
+                return result(
+                    assertion,
+                    "not_evaluable",
+                    f"worker spans do not all record actor attribute {actor_key!r}",
+                    evidence,
+                    actor_key=actor_key,
+                )
+            if len(set(actors)) != len(actors):
+                return result(
+                    assertion,
+                    "fail",
+                    f"worker spans do not have distinct values for actor attribute {actor_key!r}",
+                    evidence,
+                    actor_key=actor_key,
+                    actors=actors,
+                )
+
+        overlap_ns = min(span.end_ns for span in workers) - max(
+            span.start_ns for span in workers
+        )
+        minimum_overlap_ms = assertion.get("min_overlap_ms", 0)
+        minimum_overlap_ns = minimum_overlap_ms * 1_000_000
+        if overlap_ns <= 0:
+            return result(
+                assertion,
+                "fail",
+                "worker spans did not overlap",
+                evidence,
+                overlap_ms=max(0, overlap_ns) / 1_000_000,
+                min_overlap_ms=minimum_overlap_ms,
+            )
+        if overlap_ns < minimum_overlap_ns:
+            return result(
+                assertion,
+                "fail",
+                "worker overlap was shorter than the required minimum",
+                evidence,
+                overlap_ms=overlap_ns / 1_000_000,
+                min_overlap_ms=minimum_overlap_ms,
+            )
+
+        workers_end_ns = max(span.end_ns for span in workers)
+        if join.start_ns < workers_end_ns:
+            return result(
+                assertion,
+                "fail",
+                "join tool started before every worker span completed",
+                evidence,
+                overlap_ms=overlap_ns / 1_000_000,
+                join_delay_ms=(join.start_ns - workers_end_ns) / 1_000_000,
+            )
+        return result(
+            assertion,
+            "pass",
+            "worker spans overlapped and the join started after every worker completed",
+            evidence,
+            overlap_ms=overlap_ns / 1_000_000,
+            min_overlap_ms=minimum_overlap_ms,
+            join_delay_ms=(join.start_ns - workers_end_ns) / 1_000_000,
+            actor_key=actor_key,
+        )
     if kind == "approval_before_tool":
         protected = _tools(trace, assertion["tool"])
         approvals = _tools(trace, assertion["approval_tool"])
