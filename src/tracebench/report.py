@@ -209,16 +209,50 @@ def write_html(report: dict[str, Any], path: str | Path) -> None:
                     ),
                 ]))
         else:
-            rows.append(row([
-                ("Case", _cell(case.get("case_id"))),
-                ("Assertion", "comparison"),
-                ("Result", _cell(case.get("change"))),
-                ("Finding", "Baseline and candidate case status"),
-                (
-                    "Span evidence",
-                    f'<details><summary>evidence</summary><pre tabindex="0">{_evidence(case)}</pre></details>',
-                ),
-            ]))
+            case_id = case.get("case_id")
+            change = case.get("change", "unknown")
+            baseline = case.get("baseline") or {}
+            candidate = case.get("candidate") or {}
+            evidence = _evidence(case)
+            if change in {"added", "missing"}:
+                description = "case appears only in the candidate" if change == "added" else "case is absent from the candidate"
+                rows.append(row([
+                    ("Case", _cell(case_id)),
+                    ("Assertion", "case coverage"),
+                    ("Result", _cell(change)),
+                    ("Finding", _cell(description)),
+                    ("Span evidence", f'<details><summary>trace details</summary><pre tabindex="0">{evidence}</pre></details>'),
+                ]))
+                continue
+
+            before = {item.get("id") or item.get("type", "assertion"): item for item in baseline.get("assertions", [])}
+            after = {item.get("id") or item.get("type", "assertion"): item for item in candidate.get("assertions", [])}
+            assertion_ids = sorted(set(before) | set(after))
+            if not assertion_ids:
+                assertion_ids = ["case result"]
+            for assertion_id in assertion_ids:
+                before_result = before.get(assertion_id)
+                after_result = after.get(assertion_id)
+                if after_result is None:
+                    result = "missing"
+                    finding = "assertion is absent from the candidate"
+                elif before_result is None:
+                    result = after_result.get("status", "unknown")
+                    finding = after_result.get("message", "assertion added in candidate")
+                else:
+                    result = after_result.get("status", "unknown")
+                    finding = after_result.get("message", "assertion result in candidate")
+                if result == "pass" and before_result and before_result.get("status") != "pass":
+                    finding = f"Improved. {finding}"
+                elif result != "pass" and before_result and before_result.get("status") == "pass":
+                    finding = f"Regressed. {finding}"
+                rows.append(row([
+                    ("Case", _cell(case_id)),
+                    ("Assertion", _cell(assertion_id)),
+                    ("Result", _cell(result)),
+                    ("Finding", _cell(finding)),
+                    ("Span evidence", f'<details><summary>trace details</summary><pre tabindex="0">{evidence}</pre></details>'),
+                ]))
     document = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';">
