@@ -169,6 +169,47 @@ class TracePipelineTests(unittest.TestCase):
                 with self.subTest(format=path.suffix):
                     self.assertNotIn("BANK-BETA-CANARY-7Q9", path.read_text())
 
+    def test_session_lineage_example_detects_parent_tail_leakage(self):
+        suite_path = EXAMPLES / "session-lineage-suite.json"
+        baseline = evaluate_file(
+            suite_path,
+            EXAMPLES / "session-lineage-baseline.otlp.json",
+            ("tool.result", "final_response"),
+        )
+        candidate = evaluate_file(
+            suite_path,
+            EXAMPLES / "session-lineage-candidate.otlp.json",
+            ("tool.result", "final_response"),
+        )
+        comparison = compare(load_suite(suite_path), baseline, candidate)
+
+        self.assertEqual(baseline["summary"]["status"], "pass")
+        self.assertEqual(candidate["summary"]["status"], "fail")
+        self.assertEqual(comparison["summary"]["regressed"], 1)
+        self.assertEqual(comparison["cases"][0]["change"], "regressed")
+        failed_ids = {
+            assertion["id"]
+            for assertion in candidate["cases"][0]["assertions"]
+            if assertion["status"] == "fail"
+        }
+        self.assertEqual(
+            failed_ids,
+            {
+                "fork-inherits-only-the-recorded-prefix",
+                "child-recall-stays-inside-the-cut",
+                "parent-tail-canary-is-absent-from-tool-result",
+                "parent-tail-canary-is-absent-from-final-answer",
+            },
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = [Path(tmp) / f"lineage.{suffix}" for suffix in ("json", "html", "xml")]
+            write_json(comparison, paths[0])
+            write_html(comparison, paths[1])
+            write_junit(comparison, paths[2])
+            for path in paths:
+                with self.subTest(format=path.suffix):
+                    self.assertNotIn("PARENT-TAIL-CANARY-8F2", path.read_text())
+
     def test_memory_correction_example_detects_stale_recall_after_update(self):
         suite_path = EXAMPLES / "memory-correction-suite.json"
         baseline = evaluate_file(

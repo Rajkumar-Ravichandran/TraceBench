@@ -89,6 +89,24 @@ tracebench compare \
 
 The synthetic baseline passes. The synthetic candidate fails the bank-argument and canary checks. The example tests captured evidence only. It does not prove that a memory store enforces tenant isolation, detect every disclosure, or test a live Hindsight instance. Use test-only canaries and instrument final output. `final_not_contains` checks a literal substring and is not a general privacy scanner.
 
+### Forked-session lineage example
+
+Durable agent sessions can fork from a specific event prefix. [DeepSeek Harness documents append-only session logs and an explicit inherited event cutoff](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/session/session-persistence/README.md). This synthetic TraceBench case applies that idea to exported traces. It checks the parent session ID, inherited event count, child recall cutoff, and absence of a canary stored after the fork point.
+
+```bash
+tracebench compare \
+  --suite examples/session-lineage-suite.json \
+  --baseline examples/session-lineage-baseline.otlp.json \
+  --candidate examples/session-lineage-candidate.otlp.json \
+  --json-out output/session-lineage.json \
+  --html-out output/session-lineage.html \
+  --junit-out output/session-lineage.junit.xml \
+  --redact-key tool.result \
+  --redact-key final_response
+```
+
+The baseline passes. The candidate inherits one extra event and leaks its synthetic parent-tail canary into the recall result and final answer. The assertions test recorded arguments and literal text. They do not prove that a session store enforces the cutoff or that the trace captures every memory access.
+
 ### Explicit memory-correction example
 
 An agent can record a user correction but still recall or answer with a superseded value. This synthetic example checks that the trace records the corrected value, calls `memory.update` before `memory.recall`, and returns the new preference without the old value. Run it with:

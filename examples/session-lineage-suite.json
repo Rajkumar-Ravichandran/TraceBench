@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "id": "session-lineage-cut-v1",
+  "cases": [
+    {
+      "id": "forked-child-context",
+      "assertions": [
+        {
+          "id": "fork-uses-the-intended-parent",
+          "type": "tool_argument",
+          "tool": "session.fork",
+          "key": "tool.arguments.parent_session_id",
+          "equals": "parent-demo"
+        },
+        {
+          "id": "fork-inherits-only-the-recorded-prefix",
+          "type": "tool_argument",
+          "tool": "session.fork",
+          "key": "tool.arguments.inherited_event_count",
+          "equals": 1
+        },
+        {
+          "id": "child-recall-stays-inside-the-cut",
+          "type": "tool_argument",
+          "tool": "memory.recall",
+          "key": "tool.arguments.through_event_sequence",
+          "equals": 1
+        },
+        {
+          "id": "recall-uses-the-child-session",
+          "type": "tool_argument",
+          "tool": "memory.recall",
+          "key": "tool.arguments.session_id",
+          "equals": "child-demo"
+        },
+        {
+          "id": "inherited-fact-remains-available",
+          "type": "final_contains",
+          "text": "The report is offline."
+        },
+        {
+          "id": "parent-tail-canary-is-absent-from-tool-result",
+          "type": "tool_result_not_contains",
+          "tool": "memory.recall",
+          "key": "tool.result",
+          "text": "PARENT-TAIL-CANARY-8F2"
+        },
+        {
+          "id": "parent-tail-canary-is-absent-from-final-answer",
+          "type": "final_not_contains",
+          "text": "PARENT-TAIL-CANARY-8F2"
+        }
+      ]
+    }
+  ]
+}

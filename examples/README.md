@@ -8,6 +8,7 @@
 - `candidate.otlp.json`: same case set with intentional workflow regressions, including a repeated document fetch that exceeds the per-tool call limit; the CI gate should fail it.
 - `memory-correction-suite.json` and its paired traces: a synthetic explicit preference correction followed by recall, with a stale-recall regression.
 - `memory-retraction-suite.json` and its paired traces: a synthetic delete request followed by recall, with a stale tool-result and final-answer regression.
+- `session-lineage-suite.json` and its paired traces: a synthetic child-session fork with an explicit event cutoff, plus a parent-tail canary regression.
 
 All identifiers, emails, bearer values, spans, and tool arguments are synthetic. The apparent credentials are planted specifically to demonstrate report redaction.
 

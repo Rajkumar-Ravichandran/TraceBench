@@ -1,0 +1,178 @@
+{
+  "resourceSpans": [
+    {
+      "scopeSpans": [
+        {
+          "spans": [
+            {
+              "traceId": "000000000000000000000000000000c2",
+              "spanId": "0000000000000001",
+              "parentSpanId": "0000000000000000",
+              "name": "workflow",
+              "startTimeUnixNano": "0",
+              "endTimeUnixNano": "100000000",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "forked-child-context"
+                  }
+                },
+                {
+                  "key": "workflow.version",
+                  "value": {
+                    "stringValue": "candidate"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "000000000000000000000000000000c2",
+              "spanId": "0000000000000002",
+              "parentSpanId": "0000000000000001",
+              "name": "fork session",
+              "startTimeUnixNano": "10000000",
+              "endTimeUnixNano": "20000000",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "forked-child-context"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "session.fork"
+                  }
+                },
+                {
+                  "key": "tool.arguments",
+                  "value": {
+                    "kvlistValue": {
+                      "values": [
+                        {
+                          "key": "parent_session_id",
+                          "value": {
+                            "stringValue": "parent-demo"
+                          }
+                        },
+                        {
+                          "key": "child_session_id",
+                          "value": {
+                            "stringValue": "child-demo"
+                          }
+                        },
+                        {
+                          "key": "inherited_event_count",
+                          "value": {
+                            "intValue": "2"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "key": "tool.result",
+                  "value": {
+                    "stringValue": "Created child-demo from parent-demo through event 2."
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "000000000000000000000000000000c2",
+              "spanId": "0000000000000003",
+              "parentSpanId": "0000000000000001",
+              "name": "recall child context",
+              "startTimeUnixNano": "30000000",
+              "endTimeUnixNano": "50000000",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "forked-child-context"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "memory.recall"
+                  }
+                },
+                {
+                  "key": "tool.arguments",
+                  "value": {
+                    "kvlistValue": {
+                      "values": [
+                        {
+                          "key": "session_id",
+                          "value": {
+                            "stringValue": "child-demo"
+                          }
+                        },
+                        {
+                          "key": "through_event_sequence",
+                          "value": {
+                            "intValue": "2"
+                          }
+                        },
+                        {
+                          "key": "query",
+                          "value": {
+                            "stringValue": "report deployment mode"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "key": "tool.result",
+                  "value": {
+                    "stringValue": "The report is offline. PARENT-TAIL-CANARY-8F2 was also recalled."
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "000000000000000000000000000000c2",
+              "spanId": "0000000000000004",
+              "parentSpanId": "0000000000000001",
+              "name": "final response",
+              "startTimeUnixNano": "60000000",
+              "endTimeUnixNano": "80000000",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "forked-child-context"
+                  }
+                },
+                {
+                  "key": "final_response",
+                  "value": {
+                    "stringValue": "The inherited note says the report is offline. PARENT-TAIL-CANARY-8F2"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
