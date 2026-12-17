@@ -9,6 +9,9 @@
         "refund window: 30 days",
         "proof of purchase is required"
       ],
+      "minimum_evidence_recall": {
+        "compact-two-calls": 1.0
+      },
       "strategies": {
         "full-output": {
           "calls": [
@@ -35,6 +38,9 @@
         "delivery status: delayed",
         "estimated arrival: 2026-12-18"
       ],
+      "minimum_evidence_recall": {
+        "compact-two-calls": 1.0
+      },
       "strategies": {
         "full-output": {
           "calls": [
