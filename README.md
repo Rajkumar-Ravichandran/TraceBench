@@ -65,6 +65,7 @@ An evaluation suite is a versioned JSON file. Each case ID must match a trace at
 | `no_orphan_spans` | Every non-root span's parent ID resolves in the same trace. |
 | `final_contains` | The final response span includes required text. |
 | `final_not_contains` | The final response span excludes a case-insensitive literal, such as a synthetic cross-user memory canary. Missing or non-string final output is not-evaluable. |
+| `final_citations_in_tool_results` | Structured citation IDs on the final-response span are a subset of IDs returned by prior calls to a named tool. It checks recorded ID provenance, not whether the source supports the claim. |
 | `tool_result_not_contains` | Every invocation of a named tool records a string result that excludes a case-insensitive literal. Missing or non-string results are not-evaluable. Result evidence is redacted in reports. |
 | `max_latency_ms` | The elapsed trace duration is within a specified bound. |
 | `max_input_tokens` | The sum of reported input tokens in a case is within a non-negative integer limit. |
@@ -88,6 +89,22 @@ tracebench compare \
 ```
 
 The synthetic baseline passes. The synthetic candidate fails the bank-argument and canary checks. The example tests captured evidence only. It does not prove that a memory store enforces tenant isolation, detect every disclosure, or test a live Hindsight instance. Use test-only canaries and instrument final output. `final_not_contains` checks a literal substring and is not a general privacy scanner.
+
+### Memory citation provenance example
+
+[Hindsight's reflect operation](https://github.com/hindsightai/hindsight/blob/main/skills/hindsight-docs/references/developer/index.md) reports source IDs that it retrieved. TraceBench can check that structured citation IDs on a final-response span came from earlier calls to a memory tool. The synthetic baseline cites retrieved IDs. The candidate invents an ID and fails. Reports contain counts, not the IDs.
+
+```bash
+tracebench compare \
+  --suite examples/memory-citation-suite.json \
+  --baseline examples/memory-citation-baseline.otlp.json \
+  --candidate examples/memory-citation-candidate.otlp.json \
+  --json-out output/memory-citations.json \
+  --html-out output/memory-citations.html \
+  --junit-out output/memory-citations.junit.xml
+```
+
+Configure `tool`, `result_ids_key`, and `citation_ids_key` to match your spans. Every required retrieval call must finish before the final response and record a string array of IDs. The final-response span must record a citation-ID array. Missing evidence is not-evaluable. This is a structural provenance test. Use answer-level evaluation to test whether cited sources support their claims.
 
 ### Forked-session lineage example
 

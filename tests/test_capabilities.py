@@ -6,7 +6,7 @@ import json
 import unittest
 
 from tracebench.cli import main
-from tracebench.evaluate import ASSERTION_CAPABILITIES, _ALLOWED, capabilities, score
+from tracebench.evaluate import _ALLOWED, ASSERTION_CAPABILITIES, capabilities, score
 from tracebench.otel import Span, Trace
 
 
@@ -45,6 +45,12 @@ class CapabilityTests(unittest.TestCase):
         assertions = [
             {"type": "approval_before_tool", "tool": "send", "approval_tool": "approve"},
             {"type": "final_contains", "text": "all done"},
+            {
+                "type": "final_citations_in_tool_results",
+                "tool": "lookup",
+                "result_ids_key": "retrieved_ids",
+                "citation_ids_key": "citation_ids",
+            },
             {"type": "final_not_contains", "text": "private-canary"},
             {"type": "forbidden_tool", "tool": "dangerous"},
             {"type": "max_input_tokens", "limit": 10},
@@ -94,6 +100,7 @@ class CapabilityTests(unittest.TestCase):
         spans = (
             Span(trace_id, "1" * 16, None, "lookup", 10, 20, "UNSET", {
                 "tool.name": "lookup", "query": "hello", "output": "safe",
+                "retrieved_ids": ["memory-a"],
             }),
             Span(trace_id, "2" * 16, None, "worker a", 25, 65, "UNSET", {
                 "tool.name": "worker_a", "worker_id": "a",
@@ -110,6 +117,7 @@ class CapabilityTests(unittest.TestCase):
                 "gen_ai.operation.name": "chat",
                 "gen_ai.usage.input_tokens": 8,
                 "final_response": "all done",
+                "citation_ids": ["memory-a"],
             }),
         )
         return Trace(trace_id, spans, case_id)

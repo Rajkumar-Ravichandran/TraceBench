@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "memory-citation-provenance-v1",
+  "cases": [
+    {
+      "id": "memory-answer",
+      "assertions": [
+        {
+          "id": "citations-come-from-memory-evidence",
+          "type": "final_citations_in_tool_results",
+          "tool": "memory.reflect",
+          "result_ids_key": "memory.source_ids",
+          "citation_ids_key": "gen_ai.response.citation_ids",
+          "min_citations": 1
+        }
+      ]
+    }
+  ]
+}

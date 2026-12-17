@@ -1,0 +1,121 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "tracebench-memory-demo"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "tracebench.memory-citation-demo"
+          },
+          "spans": [
+            {
+              "traceId": "00000000000000000000000000000002",
+              "spanId": "0000000000000001",
+              "parentSpanId": "0000000000000000",
+              "name": "workflow",
+              "startTimeUnixNano": "0",
+              "endTimeUnixNano": "100",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "memory-answer"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "00000000000000000000000000000002",
+              "spanId": "0000000000000002",
+              "parentSpanId": "0000000000000001",
+              "name": "memory reflect",
+              "startTimeUnixNano": "10",
+              "endTimeUnixNano": "40",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "memory-answer"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "memory.reflect"
+                  }
+                },
+                {
+                  "key": "memory.source_ids",
+                  "value": {
+                    "arrayValue": {
+                      "values": [
+                        {
+                          "stringValue": "evidence-17"
+                        },
+                        {
+                          "stringValue": "evidence-23"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "00000000000000000000000000000002",
+              "spanId": "0000000000000003",
+              "parentSpanId": "0000000000000001",
+              "name": "final response",
+              "startTimeUnixNano": "50",
+              "endTimeUnixNano": "80",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "memory-answer"
+                  }
+                },
+                {
+                  "key": "final_response",
+                  "value": {
+                    "stringValue": "This answer cites a fabricated memory."
+                  }
+                },
+                {
+                  "key": "gen_ai.response.citation_ids",
+                  "value": {
+                    "arrayValue": {
+                      "values": [
+                        {
+                          "stringValue": "fabricated-99"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
