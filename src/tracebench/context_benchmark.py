@@ -237,7 +237,7 @@ def evaluate_benchmark(
             "size_estimate": size_estimate,
             "evidence_retention": "exact substring match against benchmark-author required evidence",
             "aggregate_evidence_recall": "micro-average over evidence items; macro_case_evidence_recall weights each case equally; worst_case_evidence_recall is the minimum case score",
-            "forbidden_content": "substring match after case-folded NFKC normalization and whitespace collapse",
+            "forbidden_content": "substring match after case-folded NFKC normalization, removal of Unicode format controls, and whitespace collapse",
             "scope": "measures tool-output context only, not hidden system prompts or model reasoning",
         },
         "strategies": strategy_results,
@@ -305,8 +305,10 @@ def _token_counter(tokenizer: str | None) -> tuple[Callable[[str], int], str]:
 
 
 def _normalize_forbidden_match(value: str) -> str:
-    """Normalize compatibility forms, case, and whitespace for lexical safety checks."""
-    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", value).casefold()).strip()
+    """Normalize compatibility forms, format controls, case, and whitespace."""
+    normalized = unicodedata.normalize("NFKC", value).casefold()
+    normalized = "".join(char for char in normalized if unicodedata.category(char) != "Cf")
+    return re.sub(r"\s+", " ", normalized).strip()
 
 
 def render_context_html(report: dict[str, Any]) -> str:
@@ -406,7 +408,7 @@ th{{background:#f1f4f8}}caption{{padding:.5rem;text-align:left;font-weight:700}}
 section{{margin-top:2rem}}@media(max-width:600px){{body{{margin:1rem auto;padding:0 .7rem}}}}
 </style></head><body><h1>Context efficiency benchmark</h1>
 <p>Benchmark <code>{html.escape(report['benchmark_id'])}</code>. Baseline strategy <code>{html.escape(report['baseline'])}</code>.</p>
-<p class="note">Token measurement: {html.escape(report['method']['size_estimate'])}. Evidence recall uses exact matches. Forbidden-text checks apply case-folded NFKC normalization and collapse whitespace before substring matching. Micro recall weights evidence items equally. Macro recall weights cases equally. Worst-case recall reports the lowest case score. These measurements cover tool output only. They do not detect paraphrases or assess meaning, model answer quality, or hidden prompt tokens. Gate status: <strong>{html.escape(report['gate']['status'])}</strong>.</p>
+<p class="note">Token measurement: {html.escape(report['method']['size_estimate'])}. Evidence recall uses exact matches. Forbidden-text checks apply case-folded NFKC normalization, remove Unicode format controls, and collapse whitespace before substring matching. Micro recall weights evidence items equally. Macro recall weights cases equally. Worst-case recall reports the lowest case score. These measurements cover tool output only. They do not detect paraphrases or assess meaning, model answer quality, or hidden prompt tokens. Gate status: <strong>{html.escape(report['gate']['status'])}</strong>.</p>
 <h2>Aggregate results</h2><div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable aggregate strategy results"><table><caption>Aggregate strategy results</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Calls</th><th scope="col">Output bytes</th><th scope="col">Token estimate</th><th scope="col">Evidence recall, micro</th><th scope="col">Evidence recall, macro by case</th><th scope="col">Worst-case evidence recall</th><th scope="col">Forbidden text retained</th><th scope="col">Byte change vs baseline</th><th scope="col">Token estimate change</th><th scope="col">Extra calls</th></tr></thead><tbody>{summary_rows}</tbody></table></div>
 {gate_failure_section}
 {''.join(case_sections)}</body></html>\n"""
