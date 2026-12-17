@@ -1,6 +1,6 @@
 # context-sandbox-lab integration
 
-Open companion for **tool-output context reduction** (sandbox + SQLite FTS5 + MCP), with pytest gates and a pre-built TraceBench benchmark overlay.
+Open companion for **sandbox-backed tool-output retrieval** (SQLite FTS5 + MCP), with pytest gates and a pre-built TraceBench benchmark overlay.
 
 | Artifact | Location |
 |----------|----------|

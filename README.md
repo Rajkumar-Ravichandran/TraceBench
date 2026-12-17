@@ -10,7 +10,7 @@ Portfolio cross-links (agent evaluation curriculum):
 
 - **[agent-evals-lab](https://github.com/Rajkumar-Ravichandran/agent-evals-lab)** — twelve-stage eval harness; TraceBench covers **trajectory + CI regression** stages.
 - **[rag-eval-bench](https://github.com/Rajkumar-Ravichandran/rag-eval-bench)** — golden RAG eval for **dataset + baseline** stage.
-- **[context-sandbox-lab](https://github.com/Rajkumar-Ravichandran/context-sandbox-lab)** — sandbox + FTS tool-output reduction, MCP/hooks, byte/evidence gates ([integration doc](integrations/CONTEXT_SANDBOX.md)).
+- **[context-sandbox-lab](https://github.com/Rajkumar-Ravichandran/context-sandbox-lab)** — sandbox-backed tool-output retrieval with SQLite FTS5, MCP/hooks, and byte/evidence benchmarks ([integration doc](integrations/CONTEXT_SANDBOX.md)).
 
 Full map: [agent-evals-lab/PORTFOLIO.md](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/PORTFOLIO.md).
 
