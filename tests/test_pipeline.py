@@ -978,6 +978,37 @@ class TracePipelineTests(unittest.TestCase):
         self.assertIn("Assertions", score_html)
         self.assertIn("Pass rate", score_html)
 
+    def test_comparison_html_keeps_each_assertions_evidence_scoped_to_its_row(self):
+        report = {
+            "suite_id": "two-assertions",
+            "summary": {"status": "fail"},
+            "cases": [{
+                "case_id": "case-a",
+                "change": "regressed",
+                "baseline": {"assertions": [
+                    {"id": "first", "status": "pass", "message": "ok", "evidence": [{"span_id": "1"}]},
+                    {"id": "second", "status": "pass", "message": "ok", "evidence": [{"span_id": "2"}]},
+                ]},
+                "candidate": {"assertions": [
+                    {"id": "first", "status": "fail", "message": "failed", "evidence": [{"span_id": "3"}]},
+                    {"id": "second", "status": "pass", "message": "ok", "evidence": [{"span_id": "4"}]},
+                ]},
+            }],
+        }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "comparison.html"
+            write_html(report, path)
+            rendered = path.read_text(encoding="utf-8")
+
+        first_row = rendered.split('<td data-label="Assertion">first</td>', 1)[1].split("</tr>", 1)[0]
+        second_row = rendered.split('<td data-label="Assertion">second</td>', 1)[1].split("</tr>", 1)[0]
+        self.assertIn("span_id&quot;: &quot;3", first_row)
+        self.assertNotIn("span_id&quot;: &quot;4", first_row)
+        self.assertNotIn("second", first_row)
+        self.assertIn("span_id&quot;: &quot;4", second_row)
+        self.assertNotIn("span_id&quot;: &quot;3", second_row)
+
     def test_report_writers_redact_unsanitized_report_input(self):
         report = {
             "suite_id": "direct-report",
