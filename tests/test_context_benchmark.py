@@ -59,6 +59,41 @@ class ContextBenchmarkTests(unittest.TestCase):
         self.assertEqual(report["strategies"]["raw"]["output_bytes"], 5)
         self.assertEqual(report["strategies"]["raw"]["estimated_tokens"], 2)
 
+    def test_aggregate_recall_reports_micro_macro_and_worst_case(self):
+        benchmark = {
+            "schema_version": 1,
+            "id": "imbalanced-cases",
+            "cases": [
+                {
+                    "id": "many-facts",
+                    "baseline": "complete",
+                    "required_evidence": [f"fact-{index}" for index in range(9)],
+                    "strategies": {
+                        "complete": {"calls": [" ".join(f"fact-{i}" for i in range(9))]},
+                        "candidate": {"calls": [" ".join(f"fact-{i}" for i in range(9))]},
+                    },
+                },
+                {
+                    "id": "single-critical-fact",
+                    "baseline": "complete",
+                    "required_evidence": ["critical-fact"],
+                    "strategies": {
+                        "complete": {"calls": ["critical-fact"]},
+                        "candidate": {"calls": ["omitted"]},
+                    },
+                },
+            ],
+        }
+
+        report = evaluate_benchmark(benchmark)
+        candidate = report["strategies"]["candidate"]
+
+        self.assertEqual(candidate["evidence_recall"], 0.9)
+        self.assertEqual(candidate["macro_case_evidence_recall"], 0.5)
+        self.assertEqual(candidate["worst_case_evidence_recall"], 0.0)
+        self.assertIn("Evidence recall, macro by case", render_context_html(report))
+        self.assertIn("Worst-case evidence recall", render_context_html(report))
+
     def test_loader_rejects_duplicate_json_keys_and_mismatched_strategies(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "benchmark.json"
@@ -250,7 +285,7 @@ class ContextBenchmarkTests(unittest.TestCase):
             len(case["strategies"]) for case in report["cases"]
         )
         self.assertEqual(rendered.count("<caption>"), table_count)
-        self.assertEqual(rendered.count('<th scope="col">'), table_count * 9)
+        self.assertEqual(rendered.count('<th scope="col">'), table_count * 9 + 2)
         self.assertEqual(rendered.count('<th scope="row">'), row_header_count)
         self.assertEqual(rendered.count('role="region"'), 1 + len(report["cases"]))
         self.assertIn('role="region" aria-label="Scrollable aggregate strategy results"', rendered)
