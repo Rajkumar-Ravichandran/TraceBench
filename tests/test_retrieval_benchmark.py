@@ -107,6 +107,47 @@ class RetrievalBenchmarkTests(unittest.TestCase):
             "retrieved_forbidden_chunk_ids": ["forbidden"],
         }])
 
+    def test_required_chunks_exceeding_cutoff_are_reported_as_infeasible(self):
+        benchmark = {
+            "schema_version": 1,
+            "id": "infeasible-cutoff",
+            "top_k": [1, 2],
+            "chunks": [
+                {"id": "required-a", "text": "alpha"},
+                {"id": "required-b", "text": "beta"},
+            ],
+            "queries": [{
+                "id": "query",
+                "text": "alpha beta",
+                "relevant_chunk_ids": ["required-a", "required-b"],
+                "must_retrieve_chunk_ids": ["required-a", "required-b"],
+            }],
+        }
+
+        report = evaluate_retrieval_benchmark(benchmark)
+
+        self.assertEqual(
+            report["queries"][0]["top_k"]["1"]["constraints_satisfied"],
+            None,
+        )
+        self.assertEqual(
+            report["queries"][0]["top_k"]["1"]["constraint_status"],
+            "infeasible",
+        )
+        self.assertEqual(report["gate"]["status"], "infeasible")
+        self.assertEqual(report["gate"]["infeasible"], [{
+            "query_id": "query",
+            "top_k": 1,
+            "required_chunk_ids": ["required-a", "required-b"],
+        }])
+        rendered = render_retrieval_html(report)
+        self.assertIn("Infeasible constraints", rendered)
+        self.assertIn("Required chunks exceed the cutoff", rendered)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "infeasible.json"
+            path.write_text(json.dumps(benchmark), encoding="utf-8")
+            self.assertEqual(main(["retrieval-benchmark", str(path)]), 1)
+
     def test_retrieval_constraint_gate_fails_cli_and_renders_escaped_details(self):
         benchmark = {
             "schema_version": 1,
