@@ -12,12 +12,12 @@ from .context_benchmark import evaluate_benchmark, load_benchmark, render_contex
 from .errors import InputError, TraceBenchError
 from .evaluate import capabilities, compare, evaluate_file, load_suite
 from .otel import load_otlp
+from .report import write_atomic, write_html, write_json, write_junit
 from .retrieval_benchmark import (
     evaluate_retrieval_benchmark,
     load_retrieval_benchmark,
     render_retrieval_html,
 )
-from .report import write_atomic, write_html, write_json, write_junit
 
 
 def _same_path(first: Path, second: Path) -> bool:
@@ -75,6 +75,10 @@ def _parser() -> argparse.ArgumentParser:
     context_benchmark.add_argument("benchmark", type=Path)
     context_benchmark.add_argument("--json-out", type=Path)
     context_benchmark.add_argument("--html-out", type=Path)
+    context_benchmark.add_argument(
+        "--tokenizer",
+        help="count output text with a local tiktoken encoding instead of the byte proxy",
+    )
 
     retrieval_benchmark = commands.add_parser(
         "retrieval-benchmark", help="measure local retrieval quality and context cost"
@@ -153,7 +157,9 @@ def main(argv: list[str] | None = None) -> int:
                 args.json_out, args.html_out, None,
                 {"--benchmark": args.benchmark},
             )
-            report = evaluate_benchmark(load_benchmark(args.benchmark))
+            report = evaluate_benchmark(
+                load_benchmark(args.benchmark), tokenizer=args.tokenizer
+            )
             if args.json_out:
                 try:
                     write_json(report, args.json_out)

@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from tracebench.cli import main
 from tracebench.context_benchmark import (
@@ -58,6 +61,53 @@ class ContextBenchmarkTests(unittest.TestCase):
 
         self.assertEqual(report["strategies"]["raw"]["output_bytes"], 5)
         self.assertEqual(report["strategies"]["raw"]["estimated_tokens"], 2)
+
+    def test_optional_tiktoken_counts_local_output_and_labels_framing_limit(self):
+        calls = []
+
+        class FakeEncoding:
+            def encode(self, text, *, disallowed_special):
+                calls.append((text, disallowed_special))
+                return text.split()
+
+        fake_tiktoken = SimpleNamespace(get_encoding=lambda name: FakeEncoding())
+        benchmark = {
+            "id": "local-token-count",
+            "cases": [{
+                "id": "case",
+                "baseline": "raw",
+                "required_evidence": ["alpha"],
+                "strategies": {
+                    "raw": {"calls": ["alpha beta", "gamma"]},
+                    "compact": {"calls": ["alpha"]},
+                },
+            }],
+        }
+
+        with patch.dict(sys.modules, {"tiktoken": fake_tiktoken}):
+            report = evaluate_benchmark(benchmark, tokenizer="test_encoding")
+
+        self.assertEqual(report["strategies"]["raw"]["estimated_tokens"], 3)
+        self.assertEqual(report["strategies"]["compact"]["estimated_tokens"], 1)
+        self.assertIn("tiktoken 'test_encoding'", report["method"]["size_estimate"])
+        self.assertIn("excludes message and tool framing", report["method"]["size_estimate"])
+        self.assertIn("Token measurement:", render_context_html(report))
+        self.assertEqual(calls, [("alpha", ()), ("alpha beta", ()), ("gamma", ())])
+
+    def test_optional_tokenizer_reports_dependency_and_encoding_errors(self):
+        benchmark = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+        with patch.dict(sys.modules, {"tiktoken": None}), self.assertRaisesRegex(
+            InputError, "optional dependency"
+        ):
+            evaluate_benchmark(benchmark, tokenizer="cl100k_base")
+
+        fake_tiktoken = SimpleNamespace(
+            get_encoding=lambda _name: (_ for _ in ()).throw(ValueError("unknown encoding"))
+        )
+        with patch.dict(sys.modules, {"tiktoken": fake_tiktoken}), self.assertRaisesRegex(
+            InputError, "cannot load tiktoken encoding"
+        ):
+            evaluate_benchmark(benchmark, tokenizer="missing_encoding")
 
     def test_aggregate_recall_reports_micro_macro_and_worst_case(self):
         benchmark = {

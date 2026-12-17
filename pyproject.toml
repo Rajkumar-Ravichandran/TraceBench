@@ -13,6 +13,9 @@ license-files = ["LICENSE"]
 authors = [{ name = "Rajkumar-Ravichandran" }]
 dependencies = []
 
+[project.optional-dependencies]
+tokenizer = ["tiktoken>=0.14,<1"]
+
 [project.scripts]
 tracebench = "tracebench.cli:main"
 
