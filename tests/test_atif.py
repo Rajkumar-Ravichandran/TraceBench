@@ -31,6 +31,10 @@ def test_reads_consolidated_trajectories_and_preserves_branch_identity() -> None
     assert branch.case_id is None
     assert branch.parent_trajectory_id == "case-safe-send"
     assert branch.parent_reason == "retry"
+    assert {span.attributes["atif.agent.name"] for span in root.spans} == {"demo-harness"}
+    assert {span.attributes["atif.agent.model.name"] for span in root.spans} == {"offline-example"}
+    assert {span.attributes["atif.agent.name"] for span in branch.spans} == {"retry-worker"}
+    assert {span.attributes["atif.agent.model.name"] for span in branch.spans} == {"offline-worker"}
     assert {span.tool_name for span in root.spans} >= {"request_approval", "send_email"}
 
 

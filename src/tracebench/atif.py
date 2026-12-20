@@ -319,6 +319,16 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
             raise InputError(f"ATIF trajectory {trajectory_id!r} has an invalid parent_trajectory_id")
         case_id = explicit_case_id or (trajectory_id if parent_trajectory_id is None else None)
 
+        agent = trajectory["agent"]
+        agent_attributes: dict[str, Any] = {}
+        agent_name = agent.get("name")
+        if isinstance(agent_name, str) and agent_name.strip():
+            agent_attributes["atif.agent.name"] = agent_name
+        model = agent.get("model")
+        model_name = model.get("name") if isinstance(model, dict) else None
+        if isinstance(model_name, str) and model_name.strip():
+            agent_attributes["atif.agent.model.name"] = model_name
+
         spans: list[Span] = []
         span_ids: set[str] = set()
         action_span_ids: dict[str, str] = {}
@@ -349,6 +359,7 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
             step_span_id = _stable_id(f"{trajectory_id}\0step\0{step_id}", 16)
             span_ids.add(step_span_id)
             step_attrs: dict[str, Any] = {
+                **agent_attributes,
                 "tracebench.case_id": case_id,
                 "atif.session_id": session_ids[trajectory_id],
                 "atif.trajectory_id": trajectory_id,
@@ -426,6 +437,7 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
                 if not isinstance(action_name, str) or not action_name.strip():
                     raise InputError(f"ATIF action {action_id!r} needs a non-empty name")
                 attributes: dict[str, Any] = {
+                    **agent_attributes,
                     "tracebench.case_id": case_id,
                     "atif.session_id": session_ids[trajectory_id],
                     "atif.trajectory_id": trajectory_id,
@@ -475,7 +487,11 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
                         spans.append(Span(
                             trace_id, approval_span_id, step_span_id, "atif.approval",
                             decision_ns, decision_ns, "OK",
-                            {"approval.outcome": decision, "atif.action_id": action_id},
+                            {
+                                **agent_attributes,
+                                "approval.outcome": decision,
+                                "atif.action_id": action_id,
+                            },
                         ))
 
         if final_agent_step is not None:
