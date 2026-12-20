@@ -52,6 +52,8 @@ The `tracebench capabilities` command prints stable JSON for every supported ass
 
 TraceBench also reads consolidated ATIF v2.x `.atif.jsonl` files. It creates one trace per trajectory and keeps retries and subagents separate. Root trajectory IDs map to suite case IDs by default. To use another case ID, set `trajectory.extensions["com.tracebench"].case_id`. Branches without this extension stay in the report's `trajectory_lineage` and do not count as unexpected test cases.
 
+Tool assertions can match the raw ATIF action name or its canonical action type. For example, `shell_command` can match `Bash`, `exec_command`, or another harness name when the action supplies that canonical type.
+
 ```bash
 tracebench validate examples/atif-v2-demo.jsonl
 tracebench score --suite examples/atif-demo-suite.json \
