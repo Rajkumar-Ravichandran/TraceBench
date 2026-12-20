@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 import hashlib
 import json
-from pathlib import Path
 import re
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from .errors import InputError
@@ -54,6 +54,70 @@ def _positive_step_id(value: Any, label: str) -> int:
     if type(value) is not int or value < 1:
         raise InputError(f"ATIF {label} needs a positive step_id")
     return value
+
+
+def _non_negative_integer(value: Any, label: str) -> int:
+    """Accept JSON integers and decimal-string integers, but not booleans or floats."""
+    if isinstance(value, str) and re.fullmatch(r"[0-9]+", value):
+        try:
+            value = int(value)
+        except ValueError as exc:
+            raise InputError(f"ATIF {label} must be a non-negative integer") from exc
+    if type(value) is not int or value < 0:
+        raise InputError(f"ATIF {label} must be a non-negative integer")
+    return value
+
+
+def _manifest_values_match(actual: Any, expected: Any, path: str) -> bool:
+    """Check that each populated manifest value agrees with its body record."""
+    if isinstance(expected, dict):
+        return isinstance(actual, dict) and all(
+            key in actual and _manifest_values_match(actual[key], value, f"{path}.{key}")
+            for key, value in expected.items()
+        )
+    if isinstance(expected, list):
+        return isinstance(actual, list) and len(actual) == len(expected) and all(
+            _manifest_values_match(left, right, f"{path}[{index}]")
+            for index, (left, right) in enumerate(zip(actual, expected, strict=True))
+        )
+    if path.endswith((".step_count", ".first_step_id")):
+        try:
+            return _non_negative_integer(actual, path) == _non_negative_integer(expected, path)
+        except InputError:
+            return False
+    return type(actual) is type(expected) and actual == expected
+
+
+def _validate_manifest(meta: dict[str, Any], records: list[dict[str, Any]]) -> None:
+    manifest = meta.get("manifest")
+    if manifest is None:
+        return
+    if not isinstance(manifest, dict):
+        raise InputError("ATIF meta manifest must be an object")
+    for kind in ("sessions", "trajectories"):
+        entries = manifest.get(kind, [])
+        if not isinstance(entries, list):
+            raise InputError(f"ATIF meta manifest {kind} must be an array")
+        record_kind = "session" if kind == "sessions" else "trajectory"
+        key_name = "session_id" if kind == "sessions" else "trajectory_id"
+        body_rows = {
+            row.get(key_name): row for row in records if row.get("type") == record_kind
+        }
+        seen: set[str] = set()
+        for entry in entries:
+            identity = entry.get(key_name) if isinstance(entry, dict) else None
+            if not isinstance(identity, str) or not identity:
+                raise InputError(f"ATIF meta manifest {kind} entries need {key_name}")
+            if identity in seen:
+                raise InputError(f"duplicate {key_name} {identity!r} in ATIF meta manifest")
+            seen.add(identity)
+            body = body_rows.get(identity)
+            if body is None:
+                raise InputError(f"ATIF meta manifest {kind} entry {identity!r} has no body record")
+            if not _manifest_values_match(body, entry, f"manifest.{kind}.{identity}"):
+                raise InputError(
+                    f"ATIF meta manifest {kind} entry {identity!r} does not match its body record"
+                )
 
 
 def _load_records(path: Path) -> list[dict[str, Any]]:
@@ -155,6 +219,8 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
             "TraceBench reads consolidated ATIF trajectories; consolidate .atif-e.jsonl events first"
         )
 
+    _validate_manifest(meta, records)
+
     trajectories: dict[str, dict[str, Any]] = {}
     session_ids: dict[str, str | None] = {}
     steps: dict[str, list[dict[str, Any]]] = {}
@@ -190,6 +256,10 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
             steps.setdefault(trajectory_id, [])
             seen_step_ids.setdefault(trajectory_id, set())
         elif kind == "step":
+            if trajectory_id not in trajectories:
+                raise InputError(
+                    f"ATIF step on line {line_number} appears before trajectory {trajectory_id!r}"
+                )
             step = record.get("step")
             if not isinstance(step, dict):
                 raise InputError(f"ATIF step record on line {line_number} needs a step object")
@@ -201,12 +271,17 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
                 raise InputError(f"ATIF step {trajectory_id!r}/{step_id} has an invalid source")
             if step_id in seen_step_ids.setdefault(trajectory_id, set()):
                 raise InputError(f"duplicate ATIF step_id {step_id} in trajectory {trajectory_id!r}")
+            existing_steps = steps.setdefault(trajectory_id, [])
+            if existing_steps and step_id <= existing_steps[-1]["step_id"]:
+                raise InputError(
+                    f"ATIF trajectory {trajectory_id!r} step_id values must appear in ascending order"
+                )
             seen_step_ids[trajectory_id].add(step_id)
             record_session = record.get("session_id")
             if record_session is not None and (not isinstance(record_session, str) or not record_session):
                 raise InputError(f"ATIF step {trajectory_id!r}/{step_id} has an invalid session_id")
             step_session_ids[(trajectory_id, step_id)] = record_session
-            steps.setdefault(trajectory_id, []).append(step)
+            existing_steps.append(step)
         else:
             extension = record.get("extension")
             if not isinstance(extension, dict):
@@ -225,16 +300,18 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
     used_trace_ids: set[str] = set()
     for trajectory_id, trajectory in trajectories.items():
         ordered_step_ids = sorted(step["step_id"] for step in steps[trajectory_id])
-        first_step_id = trajectory.get("first_step_id", 1)
-        if type(first_step_id) is not int or first_step_id < 1:
-            raise InputError(f"ATIF trajectory {trajectory_id!r} has an invalid first_step_id")
+        first_step_id = _positive_step_id(
+            trajectory.get("first_step_id", 1), f"trajectory {trajectory_id!r} first_step_id"
+        )
         expected_step_ids = list(range(first_step_id, first_step_id + len(ordered_step_ids)))
         if ordered_step_ids != expected_step_ids:
             raise InputError(
                 f"ATIF trajectory {trajectory_id!r} step_id values must be contiguous from {first_step_id}"
             )
         step_count = trajectory.get("step_count")
-        if step_count is not None and (type(step_count) is not int or step_count != len(ordered_step_ids)):
+        if step_count is not None and _non_negative_integer(
+            step_count, f"trajectory {trajectory_id!r} step_count"
+        ) != len(ordered_step_ids):
             raise InputError(
                 f"ATIF trajectory {trajectory_id!r} step_count must match its serialized steps"
             )
