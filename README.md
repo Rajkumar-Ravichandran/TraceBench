@@ -62,6 +62,7 @@ tracebench score --suite examples/atif-demo-suite.json \
 ```
 
 Timing checks return `not_evaluable` when ATIF omits a step or action start or end time. TraceBench does not infer timing, download external output blobs, or read streaming `.atif-e.jsonl` files. Consolidate events first. This adapter maps the ATIF fields used by TraceBench; it is not a full ATIF conformance validator.
+Step IDs accept JSON integers and decimal-string integers. Other string forms, booleans, and non-positive values are invalid.
 
 ### A2A-style parallel delegation
 

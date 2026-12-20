@@ -110,6 +110,55 @@ def test_rejects_malformed_atif_records(tmp_path: Path, bad_line: str) -> None:
         load_atif(path)
 
 
+def test_accepts_decimal_string_step_ids(tmp_path: Path) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    expected = 0
+    for record in records:
+        if record.get("type") == "step":
+            record["step"]["step_id"] = str(record["step"]["step_id"])
+            expected += 1
+    path = tmp_path / "decimal-string-step-ids.atif.jsonl"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+
+    traces = load_atif(path)
+
+    observed = [
+        span.attributes["atif.step_id"]
+        for trace in traces
+        for span in trace.spans
+        if span.name.startswith("atif.step.")
+    ]
+    assert len(observed) == expected
+    assert all(type(step_id) is int for step_id in observed)
+
+
+@pytest.mark.parametrize("bad_step_id", ["1.0", " 1", "0", True, -1])
+def test_rejects_non_decimal_or_non_positive_string_step_ids(
+    tmp_path: Path, bad_step_id: object
+) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    step = next(record["step"] for record in records if record.get("type") == "step")
+    step["step_id"] = bad_step_id
+    path = tmp_path / "invalid-step-id.atif.jsonl"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+
+    with pytest.raises(InputError, match="positive step_id"):
+        load_atif(path)
+
+
+def test_decimal_string_step_id_cannot_duplicate_integer_step_id(tmp_path: Path) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    existing = next(record for record in records if record.get("type") == "step")
+    duplicate = json.loads(json.dumps(existing))
+    duplicate["step"]["step_id"] = str(duplicate["step"]["step_id"])
+    records.append(duplicate)
+    path = tmp_path / "duplicate-normalized-step-id.atif.jsonl"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+
+    with pytest.raises(InputError, match="duplicate ATIF step_id"):
+        load_atif(path)
+
+
 def test_rejects_streaming_events_with_consolidation_guidance(tmp_path: Path) -> None:
     path = tmp_path / "events.atif-e.jsonl"
     path.write_text(
