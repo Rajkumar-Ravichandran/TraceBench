@@ -10,6 +10,7 @@ from pathlib import Path
 from . import __version__
 from .archive_benchmark import evaluate_archive_benchmark, render_archive_html
 from .context_benchmark import evaluate_benchmark, load_benchmark, render_context_html
+from .context_mode_report import evaluate_context_mode_report, render_context_mode_html
 from .errors import InputError, TraceBenchError
 from .evaluate import capabilities, compare, evaluate_file, load_suite
 from .harness_benchmark import (
@@ -165,6 +166,14 @@ def _parser() -> argparse.ArgumentParser:
     )
     hindsight_report.add_argument("--json-out", type=Path)
     hindsight_report.add_argument("--html-out", type=Path)
+    context_mode_report = commands.add_parser(
+        "context-mode-report",
+        help="summarize or compare Context Mode offline benchmark exports",
+    )
+    context_mode_report.add_argument("baseline", type=Path)
+    context_mode_report.add_argument("--candidate", type=Path)
+    context_mode_report.add_argument("--json-out", type=Path)
+    context_mode_report.add_argument("--html-out", type=Path)
     retrieval_benchmark.add_argument("--json-out", type=Path)
     retrieval_benchmark.add_argument("--html-out", type=Path)
     retrieval_benchmark.add_argument(
@@ -401,6 +410,37 @@ def main(argv: list[str] | None = None) -> int:
                 "sessions": report["sessions"],
                 "summary": report["summary"],
                 "outcome_counts": report["outcome_counts"],
+            }, sort_keys=True))
+            return 0
+        if args.command == "context-mode-report":
+            inputs = {"baseline benchmark": args.baseline}
+            if args.candidate:
+                inputs["candidate benchmark"] = args.candidate
+            _validate_output_paths(args.json_out, args.html_out, None, inputs)
+            report = evaluate_context_mode_report(args.baseline, args.candidate)
+            if args.json_out:
+                try:
+                    write_json(report, args.json_out)
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(f"cannot write JSON report {args.json_out}: {reason}") from exc
+            if args.html_out:
+                try:
+                    write_atomic(args.html_out, render_context_mode_html(report))
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(f"cannot write HTML report {args.html_out}: {reason}") from exc
+            print(json.dumps({
+                "case_count": report["summary"]["case_count"],
+                "successful_case_count": report["summary"]["successful_case_count"],
+                "byte_comparison_case_count": report["summary"]["byte_comparison_case_count"],
+                "negative_saving_case_count": report["summary"]["negative_saving_case_count"],
+                "group_count": len(report["summary"]["byte_saving_by_group"]),
+                "comparison": None if "comparison" not in report else {
+                    "matched_cases": report["comparison"]["matched_cases"],
+                    "incompatible_shared_case_count": report["comparison"]["incompatible_shared_case_count"],
+                    "timing_comparable_environment": report["comparison"]["timing_comparable_environment"],
+                },
             }, sort_keys=True))
             return 0
         inputs = {"--suite": args.suite}
