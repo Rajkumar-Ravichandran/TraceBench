@@ -162,6 +162,64 @@ class TracePipelineTests(unittest.TestCase):
         self.assertEqual(usage["invalid_cases"], 1)
         self.assertIsNone(usage["reduction_percent"])
 
+    def test_comparison_reports_paired_output_usage_and_keeps_quality_gate_separate(self):
+        suite = {
+            "schema_version": 1,
+            "id": "output-efficiency",
+            "cases": [
+                {"id": "task-a", "assertions": [{"type": "required_tool", "tool": "query"}]},
+                {"id": "task-b", "assertions": [{"type": "required_tool", "tool": "query"}]},
+            ],
+        }
+        baseline = score(suite, [
+            self._trace_with_output_usage("task-a", "a" * 32, [100, 200]),
+            self._trace_with_output_usage("task-b", "b" * 32, [-1]),
+        ])
+        candidate = score(suite, [
+            self._trace_with_output_usage("task-a", "c" * 32, [120]),
+            self._trace_with_output_usage("task-b", "d" * 32, [400]),
+        ])
+
+        report = compare(suite, baseline, candidate)
+
+        self.assertEqual(report["summary"]["status"], "pass")
+        self.assertEqual(report["summary"]["output_usage"], {
+            "attribute": "gen_ai.usage.output_tokens",
+            "eligible_cases": 2,
+            "baseline_valid_cases": 1,
+            "candidate_valid_cases": 2,
+            "paired_cases": 1,
+            "invalid_cases": 1,
+            "baseline_total": 300,
+            "candidate_total": 120,
+            "candidate_delta": -180,
+            "reduction_percent": 60.0,
+            "scope": "sum of reported output-token spans on cases measured in both runs",
+        })
+        with tempfile.TemporaryDirectory() as tmp:
+            html_path = Path(tmp) / "comparison.html"
+            write_html(report, html_path)
+            rendered = html_path.read_text(encoding="utf-8")
+        self.assertIn("Output token reduction", rendered)
+        self.assertIn("60.00%", rendered)
+
+    def test_partial_or_redacted_output_usage_does_not_create_savings(self):
+        suite = {"id": "output-usage", "cases": [{"id": "task", "assertions": [
+            {"type": "required_tool", "tool": "query"}
+        ]}]}
+        trace = self._trace_with_output_usage("task", "a" * 32, [100, 200])
+        baseline = score(suite, [trace])
+        for key in ("gen_ai.usage.output_tokens", "metrics", "total"):
+            with self.subTest(key=key):
+                hidden = score(suite, [trace], (key,))
+                self.assertNotIn("output_usage", compare(suite, hidden, hidden)["summary"])
+        trace.spans[-1].attributes.clear()
+        trace.spans[-1].attributes["gen_ai.operation.name"] = "chat"
+        candidate = score(suite, [trace])
+        usage = compare(suite, baseline, candidate)["summary"]["output_usage"]
+        self.assertEqual(usage["invalid_cases"], 1)
+        self.assertIsNone(usage["reduction_percent"])
+
     def test_invalid_boolean_input_usage_is_not_counted(self):
         suite = {
             "schema_version": 1,

@@ -167,6 +167,16 @@ def _summary_fields(summary: dict[str, Any]) -> list[tuple[str, str]]:
                 ("Input token reduction", usage.get("reduction_percent")),
                 ("Input usage cases compared", f"{usage.get('paired_cases', 0)} / {usage.get('eligible_cases', 0)}"),
             ])
+        usage = summary.get("output_usage")
+        if isinstance(usage, dict):
+            fields.extend([
+                ("Output tokens · baseline", usage.get("baseline_total")),
+                ("Output tokens · candidate", usage.get("candidate_total")),
+                ("Output token change", usage.get("candidate_delta")),
+                ("Invalid output usage cases", usage.get("invalid_cases")),
+                ("Output token reduction", usage.get("reduction_percent")),
+                ("Output usage cases compared", f"{usage.get('paired_cases', 0)} / {usage.get('eligible_cases', 0)}"),
+            ])
     else:
         fields = [
             ("Assertions", summary.get("assertions")),
