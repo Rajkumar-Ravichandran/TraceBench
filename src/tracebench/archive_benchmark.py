@@ -203,6 +203,9 @@ def evaluate_archive_benchmark(
             "model_bytes": estimated_model_bytes,
             "share_count": model_share_count,
             "allocation_bytes_per_share": math.ceil(estimated_model_bytes / model_share_count),
+            "timing_scope": (
+                "Includes model startup and any first-run model download during this invocation."
+            ),
         }
 
     xz_total = next(item["total_storage_bytes"] for item in results if item["codec"] == "xz-9")
@@ -247,7 +250,8 @@ def render_archive_html(report: dict[str, Any]) -> str:
         details = report["model_assumption"]
         model_note = (
             "<p>ilogs model storage is an estimate. The allocation divides one model copy "
-            f"across {details['share_count']:,} benchmark sets.</p>"
+            f"across {details['share_count']:,} benchmark sets. Compression timing includes "
+            "model startup and any first-run download during this invocation.</p>"
         )
     return """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

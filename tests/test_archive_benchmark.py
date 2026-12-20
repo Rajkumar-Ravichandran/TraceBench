@@ -66,6 +66,7 @@ class ArchiveBenchmarkTests(unittest.TestCase):
         self.assertEqual(ilogs["codec"], "ilogs-default")
         self.assertEqual(ilogs["model_bytes"], 405_000_000)
         self.assertEqual(ilogs["model_allocation_bytes"], 81_000_000)
+        self.assertIn("startup", report["model_assumption"]["timing_scope"])
         self.assertEqual(
             ilogs["total_storage_bytes"], ilogs["archive_bytes"] + 81_000_000
         )

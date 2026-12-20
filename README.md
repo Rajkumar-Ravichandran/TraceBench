@@ -93,7 +93,7 @@ Install the optional compressor with `pip install 'tracebench[compression]'`. Th
 
 If the automatic Metal device fails its self-test, add `--ilogs-device cpu`. CPU compression and restore can be very slow. The command keeps the selected device local to that run and restores the previous environment setting afterward.
 
-This command measures the selected local corpus. It does not verify vendor-wide compression claims. A small corpus can use more storage with ilogs after model weights are counted. The ilogs dependency is optional and is pinned to the 0.1 release line because its archive format is new.
+This command measures the selected local corpus. It does not verify vendor-wide compression claims. The ilogs compression time includes model startup and any first-run model download during that invocation; compare it with gzip and xz as a cold-start measurement. A small corpus can use more storage with ilogs after model weights are counted. The ilogs dependency is optional and is pinned to version 0.1.2 because its archive format is new.
 
 ### A2A-style parallel delegation
 
