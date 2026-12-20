@@ -147,6 +147,26 @@ def test_rejects_streaming_events_with_consolidation_guidance(tmp_path: Path) ->
         load_trace_file(path)
 
 
+@pytest.mark.parametrize("version", ["ATIF-v2.0", "ATIF-v2.17"])
+def test_accepts_atif_v2_minor_versions(tmp_path: Path, version: str) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    records[0]["meta"]["schema_version"] = version
+    path = tmp_path / "minor-version.atif.jsonl"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+
+    assert len(load_atif(path)) == 2
+
+
+def test_rejects_atif_v2_without_minor_version(tmp_path: Path) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    records[0]["meta"]["schema_version"] = "ATIF-v2"
+    path = tmp_path / "missing-minor.atif.jsonl"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+
+    with pytest.raises(InputError, match="ATIF v2.x"):
+        load_atif(path)
+
+
 def test_validate_command_detects_atif_content_header(capsys) -> None:
     assert main(["validate", str(EXAMPLE)]) == 0
 
