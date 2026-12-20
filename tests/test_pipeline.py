@@ -22,6 +22,57 @@ EXAMPLES = ROOT / "examples"
 
 
 class TracePipelineTests(unittest.TestCase):
+    def test_claude_code_tool_names_and_execution_errors_are_scored(self):
+        trace_id = "c" * 32
+        otlp = {
+            "resourceSpans": [{
+                "resource": {"attributes": []},
+                "scopeSpans": [{"scope": {"name": "claude_code"}, "spans": [
+                    {
+                        "traceId": trace_id, "spanId": "1" * 16,
+                        "name": "claude_code.interaction",
+                        "startTimeUnixNano": "10", "endTimeUnixNano": "50",
+                        "status": {"code": 0},
+                        "attributes": [{"key": "tracebench.case_id", "value": {"stringValue": "claude-run"}}],
+                    },
+                    {
+                        "traceId": trace_id, "spanId": "2" * 16, "parentSpanId": "1" * 16,
+                        "name": "claude_code.tool",
+                        "startTimeUnixNano": "15", "endTimeUnixNano": "40",
+                        "status": {"code": 0},
+                        "attributes": [{"key": "tool_name", "value": {"stringValue": "Bash"}}],
+                    },
+                    {
+                        "traceId": trace_id, "spanId": "3" * 16, "parentSpanId": "2" * 16,
+                        "name": "claude_code.tool.execution",
+                        "startTimeUnixNano": "20", "endTimeUnixNano": "35",
+                        "status": {"code": 2},
+                        "attributes": [{"key": "success", "value": {"boolValue": False}}],
+                    },
+                ]}],
+            }],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "claude-code-otlp.json"
+            path.write_text(json.dumps(otlp), encoding="utf-8")
+            trace = load_otlp(path)[0]
+
+        safe_name = Span(
+            trace_id, "4" * 16, "2" * 16, "claude_code.tool", 15, 40, "UNSET",
+            {"tool_name_safe": "mcp_other"},
+        )
+        self.assertEqual(safe_name.tool_name, "mcp_other")
+        suite = {"id": "claude-code-tools", "cases": [{"id": "claude-run", "assertions": [
+            {"type": "required_tool", "tool": "Bash"},
+            {"type": "no_tool_errors"},
+        ]}]}
+
+        report = score(suite, [trace])
+
+        self.assertEqual(report["cases"][0]["assertions"][0]["status"], "pass")
+        self.assertEqual(report["cases"][0]["assertions"][1]["status"], "fail")
+        self.assertEqual(report["cases"][0]["assertions"][1]["failed_tool_count"], 1)
+
     def test_atomic_writer_preserves_previous_file_when_replace_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "reports" / "report.json"

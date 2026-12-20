@@ -204,7 +204,10 @@ The importer reads OTLP JSON exports with `resourceSpans`, `scopeSpans`, and spa
 have a 128-level nesting limit to keep parsing predictable across Python versions. It normalizes
 trace/span IDs, parent IDs, nanosecond timestamps, resource and instrumentation-scope attributes,
 span attributes, events, links, and status. Common tool-name attributes include
-`gen_ai.tool.name`, `tool.name`, `toolName`, and `function.name`.
+`gen_ai.tool.name`, `tool.name`, `toolName`, and `function.name`. For Claude Code OTLP spans named
+`claude_code.tool`, TraceBench also reads `tool_name` and `tool_name_safe`. It checks execution
+failures on child `claude_code.tool.execution` spans. Claude Code tracing is beta and off by
+default; tool names and other details can be redacted or gated by exporter settings.
 
 Reports include assertion status, case-level baseline/candidate changes, and span IDs and attributes that support each result. JUnit XML emits one test per assertion for CI test publishers; failing and not-evaluable assertions both remain failures so missing evidence cannot turn a CI job green. JSON, HTML, and JUnit XML are deterministic for identical input. HTML is self-contained, escapes trace content, has no JavaScript, and needs no network access.
 

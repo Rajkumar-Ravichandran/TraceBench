@@ -44,6 +44,11 @@ class Span:
             value = self.attributes.get(key)
             if isinstance(value, str) and value.strip():
                 return value.strip()
+        if self.name == "claude_code.tool":
+            for key in ("tool_name", "tool_name_safe"):
+                value = self.attributes.get(key)
+                if isinstance(value, str) and value.strip():
+                    return value.strip()
         return None
 
     def evidence(self, redact_keys: tuple[str, ...] = ()) -> dict[str, Any]:

@@ -705,8 +705,34 @@ def _score_assertion(
         tools = _tools(trace)
         if not tools:
             return result(assertion, "not_evaluable", "trace contains no identified tool spans")
+        tool_ids = {span.span_id for span in tools}
         failures = [span for span in tools if span.status == "ERROR"]
-        return result(assertion, "fail" if failures else "pass", f"{len(failures)} tool span(s) have error status", failures or tools[:1])
+        execution_failures = []
+        for span in trace.spans:
+            if span.name != "claude_code.tool.execution" or span.status != "ERROR":
+                continue
+            # Claude Code attaches execution spans to the interaction span. Match the
+            # execution to a tool call by its tool_name attribute when present.
+            execution_name = span.attributes.get("tool_name")
+            if isinstance(execution_name, str):
+                matched = [tool for tool in tools if tool.tool_name == execution_name]
+                if matched:
+                    execution_failures.append(span)
+                    tool_ids.update(tool.span_id for tool in matched)
+                    continue
+            if span.parent_span_id in tool_ids:
+                execution_failures.append(span)
+        failed_tool_ids = {span.span_id for span in failures}
+        failed_tool_ids.update(span.parent_span_id for span in execution_failures)
+        failures = [span for span in tools if span.span_id in failed_tool_ids]
+        evidence = [*failures, *execution_failures]
+        return result(
+            assertion,
+            "fail" if failures else "pass",
+            f"{len(failures)} tool call(s) have error status",
+            evidence or tools[:1],
+            failed_tool_count=len(failures),
+        )
     if kind == "no_orphan_spans":
         if not trace.orphan_span_ids:
             return result(assertion, "pass", "all parent span references resolve within the trace")
