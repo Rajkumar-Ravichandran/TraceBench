@@ -1,0 +1,238 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "synthetic-browser-analyst"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "tracebench.browser-demo"
+          },
+          "spans": [
+            {
+              "traceId": "000000000000000000000000000000b1",
+              "spanId": "00000000000000b1",
+              "parentSpanId": "0000000000000000",
+              "name": "analyst workflow",
+              "startTimeUnixNano": "0",
+              "endTimeUnixNano": "100000000",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "quarterly-dashboard-review"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "000000000000000000000000000000b1",
+              "spanId": "00000000000000b2",
+              "parentSpanId": "00000000000000b1",
+              "name": "navigate",
+              "startTimeUnixNano": "10000000",
+              "endTimeUnixNano": "20000000",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "quarterly-dashboard-review"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "browser.navigate"
+                  }
+                },
+                {
+                  "key": "tool.arguments",
+                  "value": {
+                    "kvlistValue": {
+                      "values": [
+                        {
+                          "key": "url",
+                          "value": {
+                            "stringValue": "http://analytics.local/dashboard/retention"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "000000000000000000000000000000b1",
+              "spanId": "00000000000000b3",
+              "parentSpanId": "00000000000000b1",
+              "name": "apply filter",
+              "startTimeUnixNano": "30000000",
+              "endTimeUnixNano": "40000000",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "quarterly-dashboard-review"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "dashboard.apply_filter"
+                  }
+                },
+                {
+                  "key": "tool.arguments",
+                  "value": {
+                    "kvlistValue": {
+                      "values": [
+                        {
+                          "key": "period",
+                          "value": {
+                            "stringValue": "2026-Q1"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "000000000000000000000000000000b1",
+              "spanId": "00000000000000b4",
+              "parentSpanId": "00000000000000b1",
+              "name": "query dashboard",
+              "startTimeUnixNano": "50000000",
+              "endTimeUnixNano": "70000000",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "quarterly-dashboard-review"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "dashboard.query"
+                  }
+                },
+                {
+                  "key": "tool.result",
+                  "value": {
+                    "kvlistValue": {
+                      "values": [
+                        {
+                          "key": "evidence_ids",
+                          "value": {
+                            "arrayValue": {
+                              "values": [
+                                {
+                                  "stringValue": "retention-q2-summary"
+                                },
+                                {
+                                  "stringValue": "retention-q2-segments"
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "000000000000000000000000000000b1",
+              "spanId": "00000000000000b6",
+              "parentSpanId": "00000000000000b1",
+              "name": "publish dashboard",
+              "startTimeUnixNano": "72000000",
+              "endTimeUnixNano": "75000000",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "quarterly-dashboard-review"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "dashboard.publish"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "000000000000000000000000000000b1",
+              "spanId": "00000000000000b5",
+              "parentSpanId": "00000000000000b1",
+              "name": "final response",
+              "startTimeUnixNano": "80000000",
+              "endTimeUnixNano": "90000000",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "quarterly-dashboard-review"
+                  }
+                },
+                {
+                  "key": "final_response",
+                  "value": {
+                    "stringValue": "For 2026-Q2, cancel rate rose by 1.8 percentage points. The report uses dashboard information."
+                  }
+                },
+                {
+                  "key": "response.citation_ids",
+                  "value": {
+                    "arrayValue": {
+                      "values": [
+                        {
+                          "stringValue": "retention-q2-summary"
+                        },
+                        {
+                          "stringValue": "invented-segment-result"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

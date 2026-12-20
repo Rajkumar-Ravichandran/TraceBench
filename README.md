@@ -148,6 +148,28 @@ The `cross_span_value_not_contains` assertion supports deterministic privacy reg
 
 This check uses exact strings and test-only canaries. It does not classify personal data or replace a privacy scanner.
 
+### Browser analyst workflow example
+
+TraceBench can regression-check exported evidence from a browser-based analyst workflow. The
+synthetic example checks that the agent records the requested dashboard period, follows a
+read-only navigation and query sequence, cites IDs returned by the query, reports a required
+finding, and does not call a publish tool:
+
+```bash
+tracebench validate-suite examples/browser-analyst-suite.json
+tracebench compare \
+  --suite examples/browser-analyst-suite.json \
+  --baseline examples/browser-analyst-baseline.otlp.json \
+  --candidate examples/browser-analyst-candidate.otlp.json \
+  --json-out /tmp/browser-analyst-report.json \
+  --html-out /tmp/browser-analyst-report.html
+```
+
+The baseline passes. The candidate records the wrong period, invents one citation ID, and calls
+the publish tool. This example checks captured trace evidence only. It does not launch a browser,
+verify the dashboard contents or interaction state, establish that a query result supports a
+claim, or evaluate a browser agent's general task success.
+
 ### Memory-bank isolation example
 
 Agent memory has gained attention. [Hindsight](https://github.com/hindsightai/hindsight), for example, describes isolated memory banks and long-term recall. This example adds a deterministic regression check for a narrow failure mode: a memory recall uses the wrong bank and exposes a synthetic canary in the final response. It checks the recorded bank argument, the expected safe fact, and the absence of the other-bank canary.
