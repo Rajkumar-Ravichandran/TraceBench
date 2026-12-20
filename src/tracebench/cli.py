@@ -83,6 +83,13 @@ def _parser() -> argparse.ArgumentParser:
         "--tokenizer",
         help="count output text with a local tiktoken encoding instead of the byte proxy",
     )
+    context_benchmark.add_argument(
+        "--bootstrap", type=int, default=2_000,
+        help="paired case bootstrap draws for uncertainty intervals (minimum 100)",
+    )
+    context_benchmark.add_argument(
+        "--seed", type=int, default=42, help="seed for paired case bootstrap sampling"
+    )
 
     retrieval_benchmark = commands.add_parser(
         "retrieval-benchmark", help="measure local retrieval quality and context cost"
@@ -199,7 +206,10 @@ def main(argv: list[str] | None = None) -> int:
                 {"--benchmark": args.benchmark},
             )
             report = evaluate_benchmark(
-                load_benchmark(args.benchmark), tokenizer=args.tokenizer
+                load_benchmark(args.benchmark),
+                tokenizer=args.tokenizer,
+                bootstrap_draws=args.bootstrap,
+                seed=args.seed,
             )
             if args.json_out:
                 try:
@@ -221,6 +231,7 @@ def main(argv: list[str] | None = None) -> int:
                 "benchmark_id": report["benchmark_id"],
                 "baseline": report["baseline"],
                 "strategies": report["strategies"],
+                "paired_case_bootstrap": report["paired_case_bootstrap"],
                 "gate": report["gate"],
             }, sort_keys=True))
             return 0 if report["gate"]["status"] == "pass" else 1
