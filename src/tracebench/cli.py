@@ -17,6 +17,10 @@ from .harness_benchmark import (
     load_harness_benchmark,
     render_harness_html,
 )
+from .hindsight_session_report import (
+    evaluate_hindsight_sessions,
+    render_hindsight_html,
+)
 from .otel import load_trace_file
 from .report import write_atomic, write_html, write_json, write_junit
 from .retrieval_benchmark import (
@@ -149,6 +153,18 @@ def _parser() -> argparse.ArgumentParser:
     )
     archive_benchmark.add_argument("--json-out", type=Path)
     archive_benchmark.add_argument("--html-out", type=Path)
+    hindsight_report = commands.add_parser(
+        "hindsight-session-report",
+        help="summarize local Hindsight session feedback, memory counts, and reported usage",
+    )
+    hindsight_report.add_argument(
+        "sessions",
+        nargs="+",
+        type=Path,
+        help="one or more Hindsight SessionDetail JSON exports",
+    )
+    hindsight_report.add_argument("--json-out", type=Path)
+    hindsight_report.add_argument("--html-out", type=Path)
     retrieval_benchmark.add_argument("--json-out", type=Path)
     retrieval_benchmark.add_argument("--html-out", type=Path)
     retrieval_benchmark.add_argument(
@@ -365,6 +381,28 @@ def main(argv: list[str] | None = None) -> int:
                 "model_assumption": report["model_assumption"],
             }, sort_keys=True))
             return 0 if report["status"] == "pass" else 1
+        if args.command == "hindsight-session-report":
+            inputs = {f"session export {index}": path for index, path in enumerate(args.sessions, 1)}
+            _validate_output_paths(args.json_out, args.html_out, None, inputs)
+            report = evaluate_hindsight_sessions(args.sessions)
+            if args.json_out:
+                try:
+                    write_json(report, args.json_out)
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(f"cannot write JSON report {args.json_out}: {reason}") from exc
+            if args.html_out:
+                try:
+                    write_atomic(args.html_out, render_hindsight_html(report))
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(f"cannot write HTML report {args.html_out}: {reason}") from exc
+            print(json.dumps({
+                "sessions": report["sessions"],
+                "summary": report["summary"],
+                "outcome_counts": report["outcome_counts"],
+            }, sort_keys=True))
+            return 0
         inputs = {"--suite": args.suite}
         if args.command == "score":
             inputs["--traces"] = args.traces

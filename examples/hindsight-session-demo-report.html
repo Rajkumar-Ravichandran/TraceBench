@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hindsight session review</title>
+<style>
+:root{color-scheme:light;--ink:#17231d;--muted:#53665b;--line:#d7e2d9;--green:#176b45;--wash:#f2f7f3}
+*{box-sizing:border-box}body{margin:0;background:#f8faf8;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:40px 22px 56px}h1{margin:0;font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.04em}
+.lead{max-width:680px;color:var(--muted);margin:.6rem 0 28px}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card,section{background:white;border:1px solid var(--line);border-radius:16px}.card{padding:18px}.card span{display:block;color:var(--muted);font-size:.85rem}.card strong{display:block;font-size:1.55rem;margin-top:7px;color:var(--green)}
+section{margin-top:18px;padding:20px}h2{font-size:1.15rem;margin:0 0 12px}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:10px 8px;border-bottom:1px solid var(--line)}thead th{color:var(--muted);font-weight:600}tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.note{color:var(--muted);font-size:.92rem}ul{padding-left:22px;margin:6px 0 0}li+li{margin-top:6px}
+@media(max-width:700px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}main{padding-top:26px}}
+</style></head><body><main>
+<h1>Hindsight session review</h1>
+<p class="lead">A local summary of agent feedback and recorded memory activity. It does not send session data to a service.</p>
+<div class="cards">
+<div class="card"><span>Session exports</span><strong>1</strong></div>
+<div class="card"><span>Thought records</span><strong>4</strong></div>
+<div class="card"><span>Used share of reviewed feedback</span><strong>50.0%</strong></div>
+<div class="card"><span>Median reflect time</span><strong>480 ms</strong></div>
+</div>
+<div class="grid">
+<section><h2>Agent feedback</h2><table><thead><tr><th>Verdict</th><th>Count</th></tr></thead><tbody><tr><th scope="row">Used</th><td>2</td></tr><tr><th scope="row">Known</th><td>1</td></tr><tr><th scope="row">All Clear</th><td>0</td></tr><tr><th scope="row">Outdated</th><td>1</td></tr></tbody></table>
+<p class="note">2 used and 1 outdated verdicts. Rates use recognized feedback only.</p></section>
+<section><h2>Reported token use</h2><p><strong>1,765 input · 210 output</strong></p>
+<p class="note">Token values come from thought trace steps. Input steps measured: 6; output steps measured: 6. No token estimate is added.</p>
+<p class="note">Reflect time: 4 measured thoughts; p95 nearest rank: 880 ms.</p></section>
+</div>
+<section><h2>Feedback by retrieved memory count</h2><table><thead><tr><th>Memories</th><th>Reviewed</th><th>Used</th><th>Outdated</th><th>Used share</th></tr></thead><tbody><tr><th scope="row">0</th><td>1</td><td>1</td><td>0</td><td>100.0%</td></tr><tr><th scope="row">1</th><td>1</td><td>0</td><td>0</td><td>0.0%</td></tr><tr><th scope="row">2-4</th><td>1</td><td>1</td><td>0</td><td>100.0%</td></tr><tr><th scope="row">5+</th><td>1</td><td>0</td><td>1</td><td>0.0%</td></tr><tr><th scope="row">unknown</th><td>0</td><td>0</td><td>0</td><td>Not measured</td></tr></tbody></table>
+<p class="note">This grouping is descriptive. It does not show that a larger memory set improves or harms an answer.</p></section>
+<div class="grid">
+<section><h2>Feedback by trigger</h2><table><thead><tr><th>Trigger</th><th>Thoughts</th><th>Reviewed</th><th>Used</th><th>Used share</th></tr></thead><tbody><tr><th scope="row">Request</th><td>3</td><td>3</td><td>2</td><td>66.7%</td></tr><tr><th scope="row">Work</th><td>1</td><td>1</td><td>0</td><td>0.0%</td></tr><tr><th scope="row">Other</th><td>0</td><td>0</td><td>0</td><td>Not measured</td></tr></tbody></table></section>
+<section><h2>Reported session outcomes</h2><table><thead><tr><th>Outcome</th><th>Count</th></tr></thead><tbody><tr><th scope="row">Thought</th><td>4</td></tr><tr><th scope="row">Silent</th><td>2</td></tr><tr><th scope="row">Repeat</th><td>1</td></tr><tr><th scope="row">Error</th><td>0</td></tr><tr><th scope="row">Skipped</th><td>0</td></tr><tr><th scope="row">Not Checked</th><td>0</td></tr><tr><th scope="row">Other</th><td>0</td></tr></tbody></table></section>
+</div>
+<section><h2>Session summary</h2><table><thead><tr><th>Export</th><th>Thought records</th><th>Reported thoughts</th><th>Count check</th><th>Feedback</th><th>Used</th><th>Outdated</th></tr></thead><tbody><tr><th scope="row">Session 1</th><td>4</td><td>4</td><td>Match</td><td>4</td><td>2</td><td>1</td></tr></tbody></table></section>
+<section><h2>How to read this report</h2><ul><li>Verdicts are the agent&#x27;s reported feedback, not an independent quality label.</li><li>Shares are descriptive. They do not show that memory caused a result.</li><li>Token totals include only values reported in thought trace steps. Missing measurements are not estimated.</li><li>Reports omit source text, memory text, feedback reasons, session IDs, and document IDs.</li></ul></section>
+</main></body></html>

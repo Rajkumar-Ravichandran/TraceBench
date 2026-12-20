@@ -1,0 +1,108 @@
+{
+  "session_id": "synthetic-session-01",
+  "document_id": "synthetic-document-01",
+  "message_count": 18,
+  "checked_count": 8,
+  "thought_count": 4,
+  "turn_count": 7,
+  "saved_turn_count": 7,
+  "unsaved_turn_count": 0,
+  "acked_thought": 4,
+  "checking": false,
+  "created_at": "2026-12-20T09:00:00Z",
+  "thoughts": [
+    {
+      "seq": 1,
+      "number": 1,
+      "text": "Use the repository's existing metric contract.",
+      "trigger": "request",
+      "memory_ids": ["mem-01", "mem-02"],
+      "feedback": {"verdict": "used", "reason": "It changed the implementation plan."},
+      "created_at": "2026-12-20T09:10:00Z",
+      "trace": {
+        "question": "What should the agent check before changing this query?",
+        "context": "Synthetic coding-session context.",
+        "steps": [
+          {"kind": "search", "ms": 65, "input_tokens": 320, "output_tokens": 0},
+          {"kind": "final", "ms": 410, "input_tokens": 180, "output_tokens": 52}
+        ],
+        "memories": [
+          {"id": "mem-01", "text": "Synthetic metric definition."},
+          {"id": "mem-02", "text": "Synthetic test instruction."}
+        ],
+        "answer": "Check the saved metric contract and its tests.",
+        "quote_score": 0.91,
+        "reflect_ms": 475,
+        "trace_id": "synthetic-trace-01"
+      }
+    },
+    {
+      "seq": 2,
+      "number": 2,
+      "text": "Keep the unit test offline.",
+      "trigger": "work",
+      "memory_ids": ["mem-03"],
+      "feedback": {"verdict": "known", "reason": "The test was already offline."},
+      "created_at": "2026-12-20T09:22:00Z",
+      "trace": {
+        "question": "How should this check run?",
+        "context": "Synthetic coding-session context.",
+        "steps": [
+          {"kind": "final", "ms": 335, "input_tokens": 285, "output_tokens": 34}
+        ],
+        "memories": [{"id": "mem-03", "text": "Synthetic offline test convention."}],
+        "answer": "Run the check with local fixtures.",
+        "reflect_ms": 335,
+        "trace_id": "synthetic-trace-02"
+      }
+    },
+    {
+      "seq": 3,
+      "number": 3,
+      "text": "A saved preference no longer applies.",
+      "trigger": "request",
+      "memory_ids": ["mem-04", "mem-05", "mem-06", "mem-07", "mem-08"],
+      "feedback": {"verdict": "outdated", "reason": "The project has changed."},
+      "created_at": "2026-12-20T09:31:00Z",
+      "trace": {
+        "question": "Does the previous memory still apply?",
+        "context": "Synthetic coding-session context.",
+        "steps": [
+          {"kind": "final", "ms": 880, "input_tokens": 510, "output_tokens": 61}
+        ],
+        "memories": [
+          {"id": "mem-04", "text": "Synthetic stale preference."},
+          {"id": "mem-05", "text": "Synthetic related fact."},
+          {"id": "mem-06", "text": "Synthetic related fact."},
+          {"id": "mem-07", "text": "Synthetic related fact."},
+          {"id": "mem-08", "text": "Synthetic related fact."}
+        ],
+        "answer": "That preference is no longer current.",
+        "reflect_ms": 880,
+        "trace_id": "synthetic-trace-03"
+      }
+    },
+    {
+      "seq": 4,
+      "number": 4,
+      "text": "A memory did not apply.",
+      "trigger": "request",
+      "memory_ids": [],
+      "feedback": {"verdict": "used", "reason": "It pointed to a useful local workflow."},
+      "created_at": "2026-12-20T09:42:00Z",
+      "trace": {
+        "question": "What is a safe next step?",
+        "context": "Synthetic coding-session context.",
+        "steps": [
+          {"kind": "search", "ms": 95, "input_tokens": 210, "output_tokens": 18},
+          {"kind": "final", "ms": 390, "input_tokens": 260, "output_tokens": 45}
+        ],
+        "memories": [],
+        "answer": "Use the local validation command.",
+        "reflect_ms": 485,
+        "trace_id": "synthetic-trace-04"
+      }
+    }
+  ],
+  "outcomes": {"thought": 4, "silent": 2, "repeat": 1, "error": 0}
+}
