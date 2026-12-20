@@ -233,6 +233,19 @@ def test_streaming_events_obey_the_trace_input_size_limit(
         load_trace_file(path)
 
 
+def test_streaming_events_reject_symlink_input(tmp_path: Path) -> None:
+    source = tmp_path / "source.atif-e.jsonl"
+    source.write_text(
+        '{"type":"meta","meta":{"schema_version":"ATIF-v2.0","document_type":"events"}}\n',
+        encoding="utf-8",
+    )
+    link = tmp_path / "linked.atif-e.jsonl"
+    link.symlink_to(source)
+
+    with pytest.raises(InputError, match="regular file, not a symlink"):
+        load_trace_file(link)
+
+
 def test_reads_and_consolidates_official_atif_event_log(tmp_path: Path, capsys) -> None:
     atif = pytest.importorskip("atif")
     from atif import v2
