@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -202,14 +203,89 @@ def test_rejects_non_contiguous_steps_or_wrong_step_count(tmp_path: Path, mutati
         load_atif(path)
 
 
-def test_rejects_streaming_events_with_consolidation_guidance(tmp_path: Path) -> None:
+def test_streaming_events_require_optional_sdk_when_it_is_not_installed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     path = tmp_path / "events.atif-e.jsonl"
     path.write_text(
         '{"type":"meta","meta":{"schema_version":"ATIF-v2.0","document_type":"events"}}\n'
     )
+    monkeypatch.setitem(sys.modules, "atif", None)
 
-    with pytest.raises(InputError, match="consolidate .atif-e.jsonl"):
+    with pytest.raises(InputError, match=r"tracebench\[atif\]"):
         load_trace_file(path)
+
+
+def test_streaming_events_obey_the_trace_input_size_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tracebench import atif_events
+
+    path = tmp_path / "large-events.atif-e.jsonl"
+    path.write_text(
+        '{"type":"meta","meta":{"schema_version":"ATIF-v2.0","document_type":"events"}}\n'
+        + " " * 128,
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(atif_events, "MAX_INPUT_BYTES", 64)
+
+    with pytest.raises(InputError, match="input limit"):
+        load_trace_file(path)
+
+
+def test_reads_and_consolidates_official_atif_event_log(tmp_path: Path, capsys) -> None:
+    atif = pytest.importorskip("atif")
+    from atif import v2
+
+    path = tmp_path / "events.atif-e.jsonl"
+    writer = atif.EventWriter(path, auto_seq=True)
+    writer.write(v2.EventRecord(session_id="session-1", trajectory_id="event-case", event=v2.TrajectoryEvent(
+        event_id="event-1", timestamp="2026-12-20T12:00:00Z",
+        trajectory=v2.TrajectoryPatch(agent=v2.AgentMetadataPatch(name="synthetic-agent")),
+    )))
+    writer.write(v2.EventRecord(session_id="session-1", trajectory_id="event-case", event=v2.TrajectoryEvent(
+        event_id="event-2", timestamp="2026-12-20T12:00:01Z",
+        step=v2.StepEvent(source="user", content=[v2.ContentPartEvent(text="Check status.")]),
+    )))
+    writer.write(v2.EventRecord(session_id="session-1", trajectory_id="event-case", event=v2.TrajectoryEvent(
+        event_id="event-3", timestamp="2026-12-20T12:00:02Z",
+        step=v2.StepEvent(
+            source="agent",
+            content=[
+                v2.ContentPartEvent(type="action", action_id="tool-1"),
+                v2.ContentPartEvent(text="Complete."),
+            ],
+            actions=[v2.ActionEvent(
+                action_id="tool-1",
+                type="tool",
+                name="Bash",
+                arguments={"command": "pytest"},
+                output=[v2.ContentPartEvent(text="1 passed")],
+            )],
+        ),
+    )))
+    writer.close()
+    with path.open("ab") as stream:
+        stream.write(b'{"type":"event","unfinished":')
+
+    traces = load_trace_file(path)
+
+    assert len(traces) == 1
+    assert traces[0].source_format == "atif-v2"
+    assert traces[0].case_id == "event-case"
+    assert len(traces[0].spans) == 3
+    tool = next(span for span in traces[0].spans if span.tool_name == "Bash")
+    assert tool.attributes["tool.result"] == "1 passed"
+    assert main(["validate", str(path)]) == 0
+    assert json.loads(capsys.readouterr().out) == {
+        "cases": ["event-case"],
+        "format": "atif-v2",
+        "sessions": 1,
+        "spans": 3,
+        "status": "valid",
+        "traces": 1,
+        "trajectories": 1,
+    }
 
 
 @pytest.mark.parametrize("version", ["ATIF-v2.0", "ATIF-v2.17"])

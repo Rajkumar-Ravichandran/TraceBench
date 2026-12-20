@@ -52,6 +52,17 @@ The `tracebench capabilities` command prints stable JSON for every supported ass
 
 TraceBench also reads consolidated ATIF v2.x `.atif.jsonl` files. It creates one trace per trajectory and keeps retries and subagents separate. Root trajectory IDs map to suite case IDs by default. To use another case ID, set `trajectory.extensions["com.tracebench"].case_id`. Branches without this extension stay in the report's `trajectory_lineage` and do not count as unexpected test cases.
 
+TraceBench can also read live ATIF v2 `.atif-e.jsonl` event logs when you install the official ATIF SDK extra:
+
+```bash
+pip install 'tracebench[atif]'
+tracebench validate run.atif-e.jsonl
+tracebench score --suite examples/atif-demo-suite.json \
+  --traces run.atif-e.jsonl --json-out output/atif-report.json
+```
+
+TraceBench consolidates the event log with the official ATIF SDK in memory, then applies the same trajectory checks without writing a consolidated copy to disk. The event input uses the same 25 MiB limit as other trace inputs. The base TraceBench install remains dependency-free.
+
 Tool assertions can match the raw ATIF action name or its canonical action type. For example, `shell_command` can match `Bash`, `exec_command`, or another harness name when the action supplies that canonical type.
 
 ```bash
@@ -61,7 +72,7 @@ tracebench score --suite examples/atif-demo-suite.json \
   --json-out output/atif-report.json
 ```
 
-Timing checks return `not_evaluable` when ATIF omits a step or action start or end time. TraceBench does not infer timing, download external output blobs, or read streaming `.atif-e.jsonl` files. Consolidate events first. This adapter maps the ATIF fields used by TraceBench; it is not a full ATIF conformance validator.
+Timing checks return `not_evaluable` when ATIF omits a step or action start or end time. TraceBench does not infer timing or download external output blobs. This adapter maps the ATIF fields used by TraceBench; it is not a full ATIF conformance validator.
 Step IDs accept JSON integers and decimal-string integers. Other string forms, booleans, and non-positive values are invalid.
 
 ### A2A-style parallel delegation

@@ -66,6 +66,10 @@ def _load_records(path: Path) -> list[dict[str, Any]]:
     except UnicodeError as exc:
         raise InputError(f"ATIF file is not valid UTF-8: {path}") from exc
 
+    return _parse_records(lines)
+
+
+def _parse_records(lines: list[str]) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for line_number, line in enumerate(lines, start=1):
         if not line.strip():
@@ -91,6 +95,22 @@ def _load_records(path: Path) -> list[dict[str, Any]]:
     if not records:
         raise InputError("ATIF file must not be empty")
     return records
+
+
+def load_atif_text(content: str | bytes) -> list[Trace]:
+    """Read consolidated ATIF v2 NDJSON from memory with the normal input limit."""
+    if isinstance(content, bytes):
+        if len(content) > MAX_INPUT_BYTES:
+            raise InputError(f"ATIF file exceeds the {MAX_INPUT_BYTES}-byte input limit")
+        try:
+            text = content.decode("utf-8")
+        except UnicodeError as exc:
+            raise InputError("ATIF data is not valid UTF-8") from exc
+    else:
+        if len(content.encode("utf-8")) > MAX_INPUT_BYTES:
+            raise InputError(f"ATIF file exceeds the {MAX_INPUT_BYTES}-byte input limit")
+        text = content
+    return _load_atif_records(_parse_records(text.splitlines()))
 
 
 def _text_output(parts: Any) -> str:
@@ -119,6 +139,10 @@ def _action_failed(action: dict[str, Any]) -> bool:
 def load_atif(path: str | Path) -> list[Trace]:
     """Load consolidated ATIF v2.0; keep each trajectory, including branches, separate."""
     records = _load_records(Path(path))
+    return _load_atif_records(records)
+
+
+def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
     header = records[0]
     meta = header.get("meta")
     if header.get("type") != "meta" or not isinstance(meta, dict):

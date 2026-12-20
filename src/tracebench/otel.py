@@ -324,7 +324,7 @@ def load_otlp(path: str | Path) -> list[Trace]:
 
 
 def load_trace_file(path: str | Path) -> list[Trace]:
-    """Read OTLP JSON or consolidated ATIF v2 NDJSON by its content header."""
+    """Read OTLP JSON or ATIF v2 NDJSON by its content header."""
     source = Path(path)
     try:
         with source.open(encoding="utf-8") as stream:
@@ -336,6 +336,11 @@ def load_trace_file(path: str | Path) -> list[Trace]:
     except json.JSONDecodeError:
         header = None
     if isinstance(header, dict) and header.get("type") == "meta":
+        meta = header.get("meta")
+        if isinstance(meta, dict) and meta.get("document_type") == "events":
+            from .atif_events import load_atif_events
+
+            return load_atif_events(source)
         from .atif import load_atif
 
         return load_atif(source)
