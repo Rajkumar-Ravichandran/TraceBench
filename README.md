@@ -46,6 +46,21 @@ tracebench compare \
 
 `validate-suite` checks suite structure and assertion definitions before any traces are available. The compare command exits `0` when the candidate passes without missing or extra cases. It exits `1` for failed or not-evaluable assertions, regressions, missing cases, or unexpected cases. Invalid files and suite definitions exit `2` with a concise diagnostic.
 
+### Triage repeated comparison failures
+
+When you have comparison JSON from several candidate runs against the same suite, group recurring assertion failures without copying trace evidence into another artifact:
+
+```bash
+tracebench triage \
+  output/comparison-run-1.json \
+  output/comparison-run-2.json \
+  output/comparison-run-3.json \
+  --json-out output/failure-triage.json \
+  --html-out output/failure-triage.html
+```
+
+Triage reports the assertion type, fail or not-evaluable status, affected run positions, and case counts. It omits case IDs, assertion IDs, failure text, and span evidence. It groups all failures with the same assertion type and status. The input order defines run positions. Triage is an aggregate recurrence view. It does not infer causes, propose fixes, or set a quality gate. It needs at least two distinct comparison reports from the same suite.
+
 The `tracebench capabilities` command prints stable JSON for every supported assertion, its required and optional fields, and the limits of its recorded evidence. Integrations can use this command to discover suite capabilities without parsing README text. It needs no trace file or model API.
 
 ### ATIF v2.0 trajectory input
