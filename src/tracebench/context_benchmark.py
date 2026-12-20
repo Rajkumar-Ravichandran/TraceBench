@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import json
 import math
+import random
 import re
 import unicodedata
 from collections.abc import Callable
@@ -130,10 +131,18 @@ def _validate_benchmark(value: Any) -> None:
 
 
 def evaluate_benchmark(
-    benchmark: dict[str, Any], *, tokenizer: str | None = None
+    benchmark: dict[str, Any],
+    *,
+    tokenizer: str | None = None,
+    bootstrap_draws: int = 2_000,
+    seed: int = 42,
 ) -> dict[str, Any]:
     """Measure context bytes, estimated tokens, calls, and exact evidence retention."""
     _validate_benchmark(benchmark)
+    if isinstance(bootstrap_draws, bool) or not isinstance(bootstrap_draws, int) or bootstrap_draws < 100:
+        raise InputError("bootstrap draws must be an integer of at least 100")
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise InputError("bootstrap seed must be an integer")
     token_counter, size_estimate = _token_counter(tokenizer)
     cases = benchmark["cases"]
     strategy_names = sorted({name for case in cases for name in case["strategies"]})
@@ -237,12 +246,20 @@ def evaluate_benchmark(
             "size_estimate": size_estimate,
             "evidence_retention": "exact substring match against benchmark-author required evidence",
             "aggregate_evidence_recall": "micro-average over evidence items; macro_case_evidence_recall weights each case equally; worst_case_evidence_recall is the minimum case score",
+            "uncertainty": "paired case bootstrap percentile intervals for macro evidence recall difference and size reduction versus the baseline",
             "forbidden_content": "substring match after case-folded NFKC normalization, removal of Unicode format controls, and whitespace collapse",
             "scope": "measures tool-output context only, not hidden system prompts or model reasoning",
         },
         "strategies": strategy_results,
         "cases": case_results,
     }
+    report["paired_case_bootstrap"] = _paired_case_bootstrap(
+        case_results,
+        strategy_results,
+        baseline_name,
+        draws=bootstrap_draws,
+        seed=seed,
+    )
     evidence_failures = [
         {
             "check": "minimum_evidence_recall",
@@ -273,6 +290,92 @@ def evaluate_benchmark(
         "failures": failures,
     }
     return redact(report)
+
+
+def _paired_case_bootstrap(
+    cases: list[dict[str, Any]],
+    strategies: dict[str, dict[str, Any]],
+    baseline_name: str,
+    *,
+    draws: int,
+    seed: int,
+) -> dict[str, Any]:
+    """Estimate case-sampling intervals for evidence and size trade-offs."""
+    rng = random.Random(seed)
+    baseline = strategies[baseline_name]
+    sampled: dict[str, dict[str, list[float]]] = {
+        name: {"evidence_recall_difference": [], "byte_reduction": [], "token_reduction": []}
+        for name in strategies
+        if name != baseline_name
+    }
+    for _ in range(draws):
+        selected = [rng.choice(cases) for _ in cases]
+        baseline_bytes = sum(case["strategies"][baseline_name]["output_bytes"] for case in selected)
+        baseline_tokens = sum(case["strategies"][baseline_name]["estimated_tokens"] for case in selected)
+        baseline_recall = sum(
+            case["strategies"][baseline_name]["evidence_recall"] for case in selected
+        ) / len(selected)
+        for name, metrics in sampled.items():
+            candidate_bytes = sum(case["strategies"][name]["output_bytes"] for case in selected)
+            candidate_tokens = sum(
+                case["strategies"][name]["estimated_tokens"] for case in selected
+            )
+            candidate_recall = sum(
+                case["strategies"][name]["evidence_recall"] for case in selected
+            ) / len(selected)
+            metrics["evidence_recall_difference"].append(candidate_recall - baseline_recall)
+            byte_reduction = _reduction(baseline_bytes, candidate_bytes)
+            if byte_reduction is not None:
+                metrics["byte_reduction"].append(byte_reduction)
+            token_reduction = _reduction(baseline_tokens, candidate_tokens)
+            if token_reduction is not None:
+                metrics["token_reduction"].append(token_reduction)
+
+    def interval(values: list[float]) -> dict[str, float | None]:
+        if len(values) < 100:
+            return {"lower": None, "upper": None}
+        ordered = sorted(values)
+        return {
+            "lower": round(_percentile(ordered, 0.025), 6),
+            "upper": round(_percentile(ordered, 0.975), 6),
+        }
+
+    results: dict[str, Any] = {}
+    for name, metrics in sampled.items():
+        candidate = strategies[name]
+        results[name] = {
+            "evidence_recall_difference": {
+                "estimate": round(
+                    candidate["macro_case_evidence_recall"]
+                    - baseline["macro_case_evidence_recall"],
+                    6,
+                ),
+                **interval(metrics["evidence_recall_difference"]),
+                "valid_draws": len(metrics["evidence_recall_difference"]),
+            },
+            "byte_reduction": {
+                "estimate": candidate["byte_reduction_vs_baseline"],
+                **interval(metrics["byte_reduction"]),
+                "valid_draws": len(metrics["byte_reduction"]),
+            },
+            "estimated_unit_reduction": {
+                "estimate": candidate["estimated_unit_reduction_vs_baseline"],
+                **interval(metrics["token_reduction"]),
+                "valid_draws": len(metrics["token_reduction"]),
+            },
+        }
+    return {
+        "method": "paired case bootstrap percentile interval",
+        "draws": draws,
+        "seed": seed,
+        "baseline": baseline_name,
+        "strategies": results,
+        "limits": [
+            "Intervals resample benchmark cases with replacement and keep strategy results paired.",
+            "Intervals describe sensitivity to these cases; author-selected cases are not a random sample of production tasks.",
+            "Size reduction intervals are undefined when sampled baseline output has zero bytes or tokens.",
+        ],
+    }
 
 
 def _token_counter(tokenizer: str | None) -> tuple[Callable[[str], int], str]:
@@ -326,6 +429,14 @@ def render_context_html(report: dict[str, Any]) -> str:
         f"<td>{_percent(values['estimated_unit_reduction_vs_baseline'])}</td>"
         f"<td>{values['extra_calls_vs_baseline']:+}</td></tr>"
         for name, values in report["strategies"].items()
+    )
+    bootstrap_rows = "".join(
+        "<tr>"
+        f"<th scope=\"row\">{html.escape(name)}</th>"
+        f"<td>{_interval_text(values['evidence_recall_difference'])}</td>"
+        f"<td>{_interval_text(values['byte_reduction'])}</td>"
+        f"<td>{_interval_text(values['estimated_unit_reduction'])}</td></tr>"
+        for name, values in report["paired_case_bootstrap"]["strategies"].items()
     )
     case_sections = []
     for case in report["cases"]:
@@ -410,6 +521,7 @@ section{{margin-top:2rem}}@media(max-width:600px){{body{{margin:1rem auto;paddin
 <p>Benchmark <code>{html.escape(report['benchmark_id'])}</code>. Baseline strategy <code>{html.escape(report['baseline'])}</code>.</p>
 <p class="note">Token measurement: {html.escape(report['method']['size_estimate'])}. Evidence recall uses exact matches. Forbidden-text checks apply case-folded NFKC normalization, remove Unicode format controls, and collapse whitespace before substring matching. Micro recall weights evidence items equally. Macro recall weights cases equally. Worst-case recall reports the lowest case score. These measurements cover tool output only. They do not detect paraphrases or assess meaning, model answer quality, or hidden prompt tokens. Gate status: <strong>{html.escape(report['gate']['status'])}</strong>.</p>
 <h2>Aggregate results</h2><div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable aggregate strategy results"><table><caption>Aggregate strategy results</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Calls</th><th scope="col">Output bytes</th><th scope="col">Token estimate</th><th scope="col">Evidence recall, micro</th><th scope="col">Evidence recall, macro by case</th><th scope="col">Worst-case evidence recall</th><th scope="col">Forbidden text retained</th><th scope="col">Byte change vs baseline</th><th scope="col">Token estimate change</th><th scope="col">Extra calls</th></tr></thead><tbody>{summary_rows}</tbody></table></div>
+<h2>Paired case uncertainty</h2><p>Percentile intervals use {report['paired_case_bootstrap']['draws']} paired case resamples. Recall values are candidate minus baseline. Size values are reductions; positive values mean smaller outputs. These intervals describe this benchmark set only.</p><div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable paired case bootstrap results"><table><caption>Paired case bootstrap intervals</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Macro evidence recall change</th><th scope="col">Byte reduction</th><th scope="col">Estimated token reduction</th></tr></thead><tbody>{bootstrap_rows}</tbody></table></div>
 {gate_failure_section}
 {''.join(case_sections)}</body></html>\n"""
 
@@ -441,6 +553,23 @@ def _reduction(baseline: int, candidate: int) -> float | None:
     if baseline == 0:
         return 0.0 if candidate == 0 else None
     return (baseline - candidate) / baseline
+
+
+def _percentile(values: list[float], fraction: float) -> float:
+    position = (len(values) - 1) * fraction
+    lower = int(position)
+    upper = min(lower + 1, len(values) - 1)
+    weight = position - lower
+    return values[lower] * (1 - weight) + values[upper] * weight
+
+
+def _interval_text(value: dict[str, Any]) -> str:
+    estimate = _percent(value["estimate"])
+    lower = value["lower"]
+    upper = value["upper"]
+    if lower is None or upper is None:
+        return f"{estimate}; interval unavailable"
+    return f"{estimate} [{_percent(lower)}, {_percent(upper)}]"
 
 
 def _percent(value: float | None) -> str:
