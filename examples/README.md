@@ -2,7 +2,7 @@
 
 - `suite.json`: versioned deterministic assertions keyed by stable `tracebench.case_id` values.
 - `context-budget-suite.json`: a per-case input-token budget combined with approval and forbidden-tool checks. On the synthetic pair, the candidate meets the token budget but still fails the workflow checks.
-- `context-benchmark.json`: synthetic full, compact, and truncated tool outputs for the `context-benchmark` command.
+- `context-benchmark.json`: seven synthetic output workloads for full, compact, and truncated tool-output strategies. It includes logs, structured inventory, Unicode, untrusted instructions, and low-value compaction. It checks evidence retention and flags extra calls when the byte reduction is small. It does not measure model answer quality.
 - `retrieval-benchmark.json`: 20 synthetic knowledge chunks, queries with both lexical matches and a paraphrase gap, and hand-authored relevance labels for the SQLite FTS5 precision/recall and output-size benchmark.
 - `hindsight-recall-suite.json` and its paired traces: Hindsight-shaped OpenTelemetry spans are checked for the expected memory bank; the candidate uses a different bank.
 - `baseline.otlp.json`: valid four-case OTLP JSON export; all assertions pass.

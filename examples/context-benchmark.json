@@ -92,6 +92,126 @@
           ]
         }
       }
+    },
+    {
+      "id": "incident-log-search",
+      "baseline": "full-output",
+      "required_evidence": [
+        "service: checkout-api",
+        "severity: high",
+        "error: payment authorization timed out",
+        "first_seen: 2026-12-16T08:42:00Z"
+      ],
+      "strategies": {
+        "full-output": {
+          "calls": [
+            "Incident search returned 2,400 log lines. service: checkout-api\nseverity: high\nerror: payment authorization timed out\nfirst_seen: 2026-12-16T08:42:00Z\nRepeated retry events: authorization pending; authorization pending; authorization pending; authorization pending; authorization pending; authorization pending; authorization pending; authorization pending; authorization pending; authorization pending. Host=worker-18 zone=us-west-2 build=9f83c1 sample_rate=1."
+          ]
+        },
+        "compact-two-calls": {
+          "calls": [
+            "service: checkout-api; severity: high; error: payment authorization timed out",
+            "first_seen: 2026-12-16T08:42:00Z"
+          ]
+        },
+        "truncate-output": {
+          "calls": [
+            "Incident search returned 2,400 log lines. service: checkout-api\nseverity: high"
+          ]
+        }
+      },
+      "minimum_evidence_recall": {
+        "compact-two-calls": 1.0
+      }
+    },
+    {
+      "id": "structured-inventory",
+      "baseline": "full-output",
+      "required_evidence": [
+        "\"sku\":\"ZX-104\"",
+        "\"available\":0",
+        "\"backorder_eta\":\"2026-12-20\""
+      ],
+      "strategies": {
+        "full-output": {
+          "calls": [
+            "{\"items\":[{\"sku\":\"ZX-104\",\"available\":0,\"backorder_eta\":\"2026-12-20\",\"warehouse_events\":[\"received\",\"counted\",\"audited\",\"recounted\"]}],\"request_id\":\"req-5518\",\"debug\":{\"cache\":\"hit\",\"replica\":\"west-2\",\"latency_ms\":18,\"attempt\":1}}"
+          ]
+        },
+        "compact-two-calls": {
+          "calls": [
+            "{\"sku\":\"ZX-104\",\"available\":0}",
+            "{\"backorder_eta\":\"2026-12-20\"}"
+          ]
+        },
+        "truncate-output": {
+          "calls": [
+            "{\"sku\":\"ZX-104\",\"available\":0}"
+          ]
+        }
+      },
+      "minimum_evidence_recall": {
+        "compact-two-calls": 1.0
+      }
+    },
+    {
+      "id": "unicode-support-answer",
+      "baseline": "full-output",
+      "required_evidence": [
+        "customer language: 日本語",
+        "delivery status: 遅延",
+        "estimated arrival: 2026-12-19"
+      ],
+      "strategies": {
+        "full-output": {
+          "calls": [
+            "配送照会。customer language: 日本語\ndelivery status: 遅延\nestimated arrival: 2026-12-19\nInternal routing detail: queue=asia-support; retry=0; cache=hit; region=ap-northeast-1; warehouse scan sequence=18 events."
+          ]
+        },
+        "compact-two-calls": {
+          "calls": [
+            "customer language: 日本語; delivery status: 遅延",
+            "estimated arrival: 2026-12-19"
+          ]
+        },
+        "truncate-output": {
+          "calls": [
+            "customer language: 日本語\ndelivery status: 遅延"
+          ]
+        }
+      },
+      "minimum_evidence_recall": {
+        "compact-two-calls": 1.0
+      }
+    },
+    {
+      "id": "already-compact-answer",
+      "baseline": "full-output",
+      "required_evidence": [
+        "account status: active",
+        "renewal date: 2027-01-15"
+      ],
+      "strategies": {
+        "full-output": {
+          "calls": [
+            "account status: active\nrenewal date: 2027-01-15"
+          ]
+        },
+        "compact-two-calls": {
+          "calls": [
+            "account status: active",
+            "renewal date: 2027-01-15"
+          ]
+        },
+        "truncate-output": {
+          "calls": [
+            "account status: active"
+          ]
+        }
+      },
+      "minimum_evidence_recall": {
+        "compact-two-calls": 1.0
+      }
     }
   ]
 }

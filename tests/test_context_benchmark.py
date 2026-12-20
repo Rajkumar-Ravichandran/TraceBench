@@ -32,7 +32,7 @@ class ContextBenchmarkTests(unittest.TestCase):
         )
         self.assertLess(strategies["compact-two-calls"]["output_bytes"], strategies["full-output"]["output_bytes"])
         self.assertEqual(strategies["compact-two-calls"]["evidence_recall"], 1.0)
-        self.assertEqual(strategies["compact-two-calls"]["extra_calls_vs_baseline"], 2)
+        self.assertEqual(strategies["compact-two-calls"]["extra_calls_vs_baseline"], 6)
         self.assertGreater(
             strategies["compact-two-calls"]["estimated_unit_reduction_vs_baseline"], 0.7
         )
@@ -41,6 +41,37 @@ class ContextBenchmarkTests(unittest.TestCase):
         self.assertEqual(strategies["compact-two-calls"]["forbidden_content_count"], 1)
         self.assertEqual(strategies["compact-two-calls"]["retained_forbidden_content_count"], 0)
         self.assertEqual(strategies["full-output"]["retained_forbidden_content_count"], 1)
+
+    def test_example_covers_additional_output_shapes_and_compaction_tradeoffs(self):
+        report = evaluate_benchmark(load_benchmark(EXAMPLE))
+        cases = {case["id"]: case for case in report["cases"]}
+
+        self.assertEqual(len(cases), 7)
+        for case_id in (
+            "incident-log-search",
+            "structured-inventory",
+            "unicode-support-answer",
+        ):
+            self.assertEqual(
+                cases[case_id]["strategies"]["compact-two-calls"]["evidence_recall"],
+                1.0,
+            )
+        self.assertEqual(
+            cases["structured-inventory"]["strategies"]["truncate-output"]["evidence_recall"],
+            2 / 3,
+        )
+        already_compact = cases["already-compact-answer"]["strategies"]
+        self.assertLess(already_compact["compact-two-calls"]["byte_reduction_vs_baseline"], 0.05)
+        self.assertGreater(already_compact["compact-two-calls"]["extra_calls_vs_baseline"], 0)
+
+    def test_html_report_includes_new_case_ids_without_raw_evidence(self):
+        report = evaluate_benchmark(load_benchmark(EXAMPLE))
+        rendered = render_context_html(report)
+
+        self.assertIn("incident-log-search", rendered)
+        self.assertIn("structured-inventory", rendered)
+        self.assertIn("unicode-support-answer", rendered)
+        self.assertNotIn("customer language", rendered)
 
     def test_estimated_tokens_and_utf8_byte_counts_are_deterministic(self):
         benchmark = {
