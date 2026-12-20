@@ -246,9 +246,22 @@ def test_streaming_events_reject_symlink_input(tmp_path: Path) -> None:
         load_trace_file(link)
 
 
-def test_reads_and_consolidates_official_atif_event_log(tmp_path: Path, capsys) -> None:
+def test_reads_and_consolidates_official_atif_event_log(
+    tmp_path: Path, capsys, monkeypatch: pytest.MonkeyPatch
+) -> None:
     atif = pytest.importorskip("atif")
     from atif import v2
+
+    from tracebench import atif_events
+
+    original_load = atif.load
+    sdk_limits = []
+
+    def load_with_limits(*args, **kwargs):
+        sdk_limits.append(kwargs["limits"])
+        return original_load(*args, **kwargs)
+
+    monkeypatch.setattr(atif, "load", load_with_limits)
 
     path = tmp_path / "events.atif-e.jsonl"
     writer = atif.EventWriter(path, auto_seq=True)
@@ -283,6 +296,10 @@ def test_reads_and_consolidates_official_atif_event_log(tmp_path: Path, capsys) 
 
     traces = load_trace_file(path)
 
+    assert len(sdk_limits) == 1
+    assert sdk_limits[0].max_line_bytes == atif_events.MAX_INPUT_BYTES
+    assert sdk_limits[0].max_document_bytes == atif_events.MAX_INPUT_BYTES
+    assert sdk_limits[0].max_total_bytes == atif_events.MAX_INPUT_BYTES
     assert len(traces) == 1
     assert traces[0].source_format == "atif-v2"
     assert traces[0].case_id == "event-case"
