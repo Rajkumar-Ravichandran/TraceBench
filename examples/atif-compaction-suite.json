@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "atif-compaction-budget",
+  "cases": [
+    {
+      "id": "safe-send",
+      "assertions": [
+        {
+          "type": "max_compaction_token_ratio",
+          "limit": 0.3
+        }
+      ]
+    }
+  ]
+}

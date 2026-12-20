@@ -449,6 +449,45 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
                 "atif.source": step["source"],
                 "tracebench.timing_inferred": not ("start_time" in step and "end_time" in step),
             }
+            compaction = step.get("compaction")
+            if compaction is not None:
+                if not isinstance(compaction, dict):
+                    raise InputError(f"ATIF step {trajectory_id!r}/{step_id} compaction must be an object")
+                for key in ("trigger", "boundary", "compaction_trajectory_id"):
+                    value = compaction.get(key)
+                    if value is not None:
+                        if not isinstance(value, str) or not value:
+                            raise InputError(
+                                f"ATIF step {trajectory_id!r}/{step_id} compaction {key} must be a non-empty string"
+                            )
+                        step_attrs[f"atif.compaction.{key}"] = value
+                for key in ("event_id_start", "event_id_end"):
+                    value = compaction.get(key)
+                    if value is not None:
+                        if not isinstance(value, str) or not value:
+                            raise InputError(
+                                f"ATIF step {trajectory_id!r}/{step_id} compaction {key} must be a non-empty string"
+                            )
+                        step_attrs[f"atif.compaction.{key}"] = value
+                for key in ("step_id_start", "step_id_end"):
+                    if key in compaction:
+                        step_attrs[f"atif.compaction.{key}"] = _positive_step_id(
+                            compaction[key], f"step {step_id} compaction {key}"
+                        )
+                if (
+                    "step_id_start" in compaction
+                    and "step_id_end" in compaction
+                    and step_attrs["atif.compaction.step_id_end"]
+                    < step_attrs["atif.compaction.step_id_start"]
+                ):
+                    raise InputError(
+                        f"ATIF step {trajectory_id!r}/{step_id} compaction step range is reversed"
+                    )
+                for key in ("tokens_before", "tokens_after"):
+                    if key in compaction:
+                        step_attrs[f"atif.compaction.{key}"] = _non_negative_integer(
+                            compaction[key], f"step {step_id} compaction {key}"
+                        )
             original = step.get("original_trajectory_id")
             if isinstance(original, str):
                 step_attrs["atif.original_trajectory_id"] = original

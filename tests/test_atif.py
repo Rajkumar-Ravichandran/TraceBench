@@ -11,7 +11,7 @@ import pytest
 from tracebench.atif import load_atif
 from tracebench.cli import main
 from tracebench.errors import InputError
-from tracebench.evaluate import score
+from tracebench.evaluate import load_suite, score
 from tracebench.otel import load_trace_file
 
 EXAMPLE = Path(__file__).parents[1] / "examples" / "atif-v2-demo.jsonl"
@@ -83,6 +83,94 @@ def test_atif_step_output_tokens_are_enforced_by_budget_assertion(tmp_path: Path
     assert assertion["status"] == "fail"
     assert assertion["actual"] == 12
     assert assertion["attribute"] == "gen_ai.usage.output_tokens"
+
+
+def test_atif_compaction_metadata_supports_token_ratio_gates(tmp_path: Path) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    final_step = next(
+        record["step"]
+        for record in records
+        if record.get("type") == "step"
+        and record.get("trajectory_id") == "case-safe-send"
+        and record["step"].get("step_id") == 3
+    )
+    final_step["compaction"] = {
+        "trigger": "limit",
+        "boundary": "replace",
+        "step_id_start": 1,
+        "step_id_end": 2,
+        "tokens_before": "12000",
+        "tokens_after": 3000,
+    }
+    path = tmp_path / "compaction.atif.jsonl"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+    traces = load_atif(path)
+    root = next(trace for trace in traces if trace.case_id == "safe-send")
+    compaction_span = next(span for span in root.spans if span.attributes.get("atif.step_id") == 3)
+    assert compaction_span.attributes["atif.compaction.trigger"] == "limit"
+    assert compaction_span.attributes["atif.compaction.boundary"] == "replace"
+    assert compaction_span.attributes["atif.compaction.step_id_start"] == 1
+
+    suite = {
+        "schema_version": 1,
+        "id": "compaction-budget",
+        "cases": [{
+            "id": "safe-send",
+            "assertions": [{"type": "max_compaction_token_ratio", "limit": 0.3}],
+        }],
+    }
+    report = score(suite, traces)
+    assert report["cases"][0]["assertions"][0]["status"] == "pass"
+    assert report["cases"][0]["assertions"][0]["actual"] == [0.25]
+
+    final_step["compaction"]["tokens_after"] = 4200
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+    report = score(suite, load_atif(path))
+    assert report["cases"][0]["assertions"][0]["status"] == "fail"
+
+
+def test_atif_compaction_ratio_is_not_evaluable_without_both_counts(tmp_path: Path) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    final_step = next(
+        record["step"]
+        for record in records
+        if record.get("type") == "step"
+        and record.get("trajectory_id") == "case-safe-send"
+        and record["step"].get("step_id") == 3
+    )
+    final_step["compaction"] = {"tokens_before": 12000}
+    path = tmp_path / "compaction-missing-count.atif.jsonl"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+    suite = {
+        "schema_version": 1,
+        "id": "compaction-missing-count",
+        "cases": [{
+            "id": "safe-send",
+            "assertions": [{"type": "max_compaction_token_ratio", "limit": 0.5}],
+        }],
+    }
+    assertion = score(suite, load_atif(path))["cases"][0]["assertions"][0]
+
+    assert assertion["status"] == "not_evaluable"
+    assert "missing or invalid token counts" in assertion["message"]
+
+
+@pytest.mark.parametrize("limit", [-0.1, float("nan"), True])
+def test_rejects_invalid_compaction_ratio_limit(tmp_path: Path, limit: float) -> None:
+    suite = {
+        "schema_version": 1,
+        "id": "invalid-compaction-budget",
+        "cases": [{
+            "id": "safe-send",
+            "assertions": [{"type": "max_compaction_token_ratio", "limit": limit}],
+        }],
+    }
+
+    path = tmp_path / "invalid-compaction-suite.json"
+    path.write_text(json.dumps(suite), encoding="utf-8")
+
+    with pytest.raises(InputError, match="finite and non-negative"):
+        load_suite(path)
 
 
 def test_scores_parallel_a2a_actions_and_rejects_sequential_candidate(tmp_path: Path) -> None:

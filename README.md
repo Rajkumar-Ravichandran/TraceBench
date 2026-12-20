@@ -74,6 +74,14 @@ tracebench score --suite examples/atif-demo-suite.json \
   --json-out output/atif-report.json
 ```
 
+The same fixture records a context compaction. Check its 25% token ratio against the 30% limit:
+
+```bash
+tracebench score --suite examples/atif-compaction-suite.json \
+  --traces examples/atif-v2-demo.jsonl \
+  --json-out output/atif-compaction-report.json
+```
+
 The reader checks populated manifest fields, trajectory-before-step ordering, and ascending step IDs. Timing checks return `not_evaluable` when ATIF omits a step or action start or end time. TraceBench does not infer timing or download external output blobs. This adapter maps the ATIF fields used by TraceBench; it is not a full ATIF conformance validator.
 Step IDs accept JSON integers and decimal-string integers. Other string forms, booleans, and non-positive values are invalid.
 
@@ -130,6 +138,7 @@ An evaluation suite is a versioned JSON file. Each case ID must match a trace at
 | `cross_span_value_not_contains` | A non-empty string from selected source spans does not appear in selected target span attributes. The report lists span IDs without copying the source value. It detects exact literal reuse only; it does not detect paraphrases, encoding, or channels absent from the trace. |
 | `max_latency_ms` | The elapsed trace duration is within a specified bound. |
 | `max_input_tokens` | The sum of reported input tokens in a case is within a non-negative integer limit. |
+| `max_compaction_token_ratio` | Every recorded ATIF v2 compaction keeps `tokens_after / tokens_before` within a finite, non-negative limit. Missing counts are not-evaluable. |
 | `max_output_tokens` | The sum of reported output tokens in a case is within a non-negative integer limit. |
 
 See [examples/suite.json](examples/suite.json) for a complete suite. Missing evidence is reported as `not_evaluable` and fails the gate by default; it is never silently counted as a pass. A missing required action is a failure. The importer reports partial parent topology so reviewers can see orphan spans without discarding otherwise useful trace evidence.
