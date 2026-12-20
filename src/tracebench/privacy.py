@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from fnmatch import fnmatchcase
 import re
+from fnmatch import fnmatchcase
 from typing import Any
 
 _SENSITIVE_KEY = re.compile(

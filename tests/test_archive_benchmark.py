@@ -74,7 +74,11 @@ class ArchiveBenchmarkTests(unittest.TestCase):
         self.assertEqual(observed_devices, ["cpu", "cpu"])
 
     def test_failed_restore_does_not_pass_gate(self) -> None:
-        from tracebench.archive_benchmark import _compress_gzip, _file_fingerprint, _measure_codec
+        from tracebench.archive_benchmark import (
+            _compress_gzip,
+            _file_fingerprint,
+            _measure_codec,
+        )
 
         def corrupt_decompress(archive: Path, restored: Path) -> None:
             restored.write_bytes(b"corrupt output")
@@ -110,9 +114,8 @@ class ArchiveBenchmarkTests(unittest.TestCase):
         with patch(
             "tracebench.archive_benchmark.importlib.import_module",
             side_effect=ImportError("missing optional package"),
-        ):
-            with self.assertRaisesRegex(InputError, "tracebench\\[compression\\]"):
-                evaluate_archive_benchmark(self.inputs, include_ilogs=True)
+        ), self.assertRaisesRegex(InputError, "tracebench\\[compression\\]"):
+            evaluate_archive_benchmark(self.inputs, include_ilogs=True)
 
     def test_html_report_escapes_codec_and_omits_file_names(self) -> None:
         report = evaluate_archive_benchmark(self.inputs)
