@@ -14,7 +14,7 @@ authors = [{ name = "Rajkumar-Ravichandran" }]
 dependencies = []
 
 [project.optional-dependencies]
-atif = ["atif[pydantic]>=2.0,<3"]
+atif = ["atif[pydantic]>=2.0.0rc1,<3"]
 tokenizer = ["tiktoken>=0.14,<1"]
 
 [project.scripts]
