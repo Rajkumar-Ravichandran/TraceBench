@@ -334,6 +334,23 @@ Set optional `forbidden_content` values to list exact text that a strategy shoul
 
 The report includes matched and missing evidence text. Use synthetic or approved data, and review the report before sharing it. Default secret and personal-data redaction applies.
 
+### Review Context Mode benchmark exports
+
+Context Mode publishes offline benchmark exports with repeated byte and latency measurements, fixture hashes, and runtime metadata. TraceBench can summarize one export or compare two exports while it pairs only cases with the same ID, group, fixture hashes, and synthetic-data status. You can use the upstream benchmark export to try the command:
+
+```bash
+curl -fsSL \
+  https://raw.githubusercontent.com/mksglu/context-mode/f369b5c0c32b78455a3f26c3740412f99db90122/bench/results/2026-11-01-darwin-arm64.json \
+  -o /tmp/context-mode-benchmark.json
+tracebench context-mode-report /tmp/context-mode-benchmark.json \
+  --json-out output/context-mode-comparison.json \
+  --html-out output/context-mode-comparison.html
+```
+
+The report shows per-group measurements, including the different metrics used by sandbox, retrieval, continuity, hook, and overhead cases. It calculates byte savings only for cases that report both raw and context bytes. It does not combine the different benchmark groups into one byte-saving score. The comparison excludes failed or changed-input cases. It suppresses time metric deltas when OS, platform, architecture, Node version, CPU, core count, or RAM differs or is missing. The report omits case IDs, titles, commands, fixture names, and source text. It reports the count of upstream quality misses but does not treat that field as an answer-quality score. This adapter does not rerun Context Mode or validate task success, semantic evidence, or safety. Use `context-benchmark` with explicit evidence and forbidden-content checks for those local evaluations.
+
+The adapter targets Context Mode aggregate export schema `1`. It validates repeated metric ranges and fixture hashes, rejects duplicate JSON keys and case IDs, and caps input size and case count. Its weighted byte total is a sum of per-case medians. It is not a pooled measurement across raw runs.
+
 **Sandbox + FTS strategy:** [context-sandbox-lab](https://github.com/Rajkumar-Ravichandran/context-sandbox-lab) publishes a commit-pinned [`tracebench-with-sandbox.json`](https://github.com/Rajkumar-Ravichandran/context-sandbox-lab/blob/e519ff1410695b86b3d38d04f4759ca29e5bf54e/data/benchmarks/tracebench-with-sandbox.json) file (adds `sandbox-fts` alongside the bundled strategies). Download it, then pass the local file path to TraceBench. See [integrations/CONTEXT_SANDBOX.md](integrations/CONTEXT_SANDBOX.md).
 
 On this two-case example, `sandbox-fts` retains all required evidence but uses 1,294 output bytes across six calls. The `full-output` baseline uses 543 bytes across two calls. This fixture shows a trade-off and does not show an efficiency gain.
