@@ -19,6 +19,8 @@ def load_atif_events(path: str | Path) -> list[Trace]:
     """Consolidate an ATIF v2 event log, then read its trajectories with TraceBench."""
     source = Path(path)
     try:
+        if source.is_symlink() or not source.is_file():
+            raise InputError("ATIF event input must be a regular file, not a symlink")
         size = source.stat().st_size
     except OSError as exc:
         raise InputError(f"cannot read ATIF event file: {source}") from exc
@@ -31,7 +33,12 @@ def load_atif_events(path: str | Path) -> list[Trace]:
         raise InputError(_install_message()) from exc
 
     try:
-        events = atif.load(source, format="v2_events")
+        limits = atif.ReadLimits(
+            max_line_bytes=MAX_INPUT_BYTES,
+            max_document_bytes=MAX_INPUT_BYTES,
+            max_total_bytes=MAX_INPUT_BYTES,
+        )
+        events = atif.load(source, format="v2_events", limits=limits)
         trajectories = atif.hydrate(atif.consolidate(events), recompute=False)
         from .atif import load_atif_text
 

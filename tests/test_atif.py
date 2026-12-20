@@ -31,6 +31,10 @@ def test_reads_consolidated_trajectories_and_preserves_branch_identity() -> None
     assert branch.case_id is None
     assert branch.parent_trajectory_id == "case-safe-send"
     assert branch.parent_reason == "retry"
+    assert {span.attributes["atif.agent.name"] for span in root.spans} == {"demo-harness"}
+    assert {span.attributes["atif.agent.model.name"] for span in root.spans} == {"offline-example"}
+    assert {span.attributes["atif.agent.name"] for span in branch.spans} == {"retry-worker"}
+    assert {span.attributes["atif.agent.model.name"] for span in branch.spans} == {"offline-worker"}
     assert {span.tool_name for span in root.spans} >= {"request_approval", "send_email"}
 
 
@@ -233,9 +237,35 @@ def test_streaming_events_obey_the_trace_input_size_limit(
         load_trace_file(path)
 
 
-def test_reads_and_consolidates_official_atif_event_log(tmp_path: Path, capsys) -> None:
+def test_streaming_events_reject_symlink_input(tmp_path: Path) -> None:
+    source = tmp_path / "source.atif-e.jsonl"
+    source.write_text(
+        '{"type":"meta","meta":{"schema_version":"ATIF-v2.0","document_type":"events"}}\n',
+        encoding="utf-8",
+    )
+    link = tmp_path / "linked.atif-e.jsonl"
+    link.symlink_to(source)
+
+    with pytest.raises(InputError, match="regular file, not a symlink"):
+        load_trace_file(link)
+
+
+def test_reads_and_consolidates_official_atif_event_log(
+    tmp_path: Path, capsys, monkeypatch: pytest.MonkeyPatch
+) -> None:
     atif = pytest.importorskip("atif")
     from atif import v2
+
+    from tracebench import atif_events
+
+    original_load = atif.load
+    sdk_limits = []
+
+    def load_with_limits(*args, **kwargs):
+        sdk_limits.append(kwargs["limits"])
+        return original_load(*args, **kwargs)
+
+    monkeypatch.setattr(atif, "load", load_with_limits)
 
     path = tmp_path / "events.atif-e.jsonl"
     writer = atif.EventWriter(path, auto_seq=True)
@@ -270,6 +300,10 @@ def test_reads_and_consolidates_official_atif_event_log(tmp_path: Path, capsys) 
 
     traces = load_trace_file(path)
 
+    assert len(sdk_limits) == 1
+    assert sdk_limits[0].max_line_bytes == atif_events.MAX_INPUT_BYTES
+    assert sdk_limits[0].max_document_bytes == atif_events.MAX_INPUT_BYTES
+    assert sdk_limits[0].max_total_bytes == atif_events.MAX_INPUT_BYTES
     assert len(traces) == 1
     assert traces[0].source_format == "atif-v2"
     assert traces[0].case_id == "event-case"
@@ -305,6 +339,54 @@ def test_rejects_atif_v2_without_minor_version(tmp_path: Path) -> None:
     path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
 
     with pytest.raises(InputError, match="ATIF v2.x"):
+        load_atif(path)
+
+
+def test_accepts_matching_partial_manifest_preview(tmp_path: Path) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    records[0]["meta"]["manifest"] = {"trajectories": [{
+        "trajectory_id": "case-safe-send",
+        "session_id": "session-demo",
+        "trajectory": {"agent": {"name": "demo-harness"}, "step_count": 3},
+    }]}
+    path = tmp_path / "matching-manifest.atif.jsonl"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+
+    assert len(load_atif(path)) == 2
+
+
+@pytest.mark.parametrize("manifest_edit, message", [
+    (lambda manifest: manifest["trajectories"][0]["trajectory"].update(step_count=4), "does not match"),
+    (lambda manifest: manifest["trajectories"].append(manifest["trajectories"][0]), "duplicate"),
+    (lambda manifest: manifest["trajectories"][0].update(trajectory_id="missing"), "no body record"),
+    (lambda manifest: manifest.update(trajectories={}), "must be an array"),
+])
+def test_rejects_invalid_manifest_preview(tmp_path: Path, manifest_edit, message: str) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    records[0]["meta"]["manifest"] = {"trajectories": [{
+        "trajectory_id": "case-safe-send",
+        "trajectory": {"agent": {"name": "demo-harness"}, "step_count": 3},
+    }]}
+    manifest_edit(records[0]["meta"]["manifest"])
+    path = tmp_path / "invalid-manifest.atif.jsonl"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+
+    with pytest.raises(InputError, match=message):
+        load_atif(path)
+
+
+def test_manifest_preview_does_not_treat_boolean_as_integer(tmp_path: Path) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    trajectory = next(record for record in records if record.get("type") == "trajectory")
+    trajectory["trajectory"]["first_step_id"] = 1
+    records[0]["meta"]["manifest"] = {"trajectories": [{
+        "trajectory_id": "case-safe-send",
+        "trajectory": {"first_step_id": True},
+    }]}
+    path = tmp_path / "typed-manifest.atif.jsonl"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+
+    with pytest.raises(InputError, match="does not match"):
         load_atif(path)
 
 

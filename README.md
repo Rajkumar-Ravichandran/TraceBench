@@ -63,6 +63,8 @@ tracebench score --suite examples/atif-demo-suite.json \
 
 TraceBench consolidates the event log with the official ATIF SDK in memory, then applies the same trajectory checks without writing a consolidated copy to disk. The event input uses the same 25 MiB limit as other trace inputs. The base TraceBench install remains dependency-free.
 
+When an input header includes `meta.manifest`, TraceBench checks each listed session and trajectory preview against its body record. It rejects duplicate, missing, or mismatched preview entries before scoring. Partial previews are valid. Body records remain the source of evaluation data.
+
 Tool assertions can match the raw ATIF action name or its canonical action type. For example, `shell_command` can match `Bash`, `exec_command`, or another harness name when the action supplies that canonical type.
 
 ```bash
