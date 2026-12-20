@@ -203,7 +203,45 @@ def test_rejects_non_contiguous_steps_or_wrong_step_count(tmp_path: Path, mutati
     path = tmp_path / f"invalid-{mutation}.atif.jsonl"
     path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
 
-    with pytest.raises(InputError, match="contiguous|step_count"):
+    with pytest.raises(InputError, match="ascending order|contiguous|step_count"):
+        load_atif(path)
+
+
+def test_validates_populated_manifest_fields_and_decimal_string_counts(tmp_path: Path) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    trajectory = next(record for record in records if record.get("type") == "trajectory")
+    trajectory["trajectory"]["step_count"] = "3"
+    trajectory["trajectory"]["first_step_id"] = "1"
+    records[0]["meta"]["manifest"] = {"trajectories": [{
+        "type": "trajectory",
+        "session_id": "session-demo",
+        "trajectory_id": "case-safe-send",
+        "trajectory": {"agent": {"name": "demo-harness"}, "step_count": "3"},
+    }]}
+    path = tmp_path / "manifest.atif.jsonl"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+
+    assert len(load_atif(path)) == 2
+
+    records[0]["meta"]["manifest"]["trajectories"][0]["trajectory"]["agent"]["name"] = "wrong"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+    with pytest.raises(InputError, match="does not match its body record"):
+        load_atif(path)
+
+
+@pytest.mark.parametrize("mutation", ["step-before-trajectory", "step-out-of-order"])
+def test_rejects_invalid_trajectory_step_record_order(tmp_path: Path, mutation: str) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    trajectory_index = next(i for i, row in enumerate(records) if row.get("type") == "trajectory")
+    step_indices = [i for i, row in enumerate(records) if row.get("type") == "step"]
+    if mutation == "step-before-trajectory":
+        records[trajectory_index], records[step_indices[0]] = records[step_indices[0]], records[trajectory_index]
+    else:
+        records[step_indices[0]], records[step_indices[1]] = records[step_indices[1]], records[step_indices[0]]
+    path = tmp_path / f"invalid-order-{mutation}.atif.jsonl"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+
+    with pytest.raises(InputError, match="before trajectory|ascending order"):
         load_atif(path)
 
 
@@ -400,10 +438,11 @@ def test_validate_command_detects_atif_content_header(capsys) -> None:
 
 def test_empty_trajectory_does_not_crash_latency_check(tmp_path: Path) -> None:
     path = tmp_path / "empty-trajectory.jsonl"
-    path.write_text("\n".join([
-        '{"type":"meta","meta":{"schema_version":"ATIF-v2.0","document_type":"trajectories"}}',
-        '{"type":"trajectory","trajectory_id":"empty","trajectory":{"agent":{"name":"demo"},"status":"completed","step_count":0}}',
-    ]) + "\n", encoding="utf-8")
+    path.write_text(
+        '{"type":"meta","meta":{"schema_version":"ATIF-v2.0","document_type":"trajectories"}}\n'
+        '{"type":"trajectory","trajectory_id":"empty","trajectory":{"agent":{"name":"demo"},"status":"completed","step_count":0}}\n',
+        encoding="utf-8",
+    )
 
     report = score(
         {"schema_version": 1, "id": "empty", "cases": [{
