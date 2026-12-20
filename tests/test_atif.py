@@ -14,6 +14,7 @@ from tracebench.evaluate import score
 from tracebench.otel import load_trace_file
 
 EXAMPLE = Path(__file__).parents[1] / "examples" / "atif-v2-demo.jsonl"
+A2A_EXAMPLE = Path(__file__).parents[1] / "examples" / "atif-a2a-demo.jsonl"
 
 
 def test_reads_consolidated_trajectories_and_preserves_branch_identity() -> None:
@@ -50,6 +51,32 @@ def test_scores_actions_arguments_final_response_and_redacts_content() -> None:
     assert report["summary"]["extra_cases"] == 0
     assert report["trajectory_lineage"][1]["parent_reason"] == "retry"
     assert "private@example.com" not in json.dumps(report)
+
+
+def test_scores_parallel_a2a_actions_and_rejects_sequential_candidate(tmp_path: Path) -> None:
+    examples = Path(__file__).parents[1] / "examples"
+    suite = json.loads((examples / "atif-a2a-suite.json").read_text(encoding="utf-8"))
+    baseline = score(suite, load_atif(A2A_EXAMPLE))
+
+    records = [json.loads(line) for line in A2A_EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    for action in records[4]["step"]["actions"]:
+        if action["name"] == "a2a.risk-agent":
+            action["start_time"] = "2026-12-20T00:00:03.010Z"
+            action["end_time"] = "2026-12-20T00:00:03.050Z"
+    candidate_path = tmp_path / "sequential-a2a.atif.jsonl"
+    candidate_path.write_text(
+        "\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8"
+    )
+    candidate = score(suite, load_atif(candidate_path))
+
+    parallel_result = baseline["cases"][0]["assertions"][2]
+    sequential_result = candidate["cases"][0]["assertions"][2]
+    assert baseline["summary"]["status"] == "pass"
+    assert parallel_result["overlap_ms"] == pytest.approx(1600)
+    assert parallel_result["join_delay_ms"] == pytest.approx(100)
+    assert candidate["summary"]["status"] == "fail"
+    assert sequential_result["status"] == "fail"
+    assert "did not overlap" in sequential_result["message"]
 
 
 def test_incomplete_atif_timing_does_not_claim_order_or_latency(tmp_path: Path) -> None:

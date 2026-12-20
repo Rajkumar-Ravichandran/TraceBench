@@ -63,6 +63,18 @@ tracebench score --suite examples/atif-demo-suite.json \
 
 Timing checks return `not_evaluable` when ATIF omits a step or action start or end time. TraceBench does not infer timing, download external output blobs, or read streaming `.atif-e.jsonl` files. Consolidate events first. This adapter maps the ATIF fields used by TraceBench; it is not a full ATIF conformance validator.
 
+### A2A-style parallel delegation
+
+The [OpenAI Agents SDK](https://github.com/openai/openai-agents-python) now has optional Agent2Agent support. This offline ATIF example shows two delegated agent actions running in parallel, followed by a merge action. TraceBench checks recorded overlap, merge timing, tool errors, and parent links:
+
+```bash
+tracebench score --suite examples/atif-a2a-suite.json \\
+  --traces examples/atif-a2a-demo.jsonl \\
+  --json-out output/atif-a2a-report.json
+```
+
+The fixture is synthetic. It does not start an A2A client or prove that remote agents ran. Change the risk-agent timestamps to `2026-12-20T00:00:03.010Z` and `2026-12-20T00:00:03.050Z` to see the overlap assertion fail.
+
 ## What it checks
 
 An evaluation suite is a versioned JSON file. Each case ID must match a trace attribute named `tracebench.case_id` or `test.case_id`. Each case contains deterministic assertions:
