@@ -213,7 +213,7 @@ def _preview_matches(preview: Any, body: Any) -> bool:
     return type(preview) is type(body) and preview == body
 
 
-def _validate_manifest(
+def _validate_manifest_bodies(
     manifest: Any,
     sessions: dict[str, dict[str, Any]],
     trajectories: dict[str, dict[str, Any]],
@@ -245,11 +245,14 @@ def _validate_manifest(
             preview_body = preview.get(body_key, {})
             if not isinstance(preview_body, dict) or not _preview_matches(preview_body, body):
                 raise InputError(f"ATIF meta.manifest {record_kind} {identifier!r} does not match its body")
-            if kind == "trajectories" and "session_id" in preview:
-                if preview["session_id"] != trajectory_sessions.get(identifier):
-                    raise InputError(
-                        f"ATIF meta.manifest trajectory {identifier!r} session_id does not match its body"
-                    )
+            if (
+                kind == "trajectories"
+                and "session_id" in preview
+                and preview["session_id"] != trajectory_sessions.get(identifier)
+            ):
+                raise InputError(
+                    f"ATIF meta.manifest trajectory {identifier!r} session_id does not match its body"
+                )
 
 
 def load_atif(path: str | Path) -> list[Trace]:
@@ -347,7 +350,9 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
     if not trajectories:
         raise InputError("ATIF file contains no trajectory records")
     if "manifest" in meta:
-        _validate_manifest(meta["manifest"], session_bodies, trajectories, session_ids)
+        _validate_manifest_bodies(
+            meta["manifest"], session_bodies, trajectories, session_ids
+        )
     unknown_steps = sorted(set(steps) - set(trajectories))
     if unknown_steps:
         raise InputError(f"ATIF steps reference unknown trajectories: {', '.join(unknown_steps)}")
