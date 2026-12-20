@@ -348,6 +348,19 @@ tracebench context-benchmark \
   --html-out output/context-with-sandbox.html
 ```
 
+### Compare repeated agent harness runs
+
+`harness-benchmark` compares two harnesses on the same tasks and model. Give it at least two tasks and two paired trial blocks per task. Each trial block has one result from each harness, with a verifier outcome, measured cost, and elapsed time. Use one block ID for results collected under the same planned conditions. Randomize or interleave harness order when you collect the runs.
+
+```bash
+tracebench harness-benchmark examples/harness-benchmark.json \
+  --bootstrap 2000 --seed 42 \
+  --json-out output/harness-benchmark.json \
+  --html-out output/harness-benchmark.html
+```
+
+The evaluator gives each task equal weight, then averages trials within each task. Its hierarchical paired bootstrap resamples tasks and paired trial blocks. It reports candidate-minus-baseline differences for success rate in percentage points, cost in USD, and duration in seconds. The bootstrap interval measures uncertainty for the selected tasks and trial blocks. Small task sets can give unstable intervals. Review task-level results; do not read an interval as proof of general performance. TraceBench does not run a model or verifier, validate prices, or assess answer quality from these records. The bundled [example](examples/harness-benchmark.json) is synthetic and demonstrates the format only. The design addresses the repeated-run comparison problem in recent [agent-harness research](https://arxiv.org/abs/2612.02442); it does not reproduce that paper's results.
+
 ### Benchmark indexed retrieval
 
 `retrieval-benchmark` tests SQLite FTS5 BM25 over a fixed local chunk set. Add queries, labeled relevant chunk IDs, and one or more `top_k` cutoffs. The JSON and offline HTML reports show macro precision and recall at each cutoff, retrieval coverage, returned bytes, and a byte-based token estimate. Reports omit query text by default because queries can contain private or proprietary data. Use `--include-query-text` only when the report needs query text and you have reviewed it for disclosure. Source chunk text is never included in reports.
