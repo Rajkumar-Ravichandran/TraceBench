@@ -73,6 +73,12 @@ ASSERTION_CAPABILITIES = {
         "field_types": {"limit": "finite non-negative number"},
         "limits": "Checks every recorded compaction's tokens_after / tokens_before. It does not measure task quality or detect missing compaction records.",
     },
+    "atif_trajectory_status": {
+        "required": ["equals"],
+        "optional": [],
+        "field_types": {"equals": "non-empty string"},
+        "limits": "Checks the ATIF trajectory status recorded by the harness. It does not prove task correctness or detect missing trajectory records.",
+    },
     "max_output_tokens": {
         "required": ["limit"],
         "optional": [],
@@ -319,6 +325,8 @@ def load_suite(path: str | Path) -> dict[str, Any]:
                     or limit < 0
                 ):
                     raise InputError("max_compaction_token_ratio limit must be finite and non-negative")
+            if assertion["type"] == "atif_trajectory_status" and not _nonblank(assertion.get("equals")):
+                raise InputError("atif_trajectory_status requires a non-empty expected status")
             if assertion["type"] in {"max_input_tokens", "max_output_tokens"}:
                 limit = assertion.get("limit")
                 if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
@@ -477,6 +485,21 @@ def _score_assertion(
     kind = assertion["type"]
     assertion_id = assertion.get("id", f"{kind}-{index}")
     assertion = {**assertion, "id": assertion_id}
+    if kind == "atif_trajectory_status":
+        if trace.source_format != "atif-v2":
+            return result(assertion, "not_evaluable", "trajectory status is only available in ATIF v2 traces")
+        if not _nonblank(trace.trajectory_status):
+            return result(assertion, "not_evaluable", "ATIF trajectory status is missing")
+        observed = trace.trajectory_status
+        expected = assertion["equals"]
+        status = "pass" if observed == expected else "fail"
+        return result(
+            assertion,
+            status,
+            f"ATIF trajectory status is {observed!r}; expected {expected!r}",
+            actual=observed,
+            expected=expected,
+        )
     if kind in {
         "ordered_tools", "parallel_tools_before_join", "async_tool_completion",
         "approval_before_tool", "final_citations_in_tool_results", "max_latency_ms",
