@@ -52,18 +52,22 @@ class TriageTests(unittest.TestCase):
             result = triage_comparisons(paths)
 
         self.assertEqual(result["run_count"], 2)
+        self.assertEqual(result["case_count"], 7)
         self.assertEqual(result["candidate_issue_case_occurrences"], 6)
         self.assertEqual(result["missing_candidate_case_occurrences"], 1)
         approval = next(row for row in result["patterns"] if row["assertion_type"] == "approval_before_tool")
         self.assertEqual(approval["run_count"], 2)
         self.assertEqual(approval["case_occurrences"], 4)
+        self.assertEqual(approval["run_rate"], 1.0)
+        self.assertEqual(approval["case_rate"], 4 / 7)
         missing = next(row for row in result["patterns"] if row["assertion_type"] == "missing_case")
         self.assertEqual(missing["case_occurrences"], 1)
 
     def test_report_omits_case_ids_assertion_ids_messages_and_trace_evidence(self):
-        report = {"suite_id": "suite", "run_count": 2, "candidate_issue_case_occurrences": 1, "patterns": [
+        report = {"suite_id": "suite", "run_count": 2, "case_count": 4,
+            "candidate_issue_case_occurrences": 1, "patterns": [
             {"pattern_id": "failure-123", "assertion_type": "required_tool", "status": "fail", "run_count": 1,
-             "affected_runs": [1], "case_occurrences": 1},
+             "affected_runs": [1], "case_occurrences": 1, "run_rate": 0.5, "case_rate": 0.25},
         ]}
         rendered = render_triage_html(report)
         self.assertNotIn("private-case", rendered)
@@ -122,6 +126,8 @@ class TriageTests(unittest.TestCase):
             self.assertEqual(status, 0)
             saved = json.loads(output_json.read_text(encoding="utf-8"))
             self.assertEqual(saved["run_count"], 2)
+            self.assertIn("Run rate", output_html.read_text(encoding="utf-8"))
+            self.assertIn("Case rate", output_html.read_text(encoding="utf-8"))
             self.assertTrue(output_html.read_text(encoding="utf-8").startswith("<!doctype html>"))
             self.assertNotIn("private-case-a", output_json.read_text(encoding="utf-8"))
 
