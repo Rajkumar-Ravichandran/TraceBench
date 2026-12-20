@@ -30,6 +30,7 @@ from .retrieval_benchmark import (
     load_retrieval_results,
     render_retrieval_html,
 )
+from .triage import render_triage_html, triage_comparisons
 
 
 def _same_path(first: Path, second: Path) -> bool:
@@ -198,6 +199,19 @@ def _parser() -> argparse.ArgumentParser:
     comparison.add_argument("--html-out", type=Path)
     comparison.add_argument("--junit-out", type=Path, help="write a CI-friendly JUnit XML report")
     comparison.add_argument("--redact-key", action="append", default=[], help="attribute key to redact in reports; repeat as needed")
+
+    triage = commands.add_parser(
+        "triage",
+        help="aggregate recurring candidate assertion failures across comparison reports",
+    )
+    triage.add_argument(
+        "reports",
+        nargs="+",
+        type=Path,
+        help="two or more TraceBench comparison JSON reports",
+    )
+    triage.add_argument("--json-out", type=Path)
+    triage.add_argument("--html-out", type=Path)
     return parser
 
 
@@ -223,6 +237,29 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "capabilities":
             print(json.dumps(capabilities(), sort_keys=True, separators=(",", ":")))
+            return 0
+        if args.command == "triage":
+            _validate_output_paths(
+                args.json_out,
+                args.html_out,
+                None,
+                {f"--report-{index}": path for index, path in enumerate(args.reports, start=1)},
+            )
+            report = triage_comparisons(args.reports)
+            try:
+                if args.json_out:
+                    write_json(report, args.json_out)
+                if args.html_out:
+                    write_atomic(args.html_out, render_triage_html(report))
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(f"cannot write triage report: {reason}") from exc
+            print(json.dumps({
+                "suite_id": report["suite_id"],
+                "run_count": report["run_count"],
+                "candidate_issue_pattern_count": report["candidate_issue_pattern_count"],
+                "candidate_issue_case_occurrences": report["candidate_issue_case_occurrences"],
+            }, sort_keys=True))
             return 0
         if args.command == "validate":
             traces = load_trace_file(args.traces)
