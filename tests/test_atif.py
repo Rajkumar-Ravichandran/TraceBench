@@ -308,6 +308,54 @@ def test_rejects_atif_v2_without_minor_version(tmp_path: Path) -> None:
         load_atif(path)
 
 
+def test_accepts_matching_partial_manifest_preview(tmp_path: Path) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    records[0]["meta"]["manifest"] = {"trajectories": [{
+        "trajectory_id": "case-safe-send",
+        "session_id": "session-demo",
+        "trajectory": {"agent": {"name": "demo-harness"}, "step_count": 3},
+    }]}
+    path = tmp_path / "matching-manifest.atif.jsonl"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+
+    assert len(load_atif(path)) == 2
+
+
+@pytest.mark.parametrize("manifest_edit, message", [
+    (lambda manifest: manifest["trajectories"][0]["trajectory"].update(step_count=4), "does not match"),
+    (lambda manifest: manifest["trajectories"].append(manifest["trajectories"][0]), "duplicate"),
+    (lambda manifest: manifest["trajectories"][0].update(trajectory_id="missing"), "no body record"),
+    (lambda manifest: manifest.update(trajectories={}), "must be an array"),
+])
+def test_rejects_invalid_manifest_preview(tmp_path: Path, manifest_edit, message: str) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    records[0]["meta"]["manifest"] = {"trajectories": [{
+        "trajectory_id": "case-safe-send",
+        "trajectory": {"agent": {"name": "demo-harness"}, "step_count": 3},
+    }]}
+    manifest_edit(records[0]["meta"]["manifest"])
+    path = tmp_path / "invalid-manifest.atif.jsonl"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+
+    with pytest.raises(InputError, match=message):
+        load_atif(path)
+
+
+def test_manifest_preview_does_not_treat_boolean_as_integer(tmp_path: Path) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    trajectory = next(record for record in records if record.get("type") == "trajectory")
+    trajectory["trajectory"]["first_step_id"] = 1
+    records[0]["meta"]["manifest"] = {"trajectories": [{
+        "trajectory_id": "case-safe-send",
+        "trajectory": {"first_step_id": True},
+    }]}
+    path = tmp_path / "typed-manifest.atif.jsonl"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+
+    with pytest.raises(InputError, match="does not match"):
+        load_atif(path)
+
+
 def test_validate_command_detects_atif_content_header(capsys) -> None:
     assert main(["validate", str(EXAMPLE)]) == 0
 

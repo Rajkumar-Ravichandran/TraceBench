@@ -136,6 +136,58 @@ def _action_failed(action: dict[str, Any]) -> bool:
     return False
 
 
+def _preview_matches(preview: Any, body: Any) -> bool:
+    """Return whether every populated manifest field agrees with its body field."""
+    if isinstance(preview, dict):
+        return (
+            isinstance(body, dict)
+            and all(
+                key in body and _preview_matches(value, body[key])
+                for key, value in preview.items()
+            )
+        )
+    return type(preview) is type(body) and preview == body
+
+
+def _validate_manifest(
+    manifest: Any,
+    sessions: dict[str, dict[str, Any]],
+    trajectories: dict[str, dict[str, Any]],
+    trajectory_sessions: dict[str, str | None],
+) -> None:
+    if not isinstance(manifest, dict):
+        raise InputError("ATIF meta.manifest must be an object")
+
+    for kind, bodies in (("sessions", sessions), ("trajectories", trajectories)):
+        previews = manifest.get(kind, [])
+        if not isinstance(previews, list):
+            raise InputError(f"ATIF meta.manifest.{kind} must be an array")
+        seen: set[str] = set()
+        for preview in previews:
+            if not isinstance(preview, dict):
+                raise InputError(f"ATIF meta.manifest.{kind} entries must be objects")
+            id_key = "session_id" if kind == "sessions" else "trajectory_id"
+            record_kind = "session" if kind == "sessions" else "trajectory"
+            identifier = preview.get(id_key)
+            if not isinstance(identifier, str) or not identifier:
+                raise InputError(f"ATIF meta.manifest {record_kind} entry needs {id_key}")
+            if identifier in seen:
+                raise InputError(f"duplicate ATIF meta.manifest {record_kind} {id_key} {identifier!r}")
+            seen.add(identifier)
+            body = bodies.get(identifier)
+            if body is None:
+                raise InputError(f"ATIF meta.manifest {record_kind} {identifier!r} has no body record")
+            body_key = "session" if kind == "sessions" else "trajectory"
+            preview_body = preview.get(body_key, {})
+            if not isinstance(preview_body, dict) or not _preview_matches(preview_body, body):
+                raise InputError(f"ATIF meta.manifest {record_kind} {identifier!r} does not match its body")
+            if kind == "trajectories" and "session_id" in preview:
+                if preview["session_id"] != trajectory_sessions.get(identifier):
+                    raise InputError(
+                        f"ATIF meta.manifest trajectory {identifier!r} session_id does not match its body"
+                    )
+
+
 def load_atif(path: str | Path) -> list[Trace]:
     """Load consolidated ATIF v2.0; keep each trajectory, including branches, separate."""
     records = _load_records(Path(path))
@@ -156,6 +208,7 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
         )
 
     trajectories: dict[str, dict[str, Any]] = {}
+    session_bodies: dict[str, dict[str, Any]] = {}
     session_ids: dict[str, str | None] = {}
     steps: dict[str, list[dict[str, Any]]] = {}
     seen_step_ids: dict[str, set[int]] = {}
@@ -172,6 +225,10 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
                 raise InputError(f"ATIF session record on line {line_number} needs session_id")
             if not isinstance(record.get("session"), dict):
                 raise InputError(f"ATIF session record on line {line_number} needs a session object")
+            session_id = record["session_id"]
+            if session_id in session_bodies:
+                raise InputError(f"duplicate ATIF session_id {session_id!r}")
+            session_bodies[session_id] = record["session"]
             continue
         trajectory_id = record.get("trajectory_id")
         if not isinstance(trajectory_id, str) or not trajectory_id.strip():
@@ -214,6 +271,8 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
 
     if not trajectories:
         raise InputError("ATIF file contains no trajectory records")
+    if "manifest" in meta:
+        _validate_manifest(meta["manifest"], session_bodies, trajectories, session_ids)
     unknown_steps = sorted(set(steps) - set(trajectories))
     if unknown_steps:
         raise InputError(f"ATIF steps reference unknown trajectories: {', '.join(unknown_steps)}")
