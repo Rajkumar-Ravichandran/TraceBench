@@ -1,0 +1,46 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "hindsight-demo"}}]},
+      "scopeSpans": [
+        {
+          "scope": {"name": "hindsight"},
+          "spans": [
+            {
+              "traceId": "000000000000000000000000000000e1",
+              "spanId": "0000000000000001",
+              "name": "agent.answer",
+              "startTimeUnixNano": "1000000",
+              "endTimeUnixNano": "90000000",
+              "attributes": [{"key": "tracebench.case_id", "value": {"stringValue": "hindsight-recall"}}]
+            },
+            {
+              "traceId": "000000000000000000000000000000e1",
+              "spanId": "0000000000000002",
+              "parentSpanId": "0000000000000001",
+              "name": "hindsight.recall",
+              "startTimeUnixNano": "5000000",
+              "endTimeUnixNano": "70000000",
+              "attributes": [
+                {"key": "hindsight.operation", "value": {"stringValue": "recall"}},
+                {"key": "hindsight.bank_id", "value": {"stringValue": "profile-amber"}}
+              ]
+            },
+            {
+              "traceId": "000000000000000000000000000000e1",
+              "spanId": "0000000000000003",
+              "parentSpanId": "0000000000000002",
+              "name": "hindsight.recall_retrieval",
+              "startTimeUnixNano": "10000000",
+              "endTimeUnixNano": "50000000",
+              "attributes": [
+                {"key": "hindsight.bank_id", "value": {"stringValue": "profile-amber"}},
+                {"key": "retrieval.strategy", "value": {"stringValue": "hybrid"}}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

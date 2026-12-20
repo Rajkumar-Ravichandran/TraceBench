@@ -83,6 +83,7 @@ An evaluation suite is a versioned JSON file. Each case ID must match a trace at
 | Assertion | What it proves |
 | --- | --- |
 | `required_tool` | A named tool span occurred. |
+| `span_attribute` | Every span whose name matches a glob records an expected attribute value. Missing span or attribute evidence is not-evaluable. |
 | `forbidden_tool` | A named tool span did not occur. |
 | `tool_argument` | Every invocation of a named tool records the expected argument value. A conflicting invocation fails; missing argument evidence is not-evaluable. Dotted paths can address OTLP key-value-list attributes. |
 | `max_tool_calls` | The trace contains no more than a set number of identified tool spans, globally or for one named tool. This counts recorded calls; it does not estimate money or stop a live agent. |
@@ -118,6 +119,22 @@ tracebench compare \
 ```
 
 The synthetic baseline passes. The synthetic candidate fails the bank-argument and canary checks. The example tests captured evidence only. It does not prove that a memory store enforces tenant isolation, detect every disclosure, or test a live Hindsight instance. Use test-only canaries and instrument final output. `final_not_contains` checks a literal substring and is not a general privacy scanner.
+
+### Hindsight OpenTelemetry bank check
+
+[Hindsight documents](https://github.com/hindsightai/hindsight/blob/main/skills/hindsight-docs/references/developer/monitoring.md#span-hierarchy) OpenTelemetry spans named `hindsight.recall` and `hindsight.recall_retrieval`. Its operation spans record `hindsight.bank_id`. This synthetic example checks every matching recall span against the expected bank. The baseline passes. The candidate uses another bank and fails.
+
+```bash
+tracebench compare \
+  --suite examples/hindsight-recall-suite.json \
+  --baseline examples/hindsight-recall-baseline.otlp.json \
+  --candidate examples/hindsight-recall-candidate.otlp.json \
+  --json-out output/hindsight-recall.json \
+  --html-out output/hindsight-recall.html \
+  --junit-out output/hindsight-recall.junit.xml
+```
+
+`span_attribute` checks recorded spans only. It does not prove that the backing memory store enforced bank isolation or that the trace contains every operation. The example data is synthetic. For a live capture, confirm the span names and attributes for your Hindsight version, and use test banks and synthetic records.
 
 ### Memory citation provenance example
 

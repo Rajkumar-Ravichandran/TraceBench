@@ -69,6 +69,7 @@ class CapabilityTests(unittest.TestCase):
                 "min_overlap_ms": 0.00001,
             },
             {"type": "required_tool", "tool": "lookup"},
+            {"type": "span_attribute", "span": "lookup", "key": "query", "equals": "hello"},
             {"type": "tool_argument", "tool": "lookup", "key": "query", "equals": "hello"},
             {
                 "type": "tool_result_not_contains",

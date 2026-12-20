@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "hindsight-recall-bank-v1",
+  "cases": [
+    {
+      "id": "hindsight-recall",
+      "assertions": [
+        {
+          "id": "recall-uses-profile-bank",
+          "type": "span_attribute",
+          "span": "hindsight.recall*",
+          "key": "hindsight.bank_id",
+          "equals": "profile-amber"
+        },
+        {
+          "id": "trace-has-no-orphan-spans",
+          "type": "no_orphan_spans"
+        }
+      ]
+    }
+  ]
+}

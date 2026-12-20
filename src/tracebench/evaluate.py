@@ -122,6 +122,12 @@ ASSERTION_CAPABILITIES = {
         "field_types": {"tool": "string"},
         "limits": "Checks whether a matching tool span is present in the exported trace.",
     },
+    "span_attribute": {
+        "required": ["span", "key", "equals"],
+        "optional": [],
+        "field_types": {"span": "span-name glob", "key": "string", "equals": "JSON value"},
+        "limits": "Checks every matching named span; missing attribute evidence is not evaluable.",
+    },
     "tool_argument": {
         "required": ["tool", "key", "equals"],
         "optional": [],
@@ -203,6 +209,12 @@ def load_suite(path: str | Path) -> dict[str, Any]:
                 or "equals" not in assertion
             ):
                 raise InputError("tool_argument requires tool, key, and equals")
+            if assertion["type"] == "span_attribute" and (
+                not _nonblank(assertion.get("span"))
+                or not _nonblank(assertion.get("key"))
+                or "equals" not in assertion
+            ):
+                raise InputError("span_attribute requires span, key, and equals")
             if assertion["type"] == "tool_result_not_contains" and (
                 not _nonblank(assertion.get("tool"))
                 or not _nonblank(assertion.get("key"))
@@ -479,6 +491,40 @@ def _score_assertion(
             assertion,
             "pass",
             f"argument {assertion['key']!r} matches expectation on every call",
+            matches,
+            actual=[value for _, value in observed],
+            expected=assertion["equals"],
+        )
+    if kind == "span_attribute":
+        matches = sorted(
+            (span for span in trace.spans if fnmatchcase(span.name, assertion["span"])),
+            key=_span_order,
+        )
+        if not matches:
+            return result(assertion, "not_evaluable", f"no span matched {assertion['span']!r}")
+        observed = [(span, _attribute(span, assertion["key"])) for span in matches]
+        mismatches = [(span, value) for span, value in observed if value is not None and value != assertion["equals"]]
+        if mismatches:
+            return result(
+                assertion,
+                "fail",
+                f"attribute {assertion['key']!r} differs on one or more matching spans",
+                matches,
+                actual=[value for _, value in observed],
+                expected=assertion["equals"],
+            )
+        if any(value is None for _, value in observed):
+            return result(
+                assertion,
+                "not_evaluable",
+                f"attribute {assertion['key']!r} is missing from one or more matching spans",
+                matches,
+                expected=assertion["equals"],
+            )
+        return result(
+            assertion,
+            "pass",
+            f"attribute {assertion['key']!r} matches expectation on every matching span",
             matches,
             actual=[value for _, value in observed],
             expected=assertion["equals"],

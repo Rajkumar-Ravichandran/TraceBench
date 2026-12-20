@@ -4,6 +4,7 @@
 - `context-budget-suite.json`: a per-case input-token budget combined with approval and forbidden-tool checks. On the synthetic pair, the candidate meets the token budget but still fails the workflow checks.
 - `context-benchmark.json`: synthetic full, compact, and truncated tool outputs for the `context-benchmark` command.
 - `retrieval-benchmark.json`: 20 synthetic knowledge chunks, queries with both lexical matches and a paraphrase gap, and hand-authored relevance labels for the SQLite FTS5 precision/recall and output-size benchmark.
+- `hindsight-recall-suite.json` and its paired traces: Hindsight-shaped OpenTelemetry spans are checked for the expected memory bank; the candidate uses a different bank.
 - `baseline.otlp.json`: valid four-case OTLP JSON export; all assertions pass.
 - `candidate.otlp.json`: same case set with intentional workflow regressions, including a repeated document fetch that exceeds the per-tool call limit; the CI gate should fail it.
 - `memory-correction-suite.json` and its paired traces: a synthetic explicit preference correction followed by recall, with a stale-recall regression.
