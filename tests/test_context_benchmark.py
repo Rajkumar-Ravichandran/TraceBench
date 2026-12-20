@@ -34,7 +34,10 @@ class ContextBenchmarkTests(unittest.TestCase):
         )
         self.assertLess(strategies["compact-two-calls"]["output_bytes"], strategies["full-output"]["output_bytes"])
         self.assertEqual(strategies["compact-two-calls"]["evidence_recall"], 1.0)
-        self.assertEqual(strategies["compact-two-calls"]["extra_calls_vs_baseline"], 2)
+        refund = next(case for case in report["cases"] if case["id"] == "refund-policy")
+        self.assertEqual(
+            refund["strategies"]["compact-two-calls"]["extra_calls_vs_baseline"], 1
+        )
         self.assertGreater(
             strategies["compact-two-calls"]["estimated_unit_reduction_vs_baseline"], 0.7
         )
@@ -84,6 +87,37 @@ class ContextBenchmarkTests(unittest.TestCase):
             evaluate_benchmark(benchmark, bootstrap_draws=99)
         with self.assertRaisesRegex(InputError, "seed must be an integer"):
             evaluate_benchmark(benchmark, seed=True)
+
+    def test_example_covers_realistic_context_shapes_and_marginal_savings(self):
+        report = evaluate_benchmark(load_benchmark(EXAMPLE))
+        cases = {case["id"]: case for case in report["cases"]}
+
+        self.assertEqual(len(cases), 7)
+        self.assertEqual(
+            cases["incident-log-search"]["strategies"]["compact-two-calls"]["evidence_recall"],
+            1.0,
+        )
+        structured = cases["structured-inventory"]["strategies"]
+        self.assertEqual(structured["compact-two-calls"]["evidence_recall"], 1.0)
+        self.assertEqual(structured["truncate-output"]["evidence_recall"], 2 / 3)
+        self.assertEqual(
+            cases["unicode-support-answer"]["strategies"]["compact-two-calls"]["evidence_recall"],
+            1.0,
+        )
+        already_compact = cases["already-compact-answer"]["strategies"]
+        self.assertLess(
+            already_compact["compact-two-calls"]["byte_reduction_vs_baseline"], 0.05
+        )
+        self.assertGreater(already_compact["compact-two-calls"]["extra_calls_vs_baseline"], 0)
+
+    def test_example_html_exposes_case_failures_in_expanded_workloads(self):
+        rendered = render_context_html(evaluate_benchmark(load_benchmark(EXAMPLE)))
+
+        self.assertIn("incident-log-search", rendered)
+        self.assertIn("structured-inventory", rendered)
+        self.assertIn("unicode-support-answer", rendered)
+        self.assertIn("already-compact-answer", rendered)
+        self.assertIn("estimated arrival: 2026-12-19", rendered)
 
     def test_estimated_tokens_and_utf8_byte_counts_are_deterministic(self):
         benchmark = {
