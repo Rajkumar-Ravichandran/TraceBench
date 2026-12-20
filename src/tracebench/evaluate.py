@@ -903,7 +903,8 @@ def score(
         if len(case_traces) > 1:
             raise InputError(f"multiple traces map to case {case_id!r}; split runs or use distinct case IDs")
 
-    hide_usage = _input_usage_is_redacted(redact_keys)
+    hide_input_usage = _input_usage_is_redacted(redact_keys)
+    hide_output_usage = _output_usage_is_redacted(redact_keys)
     cases_out = []
     for case in suite["cases"]:
         case_id = case["id"]
@@ -926,10 +927,18 @@ def score(
             "orphan_span_ids": orphan_span_ids,
             "assertions": results,
         }
-        if trace_list and not hide_usage:
-            input_usage = _input_usage(trace_list[0])
-            if input_usage is not None:
-                case_result["metrics"] = {"input_usage": input_usage}
+        if trace_list:
+            metrics = {}
+            if not hide_input_usage:
+                input_usage = _input_usage(trace_list[0])
+                if input_usage is not None:
+                    metrics["input_usage"] = input_usage
+            if not hide_output_usage:
+                output_usage = _output_usage(trace_list[0])
+                if output_usage is not None:
+                    metrics["output_usage"] = output_usage
+            if metrics:
+                case_result["metrics"] = metrics
         cases_out.append(case_result)
 
     suite_case_ids = {case["id"] for case in suite["cases"]}
@@ -1014,22 +1023,36 @@ def compare(suite: dict[str, Any], baseline: dict[str, Any], candidate: dict[str
     counts = {name: sum(row["change"] == name for row in comparisons) for name in ("regressed", "improved", "unchanged", "added", "missing")}
     expected_case_ids = [case["id"] for case in suite["cases"]]
     paired_input_usage = []
+    paired_output_usage = []
     baseline_valid_count = 0
     candidate_valid_count = 0
     invalid_input_usage_cases = 0
+    baseline_output_valid_count = 0
+    candidate_output_valid_count = 0
+    invalid_output_usage_cases = 0
     for case_id in expected_case_ids:
         before = base_cases.get(case_id)
         after = candidate_cases.get(case_id)
         before_usage = before["metrics"].get("input_usage") if before and isinstance(before.get("metrics"), dict) else None
         after_usage = after["metrics"].get("input_usage") if after and isinstance(after.get("metrics"), dict) else None
+        before_output_usage = before["metrics"].get("output_usage") if before and isinstance(before.get("metrics"), dict) else None
+        after_output_usage = after["metrics"].get("output_usage") if after and isinstance(after.get("metrics"), dict) else None
         before_valid = isinstance(before_usage, dict) and before_usage.get("valid") is True and type(before_usage.get("total")) is int
         after_valid = isinstance(after_usage, dict) and after_usage.get("valid") is True and type(after_usage.get("total")) is int
+        before_output_valid = isinstance(before_output_usage, dict) and before_output_usage.get("valid") is True and type(before_output_usage.get("total")) is int
+        after_output_valid = isinstance(after_output_usage, dict) and after_output_usage.get("valid") is True and type(after_output_usage.get("total")) is int
         baseline_valid_count += before_valid
         candidate_valid_count += after_valid
+        baseline_output_valid_count += before_output_valid
+        candidate_output_valid_count += after_output_valid
         if (before_usage is not None and not before_valid) or (after_usage is not None and not after_valid):
             invalid_input_usage_cases += 1
+        if (before_output_usage is not None and not before_output_valid) or (after_output_usage is not None and not after_output_valid):
+            invalid_output_usage_cases += 1
         if before_valid and after_valid:
             paired_input_usage.append((before_usage["total"], after_usage["total"]))
+        if before_output_valid and after_output_valid:
+            paired_output_usage.append((before_output_usage["total"], after_output_usage["total"]))
 
     summary = {
         "status": "fail" if counts["regressed"] or counts["missing"] or candidate["summary"]["status"] != "pass" else "pass",
@@ -1063,6 +1086,27 @@ def compare(suite: dict[str, Any], baseline: dict[str, Any], candidate: dict[str
             "candidate_delta": candidate_total - baseline_total if paired_input_usage else None,
             "reduction_percent": reduction,
             "scope": "sum of reported input-token spans on cases measured in both runs",
+        }
+    if baseline_output_valid_count or candidate_output_valid_count or invalid_output_usage_cases:
+        baseline_total = sum(before for before, _ in paired_output_usage) if paired_output_usage else None
+        candidate_total = sum(after for _, after in paired_output_usage) if paired_output_usage else None
+        reduction = (
+            round((baseline_total - candidate_total) / baseline_total * 100, 2)
+            if baseline_total is not None and baseline_total > 0
+            else None
+        )
+        summary["output_usage"] = {
+            "attribute": _OUTPUT_TOKEN_ATTRIBUTE,
+            "eligible_cases": len(expected_case_ids),
+            "baseline_valid_cases": baseline_output_valid_count,
+            "candidate_valid_cases": candidate_output_valid_count,
+            "paired_cases": len(paired_output_usage),
+            "invalid_cases": invalid_output_usage_cases,
+            "baseline_total": baseline_total,
+            "candidate_total": candidate_total,
+            "candidate_delta": candidate_total - baseline_total if paired_output_usage else None,
+            "reduction_percent": reduction,
+            "scope": "sum of reported output-token spans on cases measured in both runs",
         }
 
     return {
