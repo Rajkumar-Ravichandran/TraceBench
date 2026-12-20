@@ -200,6 +200,20 @@ def load_atif(path: str | Path) -> list[Trace]:
     traces: list[Trace] = []
     used_trace_ids: set[str] = set()
     for trajectory_id, trajectory in trajectories.items():
+        ordered_step_ids = sorted(step["step_id"] for step in steps[trajectory_id])
+        first_step_id = trajectory.get("first_step_id", 1)
+        if type(first_step_id) is not int or first_step_id < 1:
+            raise InputError(f"ATIF trajectory {trajectory_id!r} has an invalid first_step_id")
+        expected_step_ids = list(range(first_step_id, first_step_id + len(ordered_step_ids)))
+        if ordered_step_ids != expected_step_ids:
+            raise InputError(
+                f"ATIF trajectory {trajectory_id!r} step_id values must be contiguous from {first_step_id}"
+            )
+        step_count = trajectory.get("step_count")
+        if step_count is not None and (type(step_count) is not int or step_count != len(ordered_step_ids)):
+            raise InputError(
+                f"ATIF trajectory {trajectory_id!r} step_count must match its serialized steps"
+            )
         trace_id = _stable_id(f"atif-v2\0{session_ids[trajectory_id] or ''}\0{trajectory_id}", 32)
         if trace_id in used_trace_ids:
             raise InputError("ATIF trajectory IDs produced a duplicate trace ID")

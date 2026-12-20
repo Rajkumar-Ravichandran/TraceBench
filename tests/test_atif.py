@@ -186,6 +186,22 @@ def test_decimal_string_step_id_cannot_duplicate_integer_step_id(tmp_path: Path)
         load_atif(path)
 
 
+@pytest.mark.parametrize("mutation", ["gap", "count"])
+def test_rejects_non_contiguous_steps_or_wrong_step_count(tmp_path: Path, mutation: str) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    trajectory = next(record["trajectory"] for record in records if record.get("type") == "trajectory")
+    if mutation == "gap":
+        step = next(record["step"] for record in records if record.get("type") == "step")
+        step["step_id"] = 4
+    else:
+        trajectory["step_count"] = 99
+    path = tmp_path / f"invalid-{mutation}.atif.jsonl"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+
+    with pytest.raises(InputError, match="contiguous|step_count"):
+        load_atif(path)
+
+
 def test_rejects_streaming_events_with_consolidation_guidance(tmp_path: Path) -> None:
     path = tmp_path / "events.atif-e.jsonl"
     path.write_text(
