@@ -437,6 +437,29 @@ Redaction reduces accidental disclosure; review a report before sharing it. Trac
 
 The sample traces are synthetic fixtures, not evidence from a live agent or provider.
 
+## Hindsight session utility report
+
+Hindsight's [session detail response](https://github.com/hindsightai/hindsight/blob/main/hindsight-clients/python/hindsight_client_api/models/session_detail.py) includes agent feedback for delivered thoughts (used, known, all_clear, or outdated), plus optional retrieval and token details. Export a session detail JSON file from a local Hindsight server, then summarize one or more exports:
+
+```bash
+export HINDSIGHT_BASE_URL=http://127.0.0.1:8888
+export HINDSIGHT_BANK_ID=your-bank
+export HINDSIGHT_SESSION_ID=your-session
+curl -fsS "$HINDSIGHT_BASE_URL/v1/default/banks/$HINDSIGHT_BANK_ID/sessions/$HINDSIGHT_SESSION_ID" -o session.json
+tracebench hindsight-session-report session.json \
+  --json-out output/hindsight-session.json \
+  --html-out output/hindsight-session.html
+# Or run the bundled synthetic example:
+python -m tracebench.cli hindsight-session-report \
+  examples/hindsight-session-demo.json \
+  --json-out output/hindsight-session-demo.json \
+  --html-out output/hindsight-session-demo.html
+```
+
+The report shows feedback coverage, verdict counts, measured reflect latency, token values reported by trace steps, session outcomes, and descriptive feedback rates by trigger and retrieved-memory count. It omits session and document IDs, thought text, memory text, questions, answers, context, and feedback reasons. It runs offline after export and does not need a Hindsight API key or model. Keep source exports private because they can contain full session text.
+
+Verdicts come from the agent's own [feedback field](https://github.com/hindsightai/hindsight/blob/main/hindsight-clients/python/hindsight_client_api/models/thought_feedback.py). A used verdict means the agent reported that the thought changed its work. It is not an independent correctness label. Grouped rates are descriptive and do not show that memory caused an outcome. Missing token measurements are counted as missing; the report does not estimate token use. The bundled session export is synthetic.
+
 ## Scope and limits
 
 The first release evaluates captured OTLP JSON; it does not instrument, replay, or execute agents and tools. It does not infer missing data or use a language model as a judge. It counts tool spans only when it can identify their names. Tool-count limits are regression checks, not runtime controls or cost measures. Cost assertions are intentionally absent: a cost check should be added only when a source runtime provides a documented, interpretable cost attribute. Provider-specific formats need explicit adapters or mappings rather than guessed field names.
