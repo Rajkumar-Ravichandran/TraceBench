@@ -65,6 +65,8 @@ TraceBench consolidates the event log with the official ATIF SDK in memory, then
 
 When an input header includes `meta.manifest`, TraceBench checks each listed session and trajectory preview against its body record. It rejects duplicate, missing, or mismatched preview entries before scoring. Partial previews are valid. Body records remain the source of evaluation data.
 
+The `atif_trajectory_status` assertion checks the status recorded on the [ATIF v2 trajectory](https://atif.harborframework.com/spec/v2.0), for example `completed`. It returns `not_evaluable` when the input is not ATIF v2 or the status is absent. This checks harness metadata only; it does not prove that the task result is correct or that the export contains every trajectory.
+
 Tool assertions can match the raw ATIF action name or its canonical action type. For example, `shell_command` can match `Bash`, `exec_command`, or another harness name when the action supplies that canonical type.
 
 ```bash

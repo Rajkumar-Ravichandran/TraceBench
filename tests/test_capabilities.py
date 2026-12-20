@@ -54,6 +54,7 @@ class CapabilityTests(unittest.TestCase):
             {"type": "final_not_contains", "text": "private-canary"},
             {"type": "forbidden_tool", "tool": "dangerous"},
             {"type": "max_compaction_token_ratio", "limit": 0.5},
+            {"type": "atif_trajectory_status", "equals": "completed"},
             {"type": "max_input_tokens", "limit": 10},
             {"type": "max_output_tokens", "limit": 10},
             {"type": "max_latency_ms", "limit": 1},
@@ -139,7 +140,13 @@ class CapabilityTests(unittest.TestCase):
                 "atif.compaction.tokens_after": 250,
             }),
         )
-        return Trace(trace_id, spans, case_id)
+        return Trace(
+            trace_id,
+            spans,
+            case_id,
+            source_format="atif-v2" if case_id == "atif_trajectory_status" else "otlp",
+            trajectory_status="completed" if case_id == "atif_trajectory_status" else None,
+        )
 
 
 if __name__ == "__main__":

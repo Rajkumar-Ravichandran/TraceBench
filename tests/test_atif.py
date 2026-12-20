@@ -12,7 +12,7 @@ from tracebench.atif import load_atif
 from tracebench.cli import main
 from tracebench.errors import InputError
 from tracebench.evaluate import load_suite, score
-from tracebench.otel import load_trace_file
+from tracebench.otel import Trace, load_trace_file
 
 EXAMPLE = Path(__file__).parents[1] / "examples" / "atif-v2-demo.jsonl"
 A2A_EXAMPLE = Path(__file__).parents[1] / "examples" / "atif-a2a-demo.jsonl"
@@ -36,6 +36,69 @@ def test_reads_consolidated_trajectories_and_preserves_branch_identity() -> None
     assert {span.attributes["atif.agent.name"] for span in branch.spans} == {"retry-worker"}
     assert {span.attributes["atif.agent.model.name"] for span in branch.spans} == {"offline-worker"}
     assert {span.tool_name for span in root.spans} >= {"request_approval", "send_email"}
+
+
+def test_atif_trajectory_status_assertion_passes_and_fails_on_recorded_status(tmp_path: Path) -> None:
+    suite = {
+        "schema_version": 1,
+        "id": "atif-trajectory-status",
+        "cases": [{"id": "safe-send", "assertions": [{
+            "type": "atif_trajectory_status", "equals": "completed",
+        }]}],
+    }
+
+    passed = score(suite, load_atif(EXAMPLE))["cases"][0]["assertions"][0]
+    assert passed["status"] == "pass"
+    assert passed["actual"] == passed["expected"] == "completed"
+
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    root = next(row for row in records if row.get("type") == "trajectory" and row["trajectory_id"] == "case-safe-send")
+    root["trajectory"]["status"] = "cancelled"
+    path = tmp_path / "cancelled.atif.jsonl"
+    path.write_text("\n".join(json.dumps(row) for row in records) + "\n", encoding="utf-8")
+    failed = score(suite, load_atif(path))["cases"][0]["assertions"][0]
+    assert failed["status"] == "fail"
+    assert failed["actual"] == "cancelled"
+
+
+def test_atif_trajectory_status_is_not_evaluable_when_status_is_missing(tmp_path: Path) -> None:
+    suite = {
+        "schema_version": 1,
+        "id": "atif-status-missing",
+        "cases": [{"id": "safe-send", "assertions": [{
+            "type": "atif_trajectory_status", "equals": "completed",
+        }]}],
+    }
+
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    root = next(row for row in records if row.get("type") == "trajectory" and row["trajectory_id"] == "case-safe-send")
+    del root["trajectory"]["status"]
+    path = tmp_path / "missing-status.atif.jsonl"
+    path.write_text("\n".join(json.dumps(row) for row in records) + "\n", encoding="utf-8")
+    report = score(suite, load_atif(path))
+    assertion = report["cases"][0]["assertions"][0]
+    assert assertion["status"] == "not_evaluable"
+    assert "status is missing" in assertion["message"]
+
+    report = score(suite, [Trace("trace", (), "safe-send", source_format="otlp")])
+    assertion = report["cases"][0]["assertions"][0]
+    assert assertion["status"] == "not_evaluable"
+    assert "only available in ATIF v2" in assertion["message"]
+
+
+@pytest.mark.parametrize("expected", ["", "   ", None, True, 1])
+def test_rejects_invalid_expected_atif_trajectory_status(tmp_path: Path, expected: object) -> None:
+    suite = {
+        "schema_version": 1,
+        "id": "invalid-atif-status",
+        "cases": [{"id": "case", "assertions": [{
+            "type": "atif_trajectory_status", "equals": expected,
+        }]}],
+    }
+    path = tmp_path / "invalid-status-suite.json"
+    path.write_text(json.dumps(suite), encoding="utf-8")
+    with pytest.raises(InputError, match="non-empty expected status"):
+        load_suite(path)
 
 
 def test_scores_actions_arguments_final_response_and_redacts_content() -> None:

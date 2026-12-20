@@ -26,7 +26,8 @@
           "tools": ["shell_command", "request_approval", "send_email"]
         },
         { "id": "final-answer", "type": "final_contains", "text": "after approval" },
-        { "id": "output-token-budget", "type": "max_output_tokens", "limit": 80 }
+        { "id": "output-token-budget", "type": "max_output_tokens", "limit": 80 },
+        { "id": "trajectory-completed", "type": "atif_trajectory_status", "equals": "completed" }
       ]
     }
   ]
