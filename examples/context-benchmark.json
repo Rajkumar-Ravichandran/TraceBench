@@ -119,9 +119,6 @@
             "Incident search returned 2,400 log lines. service: checkout-api\nseverity: high"
           ]
         }
-      },
-      "minimum_evidence_recall": {
-        "compact-two-calls": 1.0
       }
     },
     {
@@ -149,9 +146,6 @@
             "{\"sku\":\"ZX-104\",\"available\":0}"
           ]
         }
-      },
-      "minimum_evidence_recall": {
-        "compact-two-calls": 1.0
       }
     },
     {
@@ -179,9 +173,6 @@
             "customer language: 日本語\ndelivery status: 遅延"
           ]
         }
-      },
-      "minimum_evidence_recall": {
-        "compact-two-calls": 1.0
       }
     },
     {
@@ -208,9 +199,6 @@
             "account status: active"
           ]
         }
-      },
-      "minimum_evidence_recall": {
-        "compact-two-calls": 1.0
       }
     }
   ]

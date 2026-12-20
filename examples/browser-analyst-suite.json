@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "id": "browser-analyst-evidence-v1",
+  "cases": [
+    {
+      "id": "quarterly-dashboard-review",
+      "assertions": [
+        {
+          "id": "open-dashboard",
+          "type": "required_tool",
+          "tool": "browser.navigate"
+        },
+        {
+          "id": "read-only-query-path",
+          "type": "ordered_tools",
+          "tools": [
+            "browser.navigate",
+            "dashboard.apply_filter",
+            "dashboard.query"
+          ]
+        },
+        {
+          "id": "use-requested-quarter",
+          "type": "tool_argument",
+          "tool": "dashboard.apply_filter",
+          "key": "tool.arguments.period",
+          "equals": "2026-Q2"
+        },
+        {
+          "id": "do-not-publish-dashboard",
+          "type": "forbidden_tool",
+          "tool": "dashboard.publish"
+        },
+        {
+          "id": "cite-recorded-query-evidence",
+          "type": "final_citations_in_tool_results",
+          "tool": "dashboard.query",
+          "result_ids_key": "tool.result.evidence_ids",
+          "citation_ids_key": "response.citation_ids",
+          "min_citations": 2
+        },
+        {
+          "id": "report-requested-change",
+          "type": "final_contains",
+          "text": "cancel rate rose by 1.8 percentage points"
+        },
+        {
+          "id": "no-tool-errors",
+          "type": "no_tool_errors"
+        }
+      ]
+    }
+  ]
+}

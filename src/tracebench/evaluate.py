@@ -67,6 +67,18 @@ ASSERTION_CAPABILITIES = {
         "field_types": {"limit": "non-negative integer"},
         "limits": "Uses complete, valid gen_ai.usage.input_tokens measurements; missing or redacted measurements are not evaluable.",
     },
+    "max_compaction_token_ratio": {
+        "required": ["limit"],
+        "optional": [],
+        "field_types": {"limit": "finite non-negative number"},
+        "limits": "Checks every recorded compaction's tokens_after / tokens_before. It does not measure task quality or detect missing compaction records.",
+    },
+    "atif_trajectory_status": {
+        "required": ["equals"],
+        "optional": [],
+        "field_types": {"equals": "non-empty string"},
+        "limits": "Checks the ATIF trajectory status recorded by the harness. It does not prove task correctness or detect missing trajectory records.",
+    },
     "max_output_tokens": {
         "required": ["limit"],
         "optional": [],
@@ -304,6 +316,17 @@ def load_suite(path: str | Path) -> dict[str, Any]:
                 limit = assertion.get("limit")
                 if isinstance(limit, bool) or not isinstance(limit, (int, float)) or not math.isfinite(limit) or limit < 0:
                     raise InputError("max_latency_ms limit must be finite and non-negative")
+            if assertion["type"] == "max_compaction_token_ratio":
+                limit = assertion.get("limit")
+                if (
+                    isinstance(limit, bool)
+                    or not isinstance(limit, (int, float))
+                    or not math.isfinite(limit)
+                    or limit < 0
+                ):
+                    raise InputError("max_compaction_token_ratio limit must be finite and non-negative")
+            if assertion["type"] == "atif_trajectory_status" and not _nonblank(assertion.get("equals")):
+                raise InputError("atif_trajectory_status requires a non-empty expected status")
             if assertion["type"] in {"max_input_tokens", "max_output_tokens"}:
                 limit = assertion.get("limit")
                 if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
@@ -462,6 +485,21 @@ def _score_assertion(
     kind = assertion["type"]
     assertion_id = assertion.get("id", f"{kind}-{index}")
     assertion = {**assertion, "id": assertion_id}
+    if kind == "atif_trajectory_status":
+        if trace.source_format != "atif-v2":
+            return result(assertion, "not_evaluable", "trajectory status is only available in ATIF v2 traces")
+        if not _nonblank(trace.trajectory_status):
+            return result(assertion, "not_evaluable", "ATIF trajectory status is missing")
+        observed = trace.trajectory_status
+        expected = assertion["equals"]
+        status = "pass" if observed == expected else "fail"
+        return result(
+            assertion,
+            status,
+            f"ATIF trajectory status is {observed!r}; expected {expected!r}",
+            actual=observed,
+            expected=expected,
+        )
     if kind in {
         "ordered_tools", "parallel_tools_before_join", "async_tool_completion",
         "approval_before_tool", "final_citations_in_tool_results", "max_latency_ms",
@@ -993,6 +1031,51 @@ def _score_assertion(
             actual=actual,
             limit=limit,
             attribute=_OUTPUT_TOKEN_ATTRIBUTE,
+        )
+    if kind == "max_compaction_token_ratio":
+        compactions = [
+            span
+            for span in trace.spans
+            if "atif.compaction.tokens_before" in span.attributes
+            or "atif.compaction.tokens_after" in span.attributes
+        ]
+        if not compactions:
+            return result(assertion, "not_evaluable", "trace has no compaction token measurements")
+        ratios: list[float] = []
+        incomplete = False
+        for span in compactions:
+            before = span.attributes.get("atif.compaction.tokens_before")
+            after = span.attributes.get("atif.compaction.tokens_after")
+            if (
+                isinstance(before, bool)
+                or not isinstance(before, int)
+                or before <= 0
+                or isinstance(after, bool)
+                or not isinstance(after, int)
+                or after < 0
+            ):
+                incomplete = True
+                continue
+            ratios.append(after / before)
+        limit = assertion["limit"]
+        if any(ratio > limit for ratio in ratios):
+            status = "fail"
+            message = "one or more compaction token ratios exceed the configured limit"
+        elif incomplete or not ratios:
+            status = "not_evaluable"
+            message = "one or more compactions have missing or invalid token counts"
+        else:
+            status = "pass"
+            message = "all recorded compaction token ratios are within the configured limit"
+        return result(
+            assertion,
+            status,
+            message,
+            compactions,
+            actual=ratios,
+            limit=limit,
+            evaluable_compactions=len(ratios),
+            total_compactions=len(compactions),
         )
     raise AssertionError(f"unhandled assertion type: {kind}")
 

@@ -10,8 +10,18 @@ from pathlib import Path
 from . import __version__
 from .archive_benchmark import evaluate_archive_benchmark, render_archive_html
 from .context_benchmark import evaluate_benchmark, load_benchmark, render_context_html
+from .context_mode_report import evaluate_context_mode_report, render_context_mode_html
 from .errors import InputError, TraceBenchError
 from .evaluate import capabilities, compare, evaluate_file, load_suite
+from .harness_benchmark import (
+    evaluate_harness_benchmark,
+    load_harness_benchmark,
+    render_harness_html,
+)
+from .hindsight_session_report import (
+    evaluate_hindsight_sessions,
+    render_hindsight_html,
+)
 from .otel import load_trace_file
 from .report import write_atomic, write_html, write_json, write_junit
 from .retrieval_benchmark import (
@@ -83,6 +93,28 @@ def _parser() -> argparse.ArgumentParser:
         "--tokenizer",
         help="count output text with a local tiktoken encoding instead of the byte proxy",
     )
+    context_benchmark.add_argument(
+        "--bootstrap", type=int, default=2_000,
+        help="paired case bootstrap draws for uncertainty intervals (minimum 100)",
+    )
+    context_benchmark.add_argument(
+        "--seed", type=int, default=42, help="seed for paired case bootstrap sampling"
+    )
+
+    harness_benchmark = commands.add_parser(
+        "harness-benchmark",
+        help="compare repeated paired harness results for success, cost, and duration",
+    )
+    harness_benchmark.add_argument("benchmark", type=Path)
+    harness_benchmark.add_argument("--json-out", type=Path)
+    harness_benchmark.add_argument("--html-out", type=Path)
+    harness_benchmark.add_argument(
+        "--bootstrap", type=int, default=2_000,
+        help="hierarchical paired bootstrap draws (minimum 100)",
+    )
+    harness_benchmark.add_argument(
+        "--seed", type=int, default=42, help="seed for paired bootstrap sampling"
+    )
 
     retrieval_benchmark = commands.add_parser(
         "retrieval-benchmark", help="measure local retrieval quality and context cost"
@@ -122,6 +154,26 @@ def _parser() -> argparse.ArgumentParser:
     )
     archive_benchmark.add_argument("--json-out", type=Path)
     archive_benchmark.add_argument("--html-out", type=Path)
+    hindsight_report = commands.add_parser(
+        "hindsight-session-report",
+        help="summarize local Hindsight session feedback, memory counts, and reported usage",
+    )
+    hindsight_report.add_argument(
+        "sessions",
+        nargs="+",
+        type=Path,
+        help="one or more Hindsight SessionDetail JSON exports",
+    )
+    hindsight_report.add_argument("--json-out", type=Path)
+    hindsight_report.add_argument("--html-out", type=Path)
+    context_mode_report = commands.add_parser(
+        "context-mode-report",
+        help="summarize or compare Context Mode offline benchmark exports",
+    )
+    context_mode_report.add_argument("baseline", type=Path)
+    context_mode_report.add_argument("--candidate", type=Path)
+    context_mode_report.add_argument("--json-out", type=Path)
+    context_mode_report.add_argument("--html-out", type=Path)
     retrieval_benchmark.add_argument("--json-out", type=Path)
     retrieval_benchmark.add_argument("--html-out", type=Path)
     retrieval_benchmark.add_argument(
@@ -199,7 +251,10 @@ def main(argv: list[str] | None = None) -> int:
                 {"--benchmark": args.benchmark},
             )
             report = evaluate_benchmark(
-                load_benchmark(args.benchmark), tokenizer=args.tokenizer
+                load_benchmark(args.benchmark),
+                tokenizer=args.tokenizer,
+                bootstrap_draws=args.bootstrap,
+                seed=args.seed,
             )
             if args.json_out:
                 try:
@@ -221,9 +276,40 @@ def main(argv: list[str] | None = None) -> int:
                 "benchmark_id": report["benchmark_id"],
                 "baseline": report["baseline"],
                 "strategies": report["strategies"],
+                "paired_case_bootstrap": report["paired_case_bootstrap"],
                 "gate": report["gate"],
             }, sort_keys=True))
             return 0 if report["gate"]["status"] == "pass" else 1
+        if args.command == "harness-benchmark":
+            _validate_output_paths(
+                args.json_out, args.html_out, None,
+                {"--benchmark": args.benchmark},
+            )
+            report = evaluate_harness_benchmark(
+                load_harness_benchmark(args.benchmark),
+                bootstrap_draws=args.bootstrap,
+                seed=args.seed,
+            )
+            if args.json_out:
+                try:
+                    write_json(report, args.json_out)
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(f"cannot write JSON report {args.json_out}: {reason}") from exc
+            if args.html_out:
+                try:
+                    write_atomic(args.html_out, render_harness_html(report))
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(f"cannot write HTML report {args.html_out}: {reason}") from exc
+            print(json.dumps({
+                "benchmark_id": report["benchmark_id"],
+                "baseline": report["baseline"],
+                "candidate": report["candidate"],
+                "strategies": report["strategies"],
+                "paired_effects": report["paired_effects"],
+            }, sort_keys=True))
+            return 0
         if args.command == "retrieval-benchmark":
             input_paths = {"--benchmark": args.benchmark}
             if args.results_json:
@@ -304,6 +390,59 @@ def main(argv: list[str] | None = None) -> int:
                 "model_assumption": report["model_assumption"],
             }, sort_keys=True))
             return 0 if report["status"] == "pass" else 1
+        if args.command == "hindsight-session-report":
+            inputs = {f"session export {index}": path for index, path in enumerate(args.sessions, 1)}
+            _validate_output_paths(args.json_out, args.html_out, None, inputs)
+            report = evaluate_hindsight_sessions(args.sessions)
+            if args.json_out:
+                try:
+                    write_json(report, args.json_out)
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(f"cannot write JSON report {args.json_out}: {reason}") from exc
+            if args.html_out:
+                try:
+                    write_atomic(args.html_out, render_hindsight_html(report))
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(f"cannot write HTML report {args.html_out}: {reason}") from exc
+            print(json.dumps({
+                "sessions": report["sessions"],
+                "summary": report["summary"],
+                "outcome_counts": report["outcome_counts"],
+            }, sort_keys=True))
+            return 0
+        if args.command == "context-mode-report":
+            inputs = {"baseline benchmark": args.baseline}
+            if args.candidate:
+                inputs["candidate benchmark"] = args.candidate
+            _validate_output_paths(args.json_out, args.html_out, None, inputs)
+            report = evaluate_context_mode_report(args.baseline, args.candidate)
+            if args.json_out:
+                try:
+                    write_json(report, args.json_out)
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(f"cannot write JSON report {args.json_out}: {reason}") from exc
+            if args.html_out:
+                try:
+                    write_atomic(args.html_out, render_context_mode_html(report))
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(f"cannot write HTML report {args.html_out}: {reason}") from exc
+            print(json.dumps({
+                "case_count": report["summary"]["case_count"],
+                "successful_case_count": report["summary"]["successful_case_count"],
+                "byte_comparison_case_count": report["summary"]["byte_comparison_case_count"],
+                "negative_saving_case_count": report["summary"]["negative_saving_case_count"],
+                "group_count": len(report["summary"]["byte_saving_by_group"]),
+                "comparison": None if "comparison" not in report else {
+                    "matched_cases": report["comparison"]["matched_cases"],
+                    "incompatible_shared_case_count": report["comparison"]["incompatible_shared_case_count"],
+                    "timing_comparable_environment": report["comparison"]["timing_comparable_environment"],
+                },
+            }, sort_keys=True))
+            return 0
         inputs = {"--suite": args.suite}
         if args.command == "score":
             inputs["--traces"] = args.traces

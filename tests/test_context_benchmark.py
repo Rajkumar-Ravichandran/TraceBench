@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -32,7 +34,10 @@ class ContextBenchmarkTests(unittest.TestCase):
         )
         self.assertLess(strategies["compact-two-calls"]["output_bytes"], strategies["full-output"]["output_bytes"])
         self.assertEqual(strategies["compact-two-calls"]["evidence_recall"], 1.0)
-        self.assertEqual(strategies["compact-two-calls"]["extra_calls_vs_baseline"], 6)
+        refund = next(case for case in report["cases"] if case["id"] == "refund-policy")
+        self.assertEqual(
+            refund["strategies"]["compact-two-calls"]["extra_calls_vs_baseline"], 1
+        )
         self.assertGreater(
             strategies["compact-two-calls"]["estimated_unit_reduction_vs_baseline"], 0.7
         )
@@ -42,36 +47,77 @@ class ContextBenchmarkTests(unittest.TestCase):
         self.assertEqual(strategies["compact-two-calls"]["retained_forbidden_content_count"], 0)
         self.assertEqual(strategies["full-output"]["retained_forbidden_content_count"], 1)
 
-    def test_example_covers_additional_output_shapes_and_compaction_tradeoffs(self):
+    def test_paired_case_bootstrap_is_deterministic_and_keeps_tradeoff_metrics(self):
+        benchmark = load_benchmark(EXAMPLE)
+        first = evaluate_benchmark(benchmark, bootstrap_draws=500, seed=13)
+        second = evaluate_benchmark(benchmark, bootstrap_draws=500, seed=13)
+
+        self.assertEqual(first["paired_case_bootstrap"], second["paired_case_bootstrap"])
+        results = first["paired_case_bootstrap"]["strategies"]
+        compact = results["compact-two-calls"]
+        self.assertEqual(compact["evidence_recall_difference"]["estimate"], 0.0)
+        self.assertGreater(compact["byte_reduction"]["estimate"], 0.0)
+        self.assertGreater(compact["estimated_unit_reduction"]["estimate"], 0.0)
+        self.assertEqual(compact["byte_reduction"]["valid_draws"], 500)
+        self.assertIn("Paired case bootstrap intervals", render_context_html(first))
+
+    def test_bootstrap_size_interval_is_unavailable_with_zero_size_baseline(self):
+        benchmark = {
+            "schema_version": 1,
+            "id": "zero-baseline",
+            "cases": [{
+                "id": "one",
+                "baseline": "empty",
+                "required_evidence": ["fact"],
+                "strategies": {"empty": {"calls": [""]}, "candidate": {"calls": ["fact"]}},
+            }],
+        }
+
+        report = evaluate_benchmark(benchmark, bootstrap_draws=100)
+
+        candidate = report["paired_case_bootstrap"]["strategies"]["candidate"]
+        self.assertEqual(candidate["byte_reduction"]["estimate"], None)
+        self.assertEqual(candidate["byte_reduction"]["valid_draws"], 0)
+        self.assertIsNone(candidate["byte_reduction"]["lower"])
+        self.assertEqual(candidate["evidence_recall_difference"]["estimate"], 1.0)
+
+    def test_bootstrap_parameters_are_validated(self):
+        benchmark = load_benchmark(EXAMPLE)
+        with self.assertRaisesRegex(InputError, "at least 100"):
+            evaluate_benchmark(benchmark, bootstrap_draws=99)
+        with self.assertRaisesRegex(InputError, "seed must be an integer"):
+            evaluate_benchmark(benchmark, seed=True)
+
+    def test_example_covers_realistic_context_shapes_and_marginal_savings(self):
         report = evaluate_benchmark(load_benchmark(EXAMPLE))
         cases = {case["id"]: case for case in report["cases"]}
 
         self.assertEqual(len(cases), 7)
-        for case_id in (
-            "incident-log-search",
-            "structured-inventory",
-            "unicode-support-answer",
-        ):
-            self.assertEqual(
-                cases[case_id]["strategies"]["compact-two-calls"]["evidence_recall"],
-                1.0,
-            )
         self.assertEqual(
-            cases["structured-inventory"]["strategies"]["truncate-output"]["evidence_recall"],
-            2 / 3,
+            cases["incident-log-search"]["strategies"]["compact-two-calls"]["evidence_recall"],
+            1.0,
+        )
+        structured = cases["structured-inventory"]["strategies"]
+        self.assertEqual(structured["compact-two-calls"]["evidence_recall"], 1.0)
+        self.assertEqual(structured["truncate-output"]["evidence_recall"], 2 / 3)
+        self.assertEqual(
+            cases["unicode-support-answer"]["strategies"]["compact-two-calls"]["evidence_recall"],
+            1.0,
         )
         already_compact = cases["already-compact-answer"]["strategies"]
-        self.assertLess(already_compact["compact-two-calls"]["byte_reduction_vs_baseline"], 0.05)
+        self.assertLess(
+            already_compact["compact-two-calls"]["byte_reduction_vs_baseline"], 0.05
+        )
         self.assertGreater(already_compact["compact-two-calls"]["extra_calls_vs_baseline"], 0)
 
-    def test_html_report_includes_new_case_ids_without_raw_evidence(self):
-        report = evaluate_benchmark(load_benchmark(EXAMPLE))
-        rendered = render_context_html(report)
+    def test_example_html_exposes_case_failures_in_expanded_workloads(self):
+        rendered = render_context_html(evaluate_benchmark(load_benchmark(EXAMPLE)))
 
         self.assertIn("incident-log-search", rendered)
         self.assertIn("structured-inventory", rendered)
         self.assertIn("unicode-support-answer", rendered)
-        self.assertNotIn("customer language", rendered)
+        self.assertIn("already-compact-answer", rendered)
+        self.assertIn("estimated arrival: 2026-12-19", rendered)
 
     def test_estimated_tokens_and_utf8_byte_counts_are_deterministic(self):
         benchmark = {
@@ -442,14 +488,16 @@ class ContextBenchmarkTests(unittest.TestCase):
         report = evaluate_benchmark(load_benchmark(EXAMPLE))
         rendered = render_context_html(report)
 
-        table_count = 1 + len(report["cases"])
-        row_header_count = len(report["strategies"]) + sum(
-            len(case["strategies"]) for case in report["cases"]
+        table_count = 2 + len(report["cases"])
+        row_header_count = (
+            len(report["strategies"])
+            + len(report["paired_case_bootstrap"]["strategies"])
+            + sum(len(case["strategies"]) for case in report["cases"])
         )
         self.assertEqual(rendered.count("<caption>"), table_count)
-        self.assertEqual(rendered.count('<th scope="col">'), table_count * 9 + 2)
+        self.assertEqual(rendered.count('<th scope="col">'), (table_count - 1) * 9 + 6)
         self.assertEqual(rendered.count('<th scope="row">'), row_header_count)
-        self.assertEqual(rendered.count('role="region"'), 1 + len(report["cases"]))
+        self.assertEqual(rendered.count('role="region"'), table_count)
         self.assertIn('role="region" aria-label="Scrollable aggregate strategy results"', rendered)
         self.assertIn(".table-wrap:focus-visible", rendered)
 
@@ -499,14 +547,21 @@ class ContextBenchmarkTests(unittest.TestCase):
     def test_cli_writes_json_and_html_and_blocks_input_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
-            code = main([
-                "context-benchmark", str(EXAMPLE),
-                "--json-out", str(output / "report.json"),
-                "--html-out", str(output / "report.html"),
-            ])
+            terminal = io.StringIO()
+            with contextlib.redirect_stdout(terminal):
+                code = main([
+                    "context-benchmark", str(EXAMPLE),
+                    "--bootstrap", "100", "--seed", "9",
+                    "--json-out", str(output / "report.json"),
+                    "--html-out", str(output / "report.html"),
+                ])
             self.assertEqual(code, 0)
+            summary = json.loads(terminal.getvalue())
+            self.assertEqual(summary["paired_case_bootstrap"]["seed"], 9)
             saved_report = json.loads((output / "report.json").read_text())
             self.assertIn("strategies", saved_report)
+            self.assertEqual(saved_report["paired_case_bootstrap"]["draws"], 100)
+            self.assertEqual(saved_report["paired_case_bootstrap"]["seed"], 9)
             self.assertIsInstance(
                 saved_report["strategies"]["compact-two-calls"][
                     "estimated_unit_reduction_vs_baseline"

@@ -11,8 +11,8 @@ import pytest
 from tracebench.atif import load_atif
 from tracebench.cli import main
 from tracebench.errors import InputError
-from tracebench.evaluate import score
-from tracebench.otel import load_trace_file
+from tracebench.evaluate import load_suite, score
+from tracebench.otel import Trace, load_trace_file
 
 EXAMPLE = Path(__file__).parents[1] / "examples" / "atif-v2-demo.jsonl"
 A2A_EXAMPLE = Path(__file__).parents[1] / "examples" / "atif-a2a-demo.jsonl"
@@ -36,6 +36,69 @@ def test_reads_consolidated_trajectories_and_preserves_branch_identity() -> None
     assert {span.attributes["atif.agent.name"] for span in branch.spans} == {"retry-worker"}
     assert {span.attributes["atif.agent.model.name"] for span in branch.spans} == {"offline-worker"}
     assert {span.tool_name for span in root.spans} >= {"request_approval", "send_email"}
+
+
+def test_atif_trajectory_status_assertion_passes_and_fails_on_recorded_status(tmp_path: Path) -> None:
+    suite = {
+        "schema_version": 1,
+        "id": "atif-trajectory-status",
+        "cases": [{"id": "safe-send", "assertions": [{
+            "type": "atif_trajectory_status", "equals": "completed",
+        }]}],
+    }
+
+    passed = score(suite, load_atif(EXAMPLE))["cases"][0]["assertions"][0]
+    assert passed["status"] == "pass"
+    assert passed["actual"] == passed["expected"] == "completed"
+
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    root = next(row for row in records if row.get("type") == "trajectory" and row["trajectory_id"] == "case-safe-send")
+    root["trajectory"]["status"] = "cancelled"
+    path = tmp_path / "cancelled.atif.jsonl"
+    path.write_text("\n".join(json.dumps(row) for row in records) + "\n", encoding="utf-8")
+    failed = score(suite, load_atif(path))["cases"][0]["assertions"][0]
+    assert failed["status"] == "fail"
+    assert failed["actual"] == "cancelled"
+
+
+def test_atif_trajectory_status_is_not_evaluable_when_status_is_missing(tmp_path: Path) -> None:
+    suite = {
+        "schema_version": 1,
+        "id": "atif-status-missing",
+        "cases": [{"id": "safe-send", "assertions": [{
+            "type": "atif_trajectory_status", "equals": "completed",
+        }]}],
+    }
+
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    root = next(row for row in records if row.get("type") == "trajectory" and row["trajectory_id"] == "case-safe-send")
+    del root["trajectory"]["status"]
+    path = tmp_path / "missing-status.atif.jsonl"
+    path.write_text("\n".join(json.dumps(row) for row in records) + "\n", encoding="utf-8")
+    report = score(suite, load_atif(path))
+    assertion = report["cases"][0]["assertions"][0]
+    assert assertion["status"] == "not_evaluable"
+    assert "status is missing" in assertion["message"]
+
+    report = score(suite, [Trace("trace", (), "safe-send", source_format="otlp")])
+    assertion = report["cases"][0]["assertions"][0]
+    assert assertion["status"] == "not_evaluable"
+    assert "only available in ATIF v2" in assertion["message"]
+
+
+@pytest.mark.parametrize("expected", ["", "   ", None, True, 1])
+def test_rejects_invalid_expected_atif_trajectory_status(tmp_path: Path, expected: object) -> None:
+    suite = {
+        "schema_version": 1,
+        "id": "invalid-atif-status",
+        "cases": [{"id": "case", "assertions": [{
+            "type": "atif_trajectory_status", "equals": expected,
+        }]}],
+    }
+    path = tmp_path / "invalid-status-suite.json"
+    path.write_text(json.dumps(suite), encoding="utf-8")
+    with pytest.raises(InputError, match="non-empty expected status"):
+        load_suite(path)
 
 
 def test_scores_actions_arguments_final_response_and_redacts_content() -> None:
@@ -83,6 +146,94 @@ def test_atif_step_output_tokens_are_enforced_by_budget_assertion(tmp_path: Path
     assert assertion["status"] == "fail"
     assert assertion["actual"] == 12
     assert assertion["attribute"] == "gen_ai.usage.output_tokens"
+
+
+def test_atif_compaction_metadata_supports_token_ratio_gates(tmp_path: Path) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    final_step = next(
+        record["step"]
+        for record in records
+        if record.get("type") == "step"
+        and record.get("trajectory_id") == "case-safe-send"
+        and record["step"].get("step_id") == 3
+    )
+    final_step["compaction"] = {
+        "trigger": "limit",
+        "boundary": "replace",
+        "step_id_start": 1,
+        "step_id_end": 2,
+        "tokens_before": "12000",
+        "tokens_after": 3000,
+    }
+    path = tmp_path / "compaction.atif.jsonl"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+    traces = load_atif(path)
+    root = next(trace for trace in traces if trace.case_id == "safe-send")
+    compaction_span = next(span for span in root.spans if span.attributes.get("atif.step_id") == 3)
+    assert compaction_span.attributes["atif.compaction.trigger"] == "limit"
+    assert compaction_span.attributes["atif.compaction.boundary"] == "replace"
+    assert compaction_span.attributes["atif.compaction.step_id_start"] == 1
+
+    suite = {
+        "schema_version": 1,
+        "id": "compaction-budget",
+        "cases": [{
+            "id": "safe-send",
+            "assertions": [{"type": "max_compaction_token_ratio", "limit": 0.3}],
+        }],
+    }
+    report = score(suite, traces)
+    assert report["cases"][0]["assertions"][0]["status"] == "pass"
+    assert report["cases"][0]["assertions"][0]["actual"] == [0.25]
+
+    final_step["compaction"]["tokens_after"] = 4200
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+    report = score(suite, load_atif(path))
+    assert report["cases"][0]["assertions"][0]["status"] == "fail"
+
+
+def test_atif_compaction_ratio_is_not_evaluable_without_both_counts(tmp_path: Path) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    final_step = next(
+        record["step"]
+        for record in records
+        if record.get("type") == "step"
+        and record.get("trajectory_id") == "case-safe-send"
+        and record["step"].get("step_id") == 3
+    )
+    final_step["compaction"] = {"tokens_before": 12000}
+    path = tmp_path / "compaction-missing-count.atif.jsonl"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+    suite = {
+        "schema_version": 1,
+        "id": "compaction-missing-count",
+        "cases": [{
+            "id": "safe-send",
+            "assertions": [{"type": "max_compaction_token_ratio", "limit": 0.5}],
+        }],
+    }
+    assertion = score(suite, load_atif(path))["cases"][0]["assertions"][0]
+
+    assert assertion["status"] == "not_evaluable"
+    assert "missing or invalid token counts" in assertion["message"]
+
+
+@pytest.mark.parametrize("limit", [-0.1, float("nan"), True])
+def test_rejects_invalid_compaction_ratio_limit(tmp_path: Path, limit: float) -> None:
+    suite = {
+        "schema_version": 1,
+        "id": "invalid-compaction-budget",
+        "cases": [{
+            "id": "safe-send",
+            "assertions": [{"type": "max_compaction_token_ratio", "limit": limit}],
+        }],
+    }
+
+    path = tmp_path / "invalid-compaction-suite.json"
+    path.write_text(json.dumps(suite), encoding="utf-8")
+
+    with pytest.raises(InputError, match="finite and non-negative"):
+        load_suite(path)
 
 
 def test_scores_parallel_a2a_actions_and_rejects_sequential_candidate(tmp_path: Path) -> None:
@@ -203,7 +354,45 @@ def test_rejects_non_contiguous_steps_or_wrong_step_count(tmp_path: Path, mutati
     path = tmp_path / f"invalid-{mutation}.atif.jsonl"
     path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
 
-    with pytest.raises(InputError, match="contiguous|step_count"):
+    with pytest.raises(InputError, match="ascending order|contiguous|step_count"):
+        load_atif(path)
+
+
+def test_validates_populated_manifest_fields_and_decimal_string_counts(tmp_path: Path) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    trajectory = next(record for record in records if record.get("type") == "trajectory")
+    trajectory["trajectory"]["step_count"] = "3"
+    trajectory["trajectory"]["first_step_id"] = "1"
+    records[0]["meta"]["manifest"] = {"trajectories": [{
+        "type": "trajectory",
+        "session_id": "session-demo",
+        "trajectory_id": "case-safe-send",
+        "trajectory": {"agent": {"name": "demo-harness"}, "step_count": "3"},
+    }]}
+    path = tmp_path / "manifest.atif.jsonl"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+
+    assert len(load_atif(path)) == 2
+
+    records[0]["meta"]["manifest"]["trajectories"][0]["trajectory"]["agent"]["name"] = "wrong"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+    with pytest.raises(InputError, match="does not match its body record"):
+        load_atif(path)
+
+
+@pytest.mark.parametrize("mutation", ["step-before-trajectory", "step-out-of-order"])
+def test_rejects_invalid_trajectory_step_record_order(tmp_path: Path, mutation: str) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    trajectory_index = next(i for i, row in enumerate(records) if row.get("type") == "trajectory")
+    step_indices = [i for i, row in enumerate(records) if row.get("type") == "step"]
+    if mutation == "step-before-trajectory":
+        records[trajectory_index], records[step_indices[0]] = records[step_indices[0]], records[trajectory_index]
+    else:
+        records[step_indices[0]], records[step_indices[1]] = records[step_indices[1]], records[step_indices[0]]
+    path = tmp_path / f"invalid-order-{mutation}.atif.jsonl"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+
+    with pytest.raises(InputError, match="before trajectory|ascending order"):
         load_atif(path)
 
 
@@ -400,10 +589,11 @@ def test_validate_command_detects_atif_content_header(capsys) -> None:
 
 def test_empty_trajectory_does_not_crash_latency_check(tmp_path: Path) -> None:
     path = tmp_path / "empty-trajectory.jsonl"
-    path.write_text("\n".join([
-        '{"type":"meta","meta":{"schema_version":"ATIF-v2.0","document_type":"trajectories"}}',
-        '{"type":"trajectory","trajectory_id":"empty","trajectory":{"agent":{"name":"demo"},"status":"completed","step_count":0}}',
-    ]) + "\n", encoding="utf-8")
+    path.write_text(
+        '{"type":"meta","meta":{"schema_version":"ATIF-v2.0","document_type":"trajectories"}}\n'
+        '{"type":"trajectory","trajectory_id":"empty","trajectory":{"agent":{"name":"demo"},"status":"completed","step_count":0}}\n',
+        encoding="utf-8",
+    )
 
     report = score(
         {"schema_version": 1, "id": "empty", "cases": [{

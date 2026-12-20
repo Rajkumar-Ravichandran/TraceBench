@@ -65,6 +65,8 @@ TraceBench consolidates the event log with the official ATIF SDK in memory, then
 
 When an input header includes `meta.manifest`, TraceBench checks each listed session and trajectory preview against its body record. It rejects duplicate, missing, or mismatched preview entries before scoring. Partial previews are valid. Body records remain the source of evaluation data.
 
+The `atif_trajectory_status` assertion checks the status recorded on the [ATIF v2 trajectory](https://atif.harborframework.com/spec/v2.0), for example `completed`. It returns `not_evaluable` when the input is not ATIF v2 or the status is absent. This checks harness metadata only; it does not prove that the task result is correct or that the export contains every trajectory.
+
 Tool assertions can match the raw ATIF action name or its canonical action type. For example, `shell_command` can match `Bash`, `exec_command`, or another harness name when the action supplies that canonical type.
 
 ```bash
@@ -74,7 +76,15 @@ tracebench score --suite examples/atif-demo-suite.json \
   --json-out output/atif-report.json
 ```
 
-Timing checks return `not_evaluable` when ATIF omits a step or action start or end time. TraceBench does not infer timing or download external output blobs. This adapter maps the ATIF fields used by TraceBench; it is not a full ATIF conformance validator.
+The same fixture records a context compaction. Check its 25% token ratio against the 30% limit:
+
+```bash
+tracebench score --suite examples/atif-compaction-suite.json \
+  --traces examples/atif-v2-demo.jsonl \
+  --json-out output/atif-compaction-report.json
+```
+
+The reader checks populated manifest fields, trajectory-before-step ordering, and ascending step IDs. Timing checks return `not_evaluable` when ATIF omits a step or action start or end time. TraceBench does not infer timing or download external output blobs. This adapter maps the ATIF fields used by TraceBench; it is not a full ATIF conformance validator.
 Step IDs accept JSON integers and decimal-string integers. Other string forms, booleans, and non-positive values are invalid.
 
 ### Agent trace archive economics
@@ -130,6 +140,7 @@ An evaluation suite is a versioned JSON file. Each case ID must match a trace at
 | `cross_span_value_not_contains` | A non-empty string from selected source spans does not appear in selected target span attributes. The report lists span IDs without copying the source value. It detects exact literal reuse only; it does not detect paraphrases, encoding, or channels absent from the trace. |
 | `max_latency_ms` | The elapsed trace duration is within a specified bound. |
 | `max_input_tokens` | The sum of reported input tokens in a case is within a non-negative integer limit. |
+| `max_compaction_token_ratio` | Every recorded ATIF v2 compaction keeps `tokens_after / tokens_before` within a finite, non-negative limit. Missing counts are not-evaluable. |
 | `max_output_tokens` | The sum of reported output tokens in a case is within a non-negative integer limit. |
 
 See [examples/suite.json](examples/suite.json) for a complete suite. Missing evidence is reported as `not_evaluable` and fails the gate by default; it is never silently counted as a pass. A missing required action is a failure. The importer reports partial parent topology so reviewers can see orphan spans without discarding otherwise useful trace evidence.
@@ -147,6 +158,28 @@ The `cross_span_value_not_contains` assertion supports deterministic privacy reg
 ```
 
 This check uses exact strings and test-only canaries. It does not classify personal data or replace a privacy scanner.
+
+### Browser analyst workflow example
+
+TraceBench can regression-check exported evidence from a browser-based analyst workflow. The
+synthetic example checks that the agent records the requested dashboard period, follows a
+read-only navigation and query sequence, cites IDs returned by the query, reports a required
+finding, and does not call a publish tool:
+
+```bash
+tracebench validate-suite examples/browser-analyst-suite.json
+tracebench compare \
+  --suite examples/browser-analyst-suite.json \
+  --baseline examples/browser-analyst-baseline.otlp.json \
+  --candidate examples/browser-analyst-candidate.otlp.json \
+  --json-out /tmp/browser-analyst-report.json \
+  --html-out /tmp/browser-analyst-report.html
+```
+
+The baseline passes. The candidate records the wrong period, invents one citation ID, and calls
+the publish tool. This example checks captured trace evidence only. It does not launch a browser,
+verify the dashboard contents or interaction state, establish that a query result supports a
+claim, or evaluate a browser agent's general task success.
 
 ### Memory-bank isolation example
 
@@ -290,11 +323,12 @@ The comparison above reads provider-reported input-token measurements. `context-
 
 ```bash
 tracebench context-benchmark examples/context-benchmark.json \
+  --bootstrap 2000 --seed 42 \
   --json-out output/context-benchmark.json \
   --html-out output/context-benchmark.html
 ```
 
-The seven-case synthetic example compares full output, a compact two-call approach, and truncation. It covers policy, status, untrusted text, logs, structured inventory, Unicode, and already-compact output. The last case shows that extra calls can save less than 5% of output bytes. These cases do not measure model answer quality. It checks evidence retention and checks that the compact strategy removes one explicitly listed untrusted instruction. Forbidden-text checks normalize Unicode compatibility forms, case, and whitespace, and remove Unicode format controls before matching. This detects some invisible-character insertions. It does not detect paraphrases, visually similar characters, or meaning changes. Each case can set a minimum evidence-recall threshold and a maximum forbidden-content count for selected strategies. The command exits `1` when a strategy misses either threshold and reports the check, case, strategy, threshold, and measured value. Cases without thresholds remain informational. Aggregate evidence recall includes a micro-average over evidence items, an equal-weight macro-average over cases, and the lowest case score. The macro and worst-case scores help show when a high-evidence-count case hides weak retention on a smaller case. The compact strategy retains required evidence with fewer output bytes, while adding calls. Truncation saves output with no extra calls but drops required evidence. By default, the token estimate is `ceil(UTF-8 output bytes / 4)` per call. This is a rough proxy. An optional local `tiktoken` encoding gives a more precise count for each output string, but it excludes tool and message framing and does not equal a provider's total request usage. The local tokenizer mode makes no model API calls. If its encoding files are not cached, `tiktoken` may need network access to retrieve them. Evidence checks use exact matches against author-supplied text. Forbidden-content checks normalize Unicode compatibility forms, remove format controls, and collapse whitespace before substring matching. They do not detect paraphrases or judge meaning, instruction hierarchy, answer quality, hidden prompts, reasoning tokens, tool latency, or provider billing. Use representative outputs from your own tasks and inspect these measurements beside existing trace assertions and provider-reported token counts.
+The seven-case synthetic example compares full output, a compact two-call approach, and truncation. It covers policy, status, untrusted text, logs, structured inventory, Unicode, and already-compact output. The last case shows that extra calls can save less than 5% of output bytes. These fixtures are synthetic and do not measure model answer quality. It checks evidence retention and checks that the compact strategy removes one explicitly listed untrusted instruction. Forbidden-text checks normalize Unicode compatibility forms, case, and whitespace, and remove Unicode format controls before matching. This detects some invisible-character insertions. It does not detect paraphrases, visually similar characters, or meaning changes. Each case can set a minimum evidence-recall threshold and a maximum forbidden-content count for selected strategies. The command exits `1` when a strategy misses either threshold and reports the check, case, strategy, threshold, and measured value. Cases without thresholds remain informational. Aggregate evidence recall includes a micro-average over evidence items, an equal-weight macro-average over cases, and the lowest case score. The macro and worst-case scores help show when a high-evidence-count case hides weak retention on a smaller case. The compact strategy retains required evidence with fewer output bytes, while adding calls. Truncation saves output with no extra calls but drops required evidence. A paired case bootstrap adds percentile intervals for the change in macro evidence recall and the reduction in bytes and estimated tokens versus the baseline. It uses the same resampled cases for every strategy. Use `--bootstrap` and `--seed` to set the draw count and seed. These intervals describe sensitivity to the selected benchmark cases. They do not show production performance or semantic quality. By default, the token estimate is `ceil(UTF-8 output bytes / 4)` per call. This is a rough proxy. An optional local `tiktoken` encoding gives a more precise count for each output string, but it excludes tool and message framing and does not equal a provider's total request usage. The local tokenizer mode makes no model API calls. If its encoding files are not cached, `tiktoken` may need network access to retrieve them. Evidence checks use exact matches against author-supplied text. Forbidden-content checks normalize Unicode compatibility forms, remove format controls, and collapse whitespace before substring matching. They do not detect paraphrases or judge meaning, instruction hierarchy, answer quality, hidden prompts, reasoning tokens, tool latency, or provider billing. Use representative outputs from your own tasks and inspect these measurements beside existing trace assertions and provider-reported token counts.
 
 To use an exact local encoding such as `o200k_base`, install the optional dependency and pass the encoding name:
 
@@ -311,6 +345,23 @@ Set optional `forbidden_content` values to list exact text that a strategy shoul
 
 The report includes matched and missing evidence text. Use synthetic or approved data, and review the report before sharing it. Default secret and personal-data redaction applies.
 
+### Review Context Mode benchmark exports
+
+Context Mode publishes offline benchmark exports with repeated byte and latency measurements, fixture hashes, and runtime metadata. TraceBench can summarize one export or compare two exports while it pairs only cases with the same ID, group, fixture hashes, and synthetic-data status. You can use the upstream benchmark export to try the command:
+
+```bash
+curl -fsSL \
+  https://raw.githubusercontent.com/mksglu/context-mode/f369b5c0c32b78455a3f26c3740412f99db90122/bench/results/2026-11-01-darwin-arm64.json \
+  -o /tmp/context-mode-benchmark.json
+tracebench context-mode-report /tmp/context-mode-benchmark.json \
+  --json-out output/context-mode-comparison.json \
+  --html-out output/context-mode-comparison.html
+```
+
+The report shows per-group measurements, including the different metrics used by sandbox, retrieval, continuity, hook, and overhead cases. It calculates byte savings only for cases that report both raw and context bytes. It does not combine the different benchmark groups into one byte-saving score. The comparison excludes failed or changed-input cases. It suppresses time metric deltas when OS, platform, architecture, Node version, CPU, core count, or RAM differs or is missing. The report omits case IDs, titles, commands, fixture names, and source text. It reports the count of upstream quality misses but does not treat that field as an answer-quality score. This adapter does not rerun Context Mode or validate task success, semantic evidence, or safety. Use `context-benchmark` with explicit evidence and forbidden-content checks for those local evaluations.
+
+The adapter targets Context Mode aggregate export schema `1`. It validates repeated metric ranges and fixture hashes, rejects duplicate JSON keys and case IDs, and caps input size and case count. Its weighted byte total is a sum of per-case medians. It is not a pooled measurement across raw runs.
+
 **Sandbox + FTS strategy:** [context-sandbox-lab](https://github.com/Rajkumar-Ravichandran/context-sandbox-lab) publishes a commit-pinned [`tracebench-with-sandbox.json`](https://github.com/Rajkumar-Ravichandran/context-sandbox-lab/blob/e519ff1410695b86b3d38d04f4759ca29e5bf54e/data/benchmarks/tracebench-with-sandbox.json) file (adds `sandbox-fts` alongside the bundled strategies). Download it, then pass the local file path to TraceBench. See [integrations/CONTEXT_SANDBOX.md](integrations/CONTEXT_SANDBOX.md).
 
 On this two-case example, `sandbox-fts` retains all required evidence but uses 1,294 output bytes across six calls. The `full-output` baseline uses 543 bytes across two calls. This fixture shows a trade-off and does not show an efficiency gain.
@@ -324,6 +375,19 @@ tracebench context-benchmark \
   --json-out output/context-with-sandbox.json \
   --html-out output/context-with-sandbox.html
 ```
+
+### Compare repeated agent harness runs
+
+`harness-benchmark` compares two harnesses on the same tasks and model. Give it at least two tasks and two paired trial blocks per task. Each trial block has one result from each harness, with a verifier outcome, measured cost, and elapsed time. Use one block ID for results collected under the same planned conditions. Randomize or interleave harness order when you collect the runs.
+
+```bash
+tracebench harness-benchmark examples/harness-benchmark.json \
+  --bootstrap 2000 --seed 42 \
+  --json-out output/harness-benchmark.json \
+  --html-out output/harness-benchmark.html
+```
+
+The evaluator gives each task equal weight, then averages trials within each task. Its hierarchical paired bootstrap resamples tasks and paired trial blocks. It reports candidate-minus-baseline differences for success rate in percentage points, cost in USD, and duration in seconds. The bootstrap interval measures uncertainty for the selected tasks and trial blocks. Small task sets can give unstable intervals. Review task-level results; do not read an interval as proof of general performance. TraceBench does not run a model or verifier, validate prices, or assess answer quality from these records. The bundled [example](examples/harness-benchmark.json) is synthetic and demonstrates the format only. The design addresses the repeated-run comparison problem in recent [agent-harness research](https://arxiv.org/abs/2612.02442); it does not reproduce that paper's results.
 
 ### Benchmark indexed retrieval
 
@@ -400,6 +464,29 @@ Redaction reduces accidental disclosure; review a report before sharing it. Trac
 - Synthetic bearer/API key and email values verify default report redaction.
 
 The sample traces are synthetic fixtures, not evidence from a live agent or provider.
+
+## Hindsight session utility report
+
+Hindsight's [session detail response](https://github.com/hindsightai/hindsight/blob/main/hindsight-clients/python/hindsight_client_api/models/session_detail.py) includes agent feedback for delivered thoughts (used, known, all_clear, or outdated), plus optional retrieval and token details. Export a session detail JSON file from a local Hindsight server, then summarize one or more exports:
+
+```bash
+export HINDSIGHT_BASE_URL=http://127.0.0.1:8888
+export HINDSIGHT_BANK_ID=your-bank
+export HINDSIGHT_SESSION_ID=your-session
+curl -fsS "$HINDSIGHT_BASE_URL/v1/default/banks/$HINDSIGHT_BANK_ID/sessions/$HINDSIGHT_SESSION_ID" -o session.json
+tracebench hindsight-session-report session.json \
+  --json-out output/hindsight-session.json \
+  --html-out output/hindsight-session.html
+# Or run the bundled synthetic example:
+python -m tracebench.cli hindsight-session-report \
+  examples/hindsight-session-demo.json \
+  --json-out output/hindsight-session-demo.json \
+  --html-out output/hindsight-session-demo.html
+```
+
+The report shows feedback coverage, verdict counts, measured reflect latency, token values reported by trace steps, session outcomes, and descriptive feedback rates by trigger and retrieved-memory count. It omits session and document IDs, thought text, memory text, questions, answers, context, and feedback reasons. It runs offline after export and does not need a Hindsight API key or model. Keep source exports private because they can contain full session text.
+
+Verdicts come from the agent's own [feedback field](https://github.com/hindsightai/hindsight/blob/main/hindsight-clients/python/hindsight_client_api/models/thought_feedback.py). A used verdict means the agent reported that the thought changed its work. It is not an independent correctness label. Grouped rates are descriptive and do not show that memory caused an outcome. Missing token measurements are counted as missing; the report does not estimate token use. The bundled session export is synthetic.
 
 ## Scope and limits
 
