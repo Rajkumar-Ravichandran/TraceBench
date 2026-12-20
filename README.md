@@ -48,6 +48,33 @@ tracebench compare \
 
 The `tracebench capabilities` command prints stable JSON for every supported assertion, its required and optional fields, and the limits of its recorded evidence. Integrations can use this command to discover suite capabilities without parsing README text. It needs no trace file or model API.
 
+### ATIF v2.0 trajectory input
+
+TraceBench also reads consolidated ATIF v2.x `.atif.jsonl` files. It creates one trace per trajectory and keeps retries and subagents separate. Root trajectory IDs map to suite case IDs by default. To use another case ID, set `trajectory.extensions["com.tracebench"].case_id`. Branches without this extension stay in the report's `trajectory_lineage` and do not count as unexpected test cases.
+
+Tool assertions can match the raw ATIF action name or its canonical action type. For example, `shell_command` can match `Bash`, `exec_command`, or another harness name when the action supplies that canonical type.
+
+```bash
+tracebench validate examples/atif-v2-demo.jsonl
+tracebench score --suite examples/atif-demo-suite.json \
+  --traces examples/atif-v2-demo.jsonl \
+  --json-out output/atif-report.json
+```
+
+Timing checks return `not_evaluable` when ATIF omits a step or action start or end time. TraceBench does not infer timing, download external output blobs, or read streaming `.atif-e.jsonl` files. Consolidate events first. This adapter maps the ATIF fields used by TraceBench; it is not a full ATIF conformance validator.
+
+### A2A-style parallel delegation
+
+The [OpenAI Agents SDK](https://github.com/openai/openai-agents-python) now has optional Agent2Agent support. This offline ATIF example shows two delegated agent actions running in parallel, followed by a merge action. TraceBench checks recorded overlap, merge timing, tool errors, and parent links:
+
+```bash
+tracebench score --suite examples/atif-a2a-suite.json \\
+  --traces examples/atif-a2a-demo.jsonl \\
+  --json-out output/atif-a2a-report.json
+```
+
+The fixture is synthetic. It does not start an A2A client or prove that remote agents ran. Change the risk-agent timestamps to `2026-12-20T00:00:03.010Z` and `2026-12-20T00:00:03.050Z` to see the overlap assertion fail.
+
 ## What it checks
 
 An evaluation suite is a versioned JSON file. Each case ID must match a trace attribute named `tracebench.case_id` or `test.case_id`. Each case contains deterministic assertions:
@@ -177,7 +204,10 @@ The importer reads OTLP JSON exports with `resourceSpans`, `scopeSpans`, and spa
 have a 128-level nesting limit to keep parsing predictable across Python versions. It normalizes
 trace/span IDs, parent IDs, nanosecond timestamps, resource and instrumentation-scope attributes,
 span attributes, events, links, and status. Common tool-name attributes include
-`gen_ai.tool.name`, `tool.name`, `toolName`, and `function.name`.
+`gen_ai.tool.name`, `tool.name`, `toolName`, and `function.name`. For Claude Code OTLP spans named
+`claude_code.tool`, TraceBench also reads `tool_name` and `tool_name_safe`. It checks execution
+failures on child `claude_code.tool.execution` spans. Claude Code tracing is beta and off by
+default; tool names and other details can be redacted or gated by exporter settings.
 
 Reports include assertion status, case-level baseline/candidate changes, and span IDs and attributes that support each result. JUnit XML emits one test per assertion for CI test publishers; failing and not-evaluable assertions both remain failures so missing evidence cannot turn a CI job green. JSON, HTML, and JUnit XML are deterministic for identical input. HTML is self-contained, escapes trace content, has no JavaScript, and needs no network access.
 

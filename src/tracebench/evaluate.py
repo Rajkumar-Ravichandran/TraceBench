@@ -15,7 +15,7 @@ from .jsonutil import (
     check_json_nesting,
     reject_duplicate_keys,
 )
-from .otel import Span, Trace, load_otlp
+from .otel import Span, Trace, load_trace_file
 from .privacy import redact
 
 ASSERTION_CAPABILITIES = {
@@ -290,7 +290,10 @@ def _span_order(span: Span) -> tuple[int, str]:
 def _tools(trace: Trace, name: str | None = None) -> list[Span]:
     result = [span for span in trace.spans if span.tool_name is not None]
     if name is not None:
-        result = [span for span in result if span.tool_name == name]
+        result = [
+            span for span in result
+            if span.tool_name == name or span.attributes.get("tool.canonical_name") == name
+        ]
     return sorted(result, key=_span_order)
 
 
@@ -383,6 +386,15 @@ def _score_assertion(
     kind = assertion["type"]
     assertion_id = assertion.get("id", f"{kind}-{index}")
     assertion = {**assertion, "id": assertion_id}
+    if kind in {
+        "ordered_tools", "parallel_tools_before_join", "async_tool_completion",
+        "approval_before_tool", "final_citations_in_tool_results", "max_latency_ms",
+    } and not trace.timing_complete:
+        return result(
+            assertion,
+            "not_evaluable",
+            "trace has incomplete timestamps; timing-based checks need explicit start and end times",
+        )
     if kind == "required_tool":
         matches = _tools(trace, assertion["tool"])
         status = "pass" if matches else "fail"
@@ -717,8 +729,34 @@ def _score_assertion(
         tools = _tools(trace)
         if not tools:
             return result(assertion, "not_evaluable", "trace contains no identified tool spans")
+        tool_ids = {span.span_id for span in tools}
         failures = [span for span in tools if span.status == "ERROR"]
-        return result(assertion, "fail" if failures else "pass", f"{len(failures)} tool span(s) have error status", failures or tools[:1])
+        execution_failures = []
+        for span in trace.spans:
+            if span.name != "claude_code.tool.execution" or span.status != "ERROR":
+                continue
+            # Claude Code attaches execution spans to the interaction span. Match the
+            # execution to a tool call by its tool_name attribute when present.
+            execution_name = span.attributes.get("tool_name")
+            if isinstance(execution_name, str):
+                matched = [tool for tool in tools if tool.tool_name == execution_name]
+                if matched:
+                    execution_failures.append(span)
+                    tool_ids.update(tool.span_id for tool in matched)
+                    continue
+            if span.parent_span_id in tool_ids:
+                execution_failures.append(span)
+        failed_tool_ids = {span.span_id for span in failures}
+        failed_tool_ids.update(span.parent_span_id for span in execution_failures)
+        failures = [span for span in tools if span.span_id in failed_tool_ids]
+        evidence = [*failures, *execution_failures]
+        return result(
+            assertion,
+            "fail" if failures else "pass",
+            f"{len(failures)} tool call(s) have error status",
+            evidence or tools[:1],
+            failed_tool_count=len(failures),
+        )
     if kind == "no_orphan_spans":
         if not trace.orphan_span_ids:
             return result(assertion, "pass", "all parent span references resolve within the trace")
@@ -860,6 +898,20 @@ def score(
         },
         "cases": cases_out,
     }
+    atif_traces = [trace for trace in traces if trace.source_format == "atif-v2"]
+    if atif_traces:
+        report["trajectory_lineage"] = [
+            {
+                "session_id": trace.session_id,
+                "trajectory_id": trace.trajectory_id,
+                "parent_trajectory_id": trace.parent_trajectory_id,
+                "parent_reason": trace.parent_reason,
+                "parent_steps_excluded": trace.parent_steps_excluded,
+                "status": trace.trajectory_status,
+                "case_id": trace.case_id,
+            }
+            for trace in atif_traces
+        ]
     return redact(report, redact_keys=redact_keys)
 
 
@@ -868,7 +920,7 @@ def evaluate_file(
     traces_path: str | Path,
     redact_keys: tuple[str, ...] = (),
 ) -> dict[str, Any]:
-    return score(load_suite(suite_path), load_otlp(traces_path), redact_keys)
+    return score(load_suite(suite_path), load_trace_file(traces_path), redact_keys)
 
 
 def compare(suite: dict[str, Any], baseline: dict[str, Any], candidate: dict[str, Any]) -> dict[str, Any]:

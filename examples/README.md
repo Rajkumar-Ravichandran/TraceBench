@@ -11,6 +11,7 @@
 - `memory-retraction-suite.json` and its paired traces: a synthetic delete request followed by recall, with a stale tool-result and final-answer regression.
 - `session-lineage-suite.json` and its paired traces: a synthetic child-session fork with an explicit event cutoff, plus a parent-tail canary regression.
 - `restart-resume-suite.json` and its paired traces: a synthetic checkpoint and restart sequence. The candidate repeats a recorded side-effect call, which breaches the configured call limit.
+- `atif-a2a-suite.json` and `atif-a2a-demo.jsonl`: synthetic ATIF v2 parallel delegation with two worker actions and a later merge. The fixture does not call a live A2A service.
 
 All identifiers, emails, bearer values, spans, and tool arguments are synthetic. The apparent credentials are planted specifically to demonstrate report redaction.
 

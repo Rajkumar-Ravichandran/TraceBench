@@ -1,0 +1,411 @@
+"""Reader for consolidated ATIF v2.0 trajectory files."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+import hashlib
+import json
+from pathlib import Path
+import re
+from typing import Any
+
+from .errors import InputError
+from .jsonutil import (
+    DuplicateJSONKeyError,
+    JSONNestingError,
+    check_json_nesting,
+    reject_duplicate_keys,
+)
+from .otel import MAX_INPUT_BYTES, Span, Trace
+
+_TIMESTAMP = re.compile(
+    r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:\d{2})$"
+)
+
+
+def _timestamp_ns(value: Any, label: str) -> int:
+    if not isinstance(value, str):
+        raise InputError(f"ATIF {label} must be an RFC 3339 timestamp")
+    match = _TIMESTAMP.fullmatch(value)
+    if not match:
+        raise InputError(f"ATIF {label} must be an RFC 3339 timestamp with a timezone")
+    base, fraction, zone = match.groups()
+    try:
+        parsed = datetime.fromisoformat(base + ("+00:00" if zone == "Z" else zone))
+    except ValueError as exc:
+        raise InputError(f"ATIF {label} is not a valid timestamp") from exc
+    delta = parsed.astimezone(UTC) - datetime(1970, 1, 1, tzinfo=UTC)
+    seconds = delta.days * 86_400 + delta.seconds
+    fractional_ns = int((fraction or "")[:9].ljust(9, "0"))
+    return seconds * 1_000_000_000 + fractional_ns
+
+
+def _stable_id(value: str, length: int) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()[:length]
+
+
+def _load_records(path: Path) -> list[dict[str, Any]]:
+    try:
+        if path.stat().st_size > MAX_INPUT_BYTES:
+            raise InputError(f"ATIF file exceeds the {MAX_INPUT_BYTES}-byte input limit")
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError as exc:
+        raise InputError(f"cannot read ATIF file: {path}") from exc
+    except UnicodeError as exc:
+        raise InputError(f"ATIF file is not valid UTF-8: {path}") from exc
+
+    records: list[dict[str, Any]] = []
+    for line_number, line in enumerate(lines, start=1):
+        if not line.strip():
+            raise InputError(f"ATIF line {line_number} must not be blank")
+        try:
+            check_json_nesting(line)
+            record = json.loads(
+                line,
+                object_pairs_hook=reject_duplicate_keys,
+                parse_constant=lambda value: (_ for _ in ()).throw(
+                    InputError(f"invalid JSON numeric constant: {value}")
+                ),
+            )
+        except JSONNestingError as exc:
+            raise InputError(f"ATIF line {line_number} contains {exc}") from exc
+        except DuplicateJSONKeyError as exc:
+            raise InputError(f"ATIF line {line_number} contains {exc}") from exc
+        except (json.JSONDecodeError, RecursionError) as exc:
+            raise InputError(f"invalid ATIF JSON on line {line_number}") from exc
+        if not isinstance(record, dict):
+            raise InputError(f"ATIF line {line_number} must contain a JSON object")
+        records.append(record)
+    if not records:
+        raise InputError("ATIF file must not be empty")
+    return records
+
+
+def _text_output(parts: Any) -> str:
+    if not isinstance(parts, list):
+        return ""
+    return "\n".join(
+        part["text"] for part in parts
+        if isinstance(part, dict) and part.get("type") == "text" and isinstance(part.get("text"), str)
+    )
+
+
+def _action_failed(action: dict[str, Any]) -> bool:
+    if action.get("errored") is True or isinstance(action.get("error"), dict):
+        return True
+    canonical = action.get("canonical")
+    if not isinstance(canonical, dict):
+        return False
+    for value in canonical.values():
+        if isinstance(value, dict):
+            code = value.get("exit_code")
+            if type(code) is int and code != 0:
+                return True
+    return False
+
+
+def load_atif(path: str | Path) -> list[Trace]:
+    """Load consolidated ATIF v2.0; keep each trajectory, including branches, separate."""
+    records = _load_records(Path(path))
+    header = records[0]
+    meta = header.get("meta")
+    if header.get("type") != "meta" or not isinstance(meta, dict):
+        raise InputError("ATIF v2 file must start with a meta record")
+    version = meta.get("schema_version")
+    if not isinstance(version, str) or not re.fullmatch(r"ATIF-v2(?:\.\d+)?", version):
+        raise InputError("only ATIF v2.x consolidated trajectory files are supported")
+    if meta.get("document_type") != "trajectories":
+        raise InputError(
+            "TraceBench reads consolidated ATIF trajectories; consolidate .atif-e.jsonl events first"
+        )
+
+    trajectories: dict[str, dict[str, Any]] = {}
+    session_ids: dict[str, str | None] = {}
+    steps: dict[str, list[dict[str, Any]]] = {}
+    seen_step_ids: dict[str, set[int]] = {}
+    step_session_ids: dict[tuple[str, int], str | None] = {}
+    for line_number, record in enumerate(records[1:], start=2):
+        kind = record.get("type")
+        if kind == "meta":
+            raise InputError(f"ATIF line {line_number} must not contain a second meta record")
+        if not isinstance(kind, str) or kind not in {"session", "trajectory", "step", "extension"}:
+            # ATIF readers must skip unknown record types for forward compatibility.
+            continue
+        if kind == "session":
+            if not isinstance(record.get("session_id"), str) or not record["session_id"]:
+                raise InputError(f"ATIF session record on line {line_number} needs session_id")
+            if not isinstance(record.get("session"), dict):
+                raise InputError(f"ATIF session record on line {line_number} needs a session object")
+            continue
+        trajectory_id = record.get("trajectory_id")
+        if not isinstance(trajectory_id, str) or not trajectory_id.strip():
+            raise InputError(f"ATIF {kind} record on line {line_number} needs trajectory_id")
+        if kind == "trajectory":
+            body = record.get("trajectory")
+            if not isinstance(body, dict) or not isinstance(body.get("agent"), dict):
+                raise InputError(f"ATIF trajectory {trajectory_id!r} needs an agent object")
+            if trajectory_id in trajectories:
+                raise InputError(f"duplicate ATIF trajectory_id {trajectory_id!r}")
+            session_id = record.get("session_id")
+            if session_id is not None and (not isinstance(session_id, str) or not session_id):
+                raise InputError(f"ATIF trajectory {trajectory_id!r} has an invalid session_id")
+            trajectories[trajectory_id] = body
+            session_ids[trajectory_id] = session_id
+            steps.setdefault(trajectory_id, [])
+            seen_step_ids.setdefault(trajectory_id, set())
+        elif kind == "step":
+            step = record.get("step")
+            if not isinstance(step, dict):
+                raise InputError(f"ATIF step record on line {line_number} needs a step object")
+            step_id = step.get("step_id")
+            if type(step_id) is not int or step_id < 1:
+                raise InputError(f"ATIF step on line {line_number} needs a positive step_id")
+            if not isinstance(step.get("source"), str) or step["source"] not in {
+                "system", "user", "agent",
+            }:
+                raise InputError(f"ATIF step {trajectory_id!r}/{step_id} has an invalid source")
+            if step_id in seen_step_ids.setdefault(trajectory_id, set()):
+                raise InputError(f"duplicate ATIF step_id {step_id} in trajectory {trajectory_id!r}")
+            seen_step_ids[trajectory_id].add(step_id)
+            record_session = record.get("session_id")
+            if record_session is not None and (not isinstance(record_session, str) or not record_session):
+                raise InputError(f"ATIF step {trajectory_id!r}/{step_id} has an invalid session_id")
+            step_session_ids[(trajectory_id, step_id)] = record_session
+            steps.setdefault(trajectory_id, []).append(step)
+        else:
+            extension = record.get("extension")
+            if not isinstance(extension, dict):
+                raise InputError(f"ATIF extension record on line {line_number} needs an extension object")
+
+    if not trajectories:
+        raise InputError("ATIF file contains no trajectory records")
+    unknown_steps = sorted(set(steps) - set(trajectories))
+    if unknown_steps:
+        raise InputError(f"ATIF steps reference unknown trajectories: {', '.join(unknown_steps)}")
+    for (trajectory_id, step_id), record_session in step_session_ids.items():
+        if record_session is not None and session_ids[trajectory_id] not in (None, record_session):
+            raise InputError(f"ATIF step {trajectory_id!r}/{step_id} has a mismatched session_id")
+
+    traces: list[Trace] = []
+    used_trace_ids: set[str] = set()
+    for trajectory_id, trajectory in trajectories.items():
+        trace_id = _stable_id(f"atif-v2\0{session_ids[trajectory_id] or ''}\0{trajectory_id}", 32)
+        if trace_id in used_trace_ids:
+            raise InputError("ATIF trajectory IDs produced a duplicate trace ID")
+        used_trace_ids.add(trace_id)
+        extensions = trajectory.get("extensions", {})
+        if not isinstance(extensions, dict):
+            raise InputError(f"ATIF trajectory {trajectory_id!r} extensions must be an object")
+        namespace = extensions.get("com.tracebench", {})
+        if not isinstance(namespace, dict):
+            namespace = {}
+        explicit_case_id = namespace.get("case_id")
+        if explicit_case_id is not None and (
+            not isinstance(explicit_case_id, str) or not explicit_case_id.strip()
+        ):
+            raise InputError(f"ATIF trajectory {trajectory_id!r} has an invalid TraceBench case_id")
+        parent_trajectory_id = trajectory.get("parent_trajectory_id")
+        if parent_trajectory_id is not None and (
+            not isinstance(parent_trajectory_id, str) or not parent_trajectory_id
+        ):
+            raise InputError(f"ATIF trajectory {trajectory_id!r} has an invalid parent_trajectory_id")
+        case_id = explicit_case_id or (trajectory_id if parent_trajectory_id is None else None)
+
+        spans: list[Span] = []
+        span_ids: set[str] = set()
+        action_span_ids: dict[str, str] = {}
+        ordered_steps = sorted(steps[trajectory_id], key=lambda item: item["step_id"])
+        timing_complete = bool(ordered_steps)
+        previous_end = 0
+        final_agent_step: dict[str, Any] | None = None
+        for step in ordered_steps:
+            step_id = step["step_id"]
+            if "start_time" in step and "end_time" in step:
+                step_start = _timestamp_ns(step["start_time"], f"step {step_id} start_time")
+                step_end = _timestamp_ns(step["end_time"], f"step {step_id} end_time")
+                if step_end < step_start:
+                    raise InputError(f"ATIF step {trajectory_id!r}/{step_id} ends before it starts")
+            else:
+                timing_complete = False
+                step_start = (
+                    _timestamp_ns(step["start_time"], f"step {step_id} start_time")
+                    if "start_time" in step else previous_end
+                )
+                step_end = (
+                    _timestamp_ns(step["end_time"], f"step {step_id} end_time")
+                    if "end_time" in step else step_start
+                )
+                if step_end < step_start:
+                    raise InputError(f"ATIF step {trajectory_id!r}/{step_id} ends before it starts")
+            previous_end = step_end
+            step_span_id = _stable_id(f"{trajectory_id}\0step\0{step_id}", 16)
+            span_ids.add(step_span_id)
+            step_attrs: dict[str, Any] = {
+                "tracebench.case_id": case_id,
+                "atif.session_id": session_ids[trajectory_id],
+                "atif.trajectory_id": trajectory_id,
+                "atif.step_id": step_id,
+                "atif.source": step["source"],
+                "tracebench.timing_inferred": not ("start_time" in step and "end_time" in step),
+            }
+            original = step.get("original_trajectory_id")
+            if isinstance(original, str):
+                step_attrs["atif.original_trajectory_id"] = original
+            if step["source"] == "agent":
+                step_attrs["gen_ai.operation.name"] = "chat"
+                metrics = step.get("metrics", {})
+                if isinstance(metrics, dict):
+                    count = metrics.get("input_tokens")
+                    if type(count) is int and 0 <= count < 2**63:
+                        step_attrs["gen_ai.usage.input_tokens"] = count
+                if step.get("error") is not None or step.get("stop_reason") == "errored":
+                    step_status = "ERROR"
+                else:
+                    step_status = "OK"
+                if step.get("content") and any(
+                    isinstance(part, dict) and part.get("type") == "text"
+                    and isinstance(part.get("text"), str)
+                    for part in step["content"]
+                ):
+                    final_agent_step = step
+            else:
+                step_status = "UNSET"
+            spans.append(Span(
+                trace_id, step_span_id, None, f"atif.step.{step['source']}",
+                step_start, step_end, step_status, step_attrs,
+            ))
+
+            actions = step.get("actions", [])
+            if not isinstance(actions, list):
+                raise InputError(f"ATIF step {trajectory_id!r}/{step_id} actions must be an array")
+            for action_index, action in enumerate(actions):
+                if not isinstance(action, dict):
+                    raise InputError(f"ATIF action {trajectory_id!r}/{step_id}/{action_index + 1} must be an object")
+                action_id = action.get("action_id")
+                if not isinstance(action_id, str) or not action_id:
+                    raise InputError(f"ATIF action {trajectory_id!r}/{step_id} needs action_id")
+                if action_id in action_span_ids:
+                    raise InputError(f"duplicate ATIF action_id {action_id!r} in trajectory {trajectory_id!r}")
+                action_span_id = _stable_id(f"{trajectory_id}\0action\0{action_id}", 16)
+                if action_span_id in span_ids:
+                    raise InputError(f"ATIF identifiers produced a duplicate span ID in {trajectory_id!r}")
+                span_ids.add(action_span_id)
+                action_span_ids[action_id] = action_span_id
+                if "start_time" in action and "end_time" in action:
+                    action_start = _timestamp_ns(action["start_time"], f"action {action_id} start_time")
+                    action_end = _timestamp_ns(action["end_time"], f"action {action_id} end_time")
+                    if action_end < action_start:
+                        raise InputError(f"ATIF action {action_id!r} ends before it starts")
+                else:
+                    timing_complete = False
+                    action_start = (
+                        _timestamp_ns(action["start_time"], f"action {action_id} start_time")
+                        if "start_time" in action else step_start
+                    )
+                    action_end = (
+                        _timestamp_ns(action["end_time"], f"action {action_id} end_time")
+                        if "end_time" in action else action_start
+                    )
+                    if action_end < action_start:
+                        raise InputError(f"ATIF action {action_id!r} ends before it starts")
+                action_type = action.get("type", "tool")
+                if not isinstance(action_type, str):
+                    raise InputError(f"ATIF action {action_id!r} has an invalid type")
+                action_name = action.get("name", action_type)
+                if not isinstance(action_name, str) or not action_name.strip():
+                    raise InputError(f"ATIF action {action_id!r} needs a non-empty name")
+                attributes: dict[str, Any] = {
+                    "tracebench.case_id": case_id,
+                    "atif.session_id": session_ids[trajectory_id],
+                    "atif.trajectory_id": trajectory_id,
+                    "atif.step_id": step_id,
+                    "atif.action_id": action_id,
+                    "atif.action_type": action_type,
+                    "tracebench.timing_inferred": not ("start_time" in action and "end_time" in action),
+                }
+                if action_type == "tool":
+                    attributes["tool.name"] = action_name
+                    attributes["tool.call_id"] = action_id
+                    canonical = action.get("canonical")
+                    if isinstance(canonical, dict) and isinstance(canonical.get("type"), str):
+                        attributes["tool.canonical_name"] = canonical["type"]
+                    if isinstance(action.get("arguments"), dict):
+                        attributes["tool.arguments"] = action["arguments"]
+                    output = _text_output(action.get("output"))
+                    if output:
+                        attributes["tool.result"] = output
+                approval = action.get("approval")
+                if isinstance(approval, dict) and isinstance(approval.get("decision"), str):
+                    attributes["approval.outcome"] = approval["decision"]
+                if action.get("errored") is True or isinstance(action.get("error"), dict):
+                    status = "ERROR"
+                else:
+                    status = "ERROR" if _action_failed(action) else "OK"
+                parent_action = action.get("parent_action_id")
+                if parent_action is not None and (
+                    not isinstance(parent_action, str) or not parent_action
+                ):
+                    raise InputError(f"ATIF action {action_id!r} has an invalid parent_action_id")
+                parent_span_id = (
+                    _stable_id(f"{trajectory_id}\0action\0{parent_action}", 16)
+                    if isinstance(parent_action, str) and parent_action else step_span_id
+                )
+                spans.append(Span(
+                    trace_id, action_span_id, parent_span_id, action_name,
+                    action_start, action_end, status, attributes,
+                ))
+                if isinstance(approval, dict):
+                    decision = approval.get("decision")
+                    decision_time = approval.get("decision_time")
+                    if isinstance(decision, str) and decision_time is not None:
+                        decision_ns = _timestamp_ns(decision_time, f"action {action_id} approval decision_time")
+                        approval_span_id = _stable_id(f"{trajectory_id}\0approval\0{action_id}", 16)
+                        span_ids.add(approval_span_id)
+                        spans.append(Span(
+                            trace_id, approval_span_id, step_span_id, "atif.approval",
+                            decision_ns, decision_ns, "OK",
+                            {"approval.outcome": decision, "atif.action_id": action_id},
+                        ))
+
+        if final_agent_step is not None:
+            response = _text_output(final_agent_step.get("content"))
+            if response:
+                final_id = _stable_id(
+                    f"{trajectory_id}\0step\0{final_agent_step['step_id']}", 16
+                )
+                index = next(i for i, span in enumerate(spans) if span.span_id == final_id)
+                attrs = dict(spans[index].attributes)
+                attrs["final_response"] = response
+                spans[index] = Span(
+                    spans[index].trace_id, spans[index].span_id, spans[index].parent_span_id,
+                    spans[index].name, spans[index].start_ns, spans[index].end_ns,
+                    spans[index].status, attrs,
+                )
+        span_id_set = {span.span_id for span in spans}
+        orphans = tuple(sorted(
+            span.span_id for span in spans
+            if span.parent_span_id is not None and span.parent_span_id not in span_id_set
+        ))
+        traces.append(Trace(
+            trace_id=trace_id,
+            spans=tuple(sorted(spans, key=lambda span: (span.start_ns, span.span_id))),
+            case_id=case_id,
+            orphan_span_ids=orphans,
+            timing_complete=timing_complete,
+            source_format="atif-v2",
+            session_id=session_ids[trajectory_id],
+            trajectory_id=trajectory_id,
+            parent_trajectory_id=parent_trajectory_id,
+            parent_reason=(
+                trajectory.get("parent_reason")
+                if isinstance(trajectory.get("parent_reason"), str) else None
+            ),
+            trajectory_status=(
+                trajectory.get("status") if isinstance(trajectory.get("status"), str) else None
+            ),
+            parent_steps_excluded=(
+                trajectory.get("parent_steps_excluded")
+                if isinstance(trajectory.get("parent_steps_excluded"), bool) else None
+            ),
+        ))
+    return traces

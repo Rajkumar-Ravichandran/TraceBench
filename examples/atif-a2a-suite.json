@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "atif-a2a-offline-demo-v1",
+  "cases": [
+    {
+      "id": "parallel-report",
+      "assertions": [
+        {
+          "id": "sales-agent-called",
+          "type": "required_tool",
+          "tool": "a2a.sales-agent"
+        },
+        {
+          "id": "risk-agent-called",
+          "type": "required_tool",
+          "tool": "a2a.risk-agent"
+        },
+        {
+          "id": "workers-finish-before-merge",
+          "type": "parallel_tools_before_join",
+          "tools": ["a2a.sales-agent", "a2a.risk-agent"],
+          "join_tool": "a2a.merge-results",
+          "min_overlap_ms": 100
+        },
+        { "id": "no-tool-errors", "type": "no_tool_errors" },
+        { "id": "complete-parent-links", "type": "no_orphan_spans" },
+        {
+          "id": "final-report",
+          "type": "final_contains",
+          "text": "sales summary and risk review"
+        }
+      ]
+    }
+  ]
+}
