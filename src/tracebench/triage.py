@@ -63,8 +63,10 @@ def triage_comparisons(paths: list[str | Path]) -> dict[str, Any]:
     case_occurrences: Counter[tuple[str, str]] = Counter()
     total_issue_cases = 0
     total_missing_candidate_cases = 0
+    total_cases = 0
 
     for run_index, report in enumerate(reports, start=1):
+        total_cases += len(report["cases"])
         case_ids: set[str] = set()
         run_keys: set[tuple[str, str]] = set()
         run_case_keys: dict[str, set[tuple[str, str]]] = defaultdict(set)
@@ -136,12 +138,15 @@ def triage_comparisons(paths: list[str | Path]) -> dict[str, Any]:
             "status": status,
             "affected_runs": sorted(run_indexes[key]),
             "run_count": len(run_indexes[key]),
+            "run_rate": len(run_indexes[key]) / len(reports),
             "case_occurrences": case_occurrences[key],
+            "case_rate": case_occurrences[key] / total_cases if total_cases else 0.0,
         })
     return {
         "schema_version": 1,
         "suite_id": next(iter(suite_ids)),
         "run_count": len(reports),
+        "case_count": total_cases,
         "candidate_issue_pattern_count": len(patterns),
         "candidate_issue_case_occurrences": total_issue_cases,
         "missing_candidate_case_occurrences": total_missing_candidate_cases,
@@ -162,9 +167,11 @@ def render_triage_html(report: dict[str, Any]) -> str:
         f"<td>{html.escape(pattern['status'])}</td>"
         f"<td>{pattern['run_count']} / {report['run_count']}</td>"
         f"<td>{pattern['case_occurrences']}</td>"
+        f"<td>{pattern['run_rate']:.1%}</td>"
+        f"<td>{pattern['case_rate']:.1%}</td>"
         "</tr>"
         for pattern in report["patterns"]
-    ) or '<tr><td colspan="5">No candidate failures found.</td></tr>'
+    ) or '<tr><td colspan="7">No candidate failures found.</td></tr>'
     return f"""<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
@@ -182,11 +189,12 @@ code {{ font-size: .9em; }}
 </style>
 <h1>Candidate failure patterns across runs</h1>
 <p>Suite: <code>{html.escape(report['suite_id'])}</code>. Reports: {report['run_count']}.
-Cases with issues: {report['candidate_issue_case_occurrences']}.</p>
+Cases with issues: {report['candidate_issue_case_occurrences']} of {report['case_count']}.
+Run and case rates use all supplied runs and cases as their denominators.</p>
 <p class="note">Patterns group by assertion type and status. They combine assertions with the
 same type and status. The report contains no case IDs, assertion IDs, failure messages,
 or trace evidence. It is an aggregate view, not a causal diagnosis.</p>
 <table><thead><tr><th>Pattern</th><th>Assertion type</th><th>Status</th><th>Runs</th>
-<th>Case occurrences</th></tr></thead><tbody>{rows}</tbody></table>
+<th>Case occurrences</th><th>Run rate</th><th>Case rate</th></tr></thead><tbody>{rows}</tbody></table>
 </html>
 """
