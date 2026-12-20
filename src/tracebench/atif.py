@@ -112,7 +112,7 @@ def load_atif(path: str | Path) -> list[Trace]:
     if header.get("type") != "meta" or not isinstance(meta, dict):
         raise InputError("ATIF v2 file must start with a meta record")
     version = meta.get("schema_version")
-    if not isinstance(version, str) or not re.fullmatch(r"ATIF-v2(?:\.\d+)?", version):
+    if not isinstance(version, str) or not re.fullmatch(r"ATIF-v2\.\d+", version):
         raise InputError("only ATIF v2.x consolidated trajectory files are supported")
     if meta.get("document_type") != "trajectories":
         raise InputError(
