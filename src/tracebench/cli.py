@@ -12,6 +12,11 @@ from .archive_benchmark import evaluate_archive_benchmark, render_archive_html
 from .context_benchmark import evaluate_benchmark, load_benchmark, render_context_html
 from .errors import InputError, TraceBenchError
 from .evaluate import capabilities, compare, evaluate_file, load_suite
+from .harness_benchmark import (
+    evaluate_harness_benchmark,
+    load_harness_benchmark,
+    render_harness_html,
+)
 from .otel import load_trace_file
 from .report import write_atomic, write_html, write_json, write_junit
 from .retrieval_benchmark import (
@@ -89,6 +94,21 @@ def _parser() -> argparse.ArgumentParser:
     )
     context_benchmark.add_argument(
         "--seed", type=int, default=42, help="seed for paired case bootstrap sampling"
+    )
+
+    harness_benchmark = commands.add_parser(
+        "harness-benchmark",
+        help="compare repeated paired harness results for success, cost, and duration",
+    )
+    harness_benchmark.add_argument("benchmark", type=Path)
+    harness_benchmark.add_argument("--json-out", type=Path)
+    harness_benchmark.add_argument("--html-out", type=Path)
+    harness_benchmark.add_argument(
+        "--bootstrap", type=int, default=2_000,
+        help="hierarchical paired bootstrap draws (minimum 100)",
+    )
+    harness_benchmark.add_argument(
+        "--seed", type=int, default=42, help="seed for paired bootstrap sampling"
     )
 
     retrieval_benchmark = commands.add_parser(
@@ -235,6 +255,36 @@ def main(argv: list[str] | None = None) -> int:
                 "gate": report["gate"],
             }, sort_keys=True))
             return 0 if report["gate"]["status"] == "pass" else 1
+        if args.command == "harness-benchmark":
+            _validate_output_paths(
+                args.json_out, args.html_out, None,
+                {"--benchmark": args.benchmark},
+            )
+            report = evaluate_harness_benchmark(
+                load_harness_benchmark(args.benchmark),
+                bootstrap_draws=args.bootstrap,
+                seed=args.seed,
+            )
+            if args.json_out:
+                try:
+                    write_json(report, args.json_out)
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(f"cannot write JSON report {args.json_out}: {reason}") from exc
+            if args.html_out:
+                try:
+                    write_atomic(args.html_out, render_harness_html(report))
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(f"cannot write HTML report {args.html_out}: {reason}") from exc
+            print(json.dumps({
+                "benchmark_id": report["benchmark_id"],
+                "baseline": report["baseline"],
+                "candidate": report["candidate"],
+                "strategies": report["strategies"],
+                "paired_effects": report["paired_effects"],
+            }, sort_keys=True))
+            return 0
         if args.command == "retrieval-benchmark":
             input_paths = {"--benchmark": args.benchmark}
             if args.results_json:
