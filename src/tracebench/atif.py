@@ -258,6 +258,9 @@ def load_atif(path: str | Path) -> list[Trace]:
                     count = metrics.get("input_tokens")
                     if type(count) is int and 0 <= count < 2**63:
                         step_attrs["gen_ai.usage.input_tokens"] = count
+                    count = metrics.get("output_tokens")
+                    if type(count) is int and 0 <= count < 2**63:
+                        step_attrs["gen_ai.usage.output_tokens"] = count
                 if step.get("error") is not None or step.get("stop_reason") == "errored":
                     step_status = "ERROR"
                 else:

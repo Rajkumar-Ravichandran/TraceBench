@@ -98,6 +98,18 @@ class TracePipelineTests(unittest.TestCase):
             ))
         return Trace(trace_id, tuple(spans), case_id)
 
+    def _trace_with_output_usage(self, case_id, trace_id, values):
+        spans = [Span(trace_id, "1" * 16, None, "query", 10, 20, "UNSET", {"tool.name": "query"})]
+        for index, value in enumerate(values, start=2):
+            spans.append(Span(
+                trace_id, f"{index:016x}", None, "model chat", 30 + index, 40 + index,
+                "UNSET", {
+                    "gen_ai.operation.name": "chat",
+                    "gen_ai.usage.output_tokens": value,
+                },
+            ))
+        return Trace(trace_id, tuple(spans), case_id)
+
     def test_comparison_reports_paired_input_usage_and_keeps_quality_gate_separate(self):
         suite = {
             "schema_version": 1,
@@ -630,6 +642,79 @@ class TracePipelineTests(unittest.TestCase):
             redact({"gen_ai.usage.input_tokens": 100}, redact_keys=("gen_ai.usage.*",)),
             {"gen_ai.usage.input_tokens": "[REDACTED]"},
         )
+
+    def test_max_output_tokens_assertion_passes_at_the_limit_and_fails_above_it(self):
+        suite = {
+            "schema_version": 1,
+            "id": "output-budget",
+            "cases": [{"id": "task", "assertions": [
+                {"type": "max_output_tokens", "limit": 1000},
+            ]}],
+        }
+        at_limit = score(suite, [self._trace_with_output_usage("task", "a" * 32, [400, 600])])
+        over_limit = score(suite, [self._trace_with_output_usage("task", "b" * 32, [1001])])
+
+        self.assertEqual(at_limit["cases"][0]["assertions"][0]["status"], "pass")
+        self.assertEqual(at_limit["cases"][0]["assertions"][0]["actual"], 1000)
+        self.assertEqual(over_limit["cases"][0]["assertions"][0]["status"], "fail")
+        self.assertEqual(over_limit["cases"][0]["assertions"][0]["limit"], 1000)
+
+    def test_max_output_tokens_fails_closed_for_missing_partial_invalid_and_redacted_data(self):
+        suite = {
+            "schema_version": 1,
+            "id": "output-budget",
+            "cases": [{"id": "task", "assertions": [
+                {"type": "max_output_tokens", "limit": 1000},
+            ]}],
+        }
+        missing = score(
+            suite, [self._trace_with_output_usage("task", "c" * 32, [])]
+        )["cases"][0]["assertions"][0]
+        measured = self._trace_with_output_usage("task", "d" * 32, [100])
+        partial_trace = Trace(
+            measured.trace_id,
+            (*measured.spans, Span(
+                measured.trace_id, "f" * 16, None, "unmeasured model call", 80, 90,
+                "UNSET", {"gen_ai.operation.name": "chat"},
+            )),
+            measured.case_id,
+        )
+        partial = score(suite, [partial_trace])["cases"][0]["assertions"][0]
+        invalid = score(
+            suite, [self._trace_with_output_usage("task", "e" * 32, [True])]
+        )["cases"][0]["assertions"][0]
+        redacted = score(
+            suite,
+            [self._trace_with_output_usage("task", "1" * 32, [100])],
+            ("gen_ai.usage.output_tokens",),
+        )["cases"][0]["assertions"][0]
+        wildcard = score(
+            suite,
+            [self._trace_with_output_usage("task", "2" * 32, [100])],
+            ("gen_ai.usage.*",),
+        )["cases"][0]["assertions"][0]
+
+        for result in (missing, partial, invalid, redacted, wildcard):
+            with self.subTest(message=result["message"]):
+                self.assertEqual(result["status"], "not_evaluable")
+                self.assertNotIn("actual", result)
+
+    def test_suite_rejects_invalid_max_output_token_limits(self):
+        for limit in (-1, True, 1.5):
+            suite = {
+                    "schema_version": 1,
+                    "id": "output-budget",
+                    "cases": [{"id": "task", "assertions": [
+                        {"type": "max_output_tokens", "limit": limit},
+                    ]}],
+                }
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "suite.json"
+                path.write_text(json.dumps(suite))
+                with self.subTest(limit=limit), self.assertRaisesRegex(
+                    InputError, "max_output_tokens limit must be a non-negative integer"
+                ):
+                    load_suite(path)
 
     def test_suite_rejects_invalid_max_input_token_limits(self):
         for limit in (-1, True, 1.5):
