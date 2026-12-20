@@ -29,6 +29,8 @@ _SENSITIVE_GENAI_CONTENT_KEYS = frozenset({
     "gen_ai.tool.definitions_ref",
     "gen_ai.tool.call.arguments",
     "gen_ai.tool.call.result",
+    "tool.arguments",
+    "tool.result",
     "gen_ai.retrieval.query.text",
     "gen_ai.retrieval.documents",
     "gen_ai.retrieval.documents_ref",

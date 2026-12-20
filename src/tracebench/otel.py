@@ -70,6 +70,14 @@ class Trace:
     spans: tuple[Span, ...]
     case_id: str | None
     orphan_span_ids: tuple[str, ...] = ()
+    timing_complete: bool = True
+    source_format: str = "otlp"
+    session_id: str | None = None
+    trajectory_id: str | None = None
+    parent_trajectory_id: str | None = None
+    parent_reason: str | None = None
+    trajectory_status: str | None = None
+    parent_steps_excluded: bool | None = None
 
 
 def _any_value(raw: Any) -> Any:
@@ -308,3 +316,22 @@ def load_otlp(path: str | Path) -> list[Trace]:
             orphan_span_ids,
         ))
     return traces
+
+
+def load_trace_file(path: str | Path) -> list[Trace]:
+    """Read OTLP JSON or consolidated ATIF v2 NDJSON by its content header."""
+    source = Path(path)
+    try:
+        with source.open(encoding="utf-8") as stream:
+            first_line = stream.readline()
+    except (OSError, UnicodeError) as exc:
+        raise InputError(f"cannot read trace file: {source}") from exc
+    try:
+        header = json.loads(first_line) if first_line.strip() else None
+    except json.JSONDecodeError:
+        header = None
+    if isinstance(header, dict) and header.get("type") == "meta":
+        from .atif import load_atif
+
+        return load_atif(source)
+    return load_otlp(source)

@@ -48,6 +48,19 @@ tracebench compare \
 
 The `tracebench capabilities` command prints stable JSON for every supported assertion, its required and optional fields, and the limits of its recorded evidence. Integrations can use this command to discover suite capabilities without parsing README text. It needs no trace file or model API.
 
+### ATIF v2.0 trajectory input
+
+TraceBench also reads consolidated ATIF v2.x `.atif.jsonl` files. It creates one trace per trajectory and keeps retries and subagents separate. Root trajectory IDs map to suite case IDs by default. To use another case ID, set `trajectory.extensions["com.tracebench"].case_id`. Branches without this extension stay in the report's `trajectory_lineage` and do not count as unexpected test cases.
+
+```bash
+tracebench validate examples/atif-v2-demo.jsonl
+tracebench score --suite examples/atif-demo-suite.json \
+  --traces examples/atif-v2-demo.jsonl \
+  --json-out output/atif-report.json
+```
+
+Timing checks return `not_evaluable` when ATIF omits a step or action start or end time. TraceBench does not infer timing, download external output blobs, or read streaming `.atif-e.jsonl` files. Consolidate events first. This adapter maps the ATIF fields used by TraceBench; it is not a full ATIF conformance validator.
+
 ## What it checks
 
 An evaluation suite is a versioned JSON file. Each case ID must match a trace attribute named `tracebench.case_id` or `test.case_id`. Each case contains deterministic assertions:

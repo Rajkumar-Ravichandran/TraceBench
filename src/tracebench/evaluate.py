@@ -15,7 +15,7 @@ from .jsonutil import (
     check_json_nesting,
     reject_duplicate_keys,
 )
-from .otel import Span, Trace, load_otlp
+from .otel import Span, Trace, load_trace_file
 from .privacy import redact
 
 ASSERTION_CAPABILITIES = {
@@ -287,7 +287,10 @@ def _span_order(span: Span) -> tuple[int, str]:
 def _tools(trace: Trace, name: str | None = None) -> list[Span]:
     result = [span for span in trace.spans if span.tool_name is not None]
     if name is not None:
-        result = [span for span in result if span.tool_name == name]
+        result = [
+            span for span in result
+            if span.tool_name == name or span.attributes.get("tool.canonical_name") == name
+        ]
     return sorted(result, key=_span_order)
 
 
@@ -380,6 +383,15 @@ def _score_assertion(
     kind = assertion["type"]
     assertion_id = assertion.get("id", f"{kind}-{index}")
     assertion = {**assertion, "id": assertion_id}
+    if kind in {
+        "ordered_tools", "parallel_tools_before_join", "async_tool_completion",
+        "approval_before_tool", "final_citations_in_tool_results", "max_latency_ms",
+    } and not trace.timing_complete:
+        return result(
+            assertion,
+            "not_evaluable",
+            "trace has incomplete timestamps; timing-based checks need explicit start and end times",
+        )
     if kind == "required_tool":
         matches = _tools(trace, assertion["tool"])
         status = "pass" if matches else "fail"
@@ -836,6 +848,20 @@ def score(
         },
         "cases": cases_out,
     }
+    atif_traces = [trace for trace in traces if trace.source_format == "atif-v2"]
+    if atif_traces:
+        report["trajectory_lineage"] = [
+            {
+                "session_id": trace.session_id,
+                "trajectory_id": trace.trajectory_id,
+                "parent_trajectory_id": trace.parent_trajectory_id,
+                "parent_reason": trace.parent_reason,
+                "parent_steps_excluded": trace.parent_steps_excluded,
+                "status": trace.trajectory_status,
+                "case_id": trace.case_id,
+            }
+            for trace in atif_traces
+        ]
     return redact(report, redact_keys=redact_keys)
 
 
@@ -844,7 +870,7 @@ def evaluate_file(
     traces_path: str | Path,
     redact_keys: tuple[str, ...] = (),
 ) -> dict[str, Any]:
-    return score(load_suite(suite_path), load_otlp(traces_path), redact_keys)
+    return score(load_suite(suite_path), load_trace_file(traces_path), redact_keys)
 
 
 def compare(suite: dict[str, Any], baseline: dict[str, Any], candidate: dict[str, Any]) -> dict[str, Any]:
