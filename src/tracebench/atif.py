@@ -44,6 +44,18 @@ def _stable_id(value: str, length: int) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()[:length]
 
 
+def _positive_step_id(value: Any, label: str) -> int:
+    """Accept JSON integers and decimal-string integers, but not booleans or coercible floats."""
+    if isinstance(value, str) and re.fullmatch(r"[0-9]+", value):
+        try:
+            value = int(value)
+        except ValueError as exc:
+            raise InputError(f"ATIF {label} needs a positive step_id") from exc
+    if type(value) is not int or value < 1:
+        raise InputError(f"ATIF {label} needs a positive step_id")
+    return value
+
+
 def _load_records(path: Path) -> list[dict[str, Any]]:
     try:
         if path.stat().st_size > MAX_INPUT_BYTES:
@@ -157,9 +169,8 @@ def load_atif(path: str | Path) -> list[Trace]:
             step = record.get("step")
             if not isinstance(step, dict):
                 raise InputError(f"ATIF step record on line {line_number} needs a step object")
-            step_id = step.get("step_id")
-            if type(step_id) is not int or step_id < 1:
-                raise InputError(f"ATIF step on line {line_number} needs a positive step_id")
+            step_id = _positive_step_id(step.get("step_id"), f"step on line {line_number}")
+            step["step_id"] = step_id
             if not isinstance(step.get("source"), str) or step["source"] not in {
                 "system", "user", "agent",
             }:
