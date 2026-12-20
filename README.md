@@ -77,6 +77,24 @@ tracebench score --suite examples/atif-demo-suite.json \
 Timing checks return `not_evaluable` when ATIF omits a step or action start or end time. TraceBench does not infer timing or download external output blobs. This adapter maps the ATIF fields used by TraceBench; it is not a full ATIF conformance validator.
 Step IDs accept JSON integers and decimal-string integers. Other string forms, booleans, and non-positive values are invalid.
 
+### Agent trace archive economics
+
+Agent traces can grow during long retention periods. The `archive-benchmark` command compares local gzip and xz results. You can add optional ilogs compression. It measures compression and restore time, checks restored bytes, and counts the ilogs model storage estimate. Reports omit paths, file names, content, and hashes.
+
+```bash
+tracebench archive-benchmark artifacts/agent-traces \
+  --include-ilogs \
+  --model-share-count 10 \
+  --json-out output/archive-economics.json \
+  --html-out output/archive-economics.html
+```
+
+Install the optional compressor with `pip install 'tracebench[compression]'`. The first ilogs run can download model weights. The default estimate is about 405 MB for the default coder or 508 MB for the long coder. Use `--model-bytes` to replace the estimate with a measured value. `--model-share-count` allocates one model copy across benchmark sets. It does not divide the model across files in one set. gzip and xz always run without this extra. TraceBench does not delete or modify input files.
+
+If the automatic Metal device fails its self-test, add `--ilogs-device cpu`. CPU compression and restore can be very slow. The command keeps the selected device local to that run and restores the previous environment setting afterward.
+
+This command measures the selected local corpus. It does not verify vendor-wide compression claims. The ilogs compression time includes model startup and any first-run model download during that invocation; compare it with gzip and xz as a cold-start measurement. A small corpus can use more storage with ilogs after model weights are counted. The ilogs dependency is optional and is pinned to version 0.1.2 because its archive format is new.
+
 ### A2A-style parallel delegation
 
 The [OpenAI Agents SDK](https://github.com/openai/openai-agents-python) now has optional Agent2Agent support. This offline ATIF example shows two delegated agent actions running in parallel, followed by a merge action. TraceBench checks recorded overlap, merge timing, tool errors, and parent links:

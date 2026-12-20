@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from .archive_benchmark import evaluate_archive_benchmark, render_archive_html
 from .context_benchmark import evaluate_benchmark, load_benchmark, render_context_html
 from .errors import InputError, TraceBenchError
 from .evaluate import capabilities, compare, evaluate_file, load_suite
@@ -92,6 +93,35 @@ def _parser() -> argparse.ArgumentParser:
         type=Path,
         help="score ranked chunk IDs exported by another retriever instead of using SQLite FTS5",
     )
+
+    archive_benchmark = commands.add_parser(
+        "archive-benchmark",
+        help="measure trace archive size, runtime, exact restore, and model storage",
+    )
+    archive_benchmark.add_argument("input", type=Path, help="one trace/log file or a directory of files")
+    archive_benchmark.add_argument(
+        "--include-ilogs",
+        action="store_true",
+        help="run optional local ilogs compression; first use may download model weights",
+    )
+    archive_benchmark.add_argument(
+        "--ilogs-coder", choices=("default", "long"), default="default",
+        help="ilogs model choice when --include-ilogs is set",
+    )
+    archive_benchmark.add_argument(
+        "--ilogs-device", choices=("auto", "cpu", "mps", "cuda"),
+        help="override ilogs device selection; use cpu if Metal fails its device self-test",
+    )
+    archive_benchmark.add_argument(
+        "--model-bytes", type=int,
+        help="override the documented ilogs model storage estimate",
+    )
+    archive_benchmark.add_argument(
+        "--model-share-count", type=int, default=1,
+        help="number of benchmark sets that share one model copy",
+    )
+    archive_benchmark.add_argument("--json-out", type=Path)
+    archive_benchmark.add_argument("--html-out", type=Path)
     retrieval_benchmark.add_argument("--json-out", type=Path)
     retrieval_benchmark.add_argument("--html-out", type=Path)
     retrieval_benchmark.add_argument(
@@ -236,6 +266,44 @@ def main(argv: list[str] | None = None) -> int:
                 "gate": report["gate"],
             }, sort_keys=True))
             return 0 if report["gate"]["status"] == "pass" else 1
+        if args.command == "archive-benchmark":
+            outputs = [path for path in (args.json_out, args.html_out) if path is not None]
+            if args.input.is_dir():
+                input_root = args.input.resolve()
+                for output in outputs:
+                    if output.resolve().is_relative_to(input_root):
+                        raise InputError("archive benchmark reports cannot be written inside the input directory")
+            _validate_output_paths(
+                args.json_out, args.html_out, None, {"--input": args.input}
+            )
+            report = evaluate_archive_benchmark(
+                args.input,
+                include_ilogs=args.include_ilogs,
+                ilogs_coder=args.ilogs_coder,
+                model_bytes=args.model_bytes,
+                model_share_count=args.model_share_count,
+                ilogs_device=args.ilogs_device,
+            )
+            if args.json_out:
+                try:
+                    write_json(report, args.json_out)
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(f"cannot write JSON report {args.json_out}: {reason}") from exc
+            if args.html_out:
+                try:
+                    write_atomic(args.html_out, render_archive_html(report))
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(f"cannot write HTML report {args.html_out}: {reason}") from exc
+            print(json.dumps({
+                "status": report["status"],
+                "input": report["input"],
+                "smallest_total_storage_codec": report["smallest_total_storage_codec"],
+                "results": report["results"],
+                "model_assumption": report["model_assumption"],
+            }, sort_keys=True))
+            return 0 if report["status"] == "pass" else 1
         inputs = {"--suite": args.suite}
         if args.command == "score":
             inputs["--traces"] = args.traces
