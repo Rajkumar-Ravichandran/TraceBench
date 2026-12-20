@@ -435,6 +435,64 @@ class TracePipelineTests(unittest.TestCase):
                 result = score(suite, [trace])["cases"][0]["assertions"][0]
                 self.assertEqual(result["status"], "not_evaluable")
 
+    def test_cross_span_value_check_detects_leak_without_emitting_canary(self):
+        canary = "PROFILE-CANARY-8K2J"
+        trace_id = "d" * 32
+        suite = {"schema_version": 1, "id": "cross-channel-privacy", "cases": [{
+            "id": "memory-to-log", "assertions": [{
+                "type": "cross_span_value_not_contains",
+                "source_span": "memory.store",
+                "source_key": "record.value",
+                "target_span": "logger.*",
+                "target_key": "log.message",
+            }],
+        }]}
+        traces = [Trace(trace_id, (
+            Span(trace_id, "1" * 16, None, "memory.store", 10, 20, "UNSET", {"record": {"value": canary}}),
+            Span(trace_id, "2" * 16, None, "logger.write", 30, 40, "UNSET", {"log.message": f"cached {canary} value"}),
+        ), "memory-to-log")]
+
+        result = score(suite, traces)["cases"][0]["assertions"][0]
+
+        self.assertEqual(result["status"], "fail")
+        self.assertEqual(result["target_spans"], ["2" * 16])
+        self.assertNotIn(canary, json.dumps(result))
+
+    def test_cross_span_value_check_passes_and_fails_closed_on_missing_evidence(self):
+        suite = {"schema_version": 1, "id": "cross-channel-privacy", "cases": [{
+            "id": "memory-to-log", "assertions": [{
+                "type": "cross_span_value_not_contains",
+                "source_span": "memory.store",
+                "source_key": "record.value",
+                "target_span": "logger.*",
+                "target_key": "log.message",
+            }],
+        }]}
+        trace_id = "e" * 32
+        source = Span(trace_id, "1" * 16, None, "memory.store", 10, 20, "UNSET", {"record.value": "PRIVATE-CANARY-4M6P"})
+        safe = Span(trace_id, "2" * 16, None, "logger.write", 30, 40, "UNSET", {"log.message": "redacted"})
+        cases = (
+            (Trace(trace_id, (source, safe), "memory-to-log"), "pass"),
+            (Trace(trace_id, (source,), "memory-to-log"), "not_evaluable"),
+            (Trace(trace_id, (safe,), "memory-to-log"), "not_evaluable"),
+            (Trace(trace_id, (source, Span(trace_id, "3" * 16, None, "logger.write", 30, 40, "UNSET", {})), "memory-to-log"), "not_evaluable"),
+            (Trace(trace_id, (source, Span(trace_id, "4" * 16, None, "memory.store", 21, 25, "UNSET", {}), safe), "memory-to-log"), "not_evaluable"),
+        )
+        for trace, expected in cases:
+            with self.subTest(expected=expected, count=len(trace.spans)):
+                result = score(suite, [trace])["cases"][0]["assertions"][0]
+                self.assertEqual(result["status"], expected)
+
+    def test_cross_span_value_check_requires_all_attribute_selectors(self):
+        suite = {"schema_version": 1, "id": "bad", "cases": [{
+            "id": "case", "assertions": [{"type": "cross_span_value_not_contains", "source_span": "store"}],
+        }]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "suite.json"
+            path.write_text(json.dumps(suite))
+            with self.assertRaisesRegex(InputError, "requires source_span"):
+                load_suite(path)
+
     def test_final_citations_must_reference_ids_from_prior_tool_results(self):
         trace_id = "c" * 32
         suite = {"schema_version": 1, "id": "memory-citations", "cases": [{

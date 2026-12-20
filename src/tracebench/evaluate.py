@@ -140,6 +140,17 @@ ASSERTION_CAPABILITIES = {
         "field_types": {"tool": "string", "key": "string", "text": "non-empty string"},
         "limits": "Checks a case-insensitive literal in recorded string results; it does not detect semantic disclosure.",
     },
+    "cross_span_value_not_contains": {
+        "required": ["source_span", "source_key", "target_span", "target_key"],
+        "optional": [],
+        "field_types": {
+            "source_span": "span-name glob",
+            "source_key": "string",
+            "target_span": "span-name glob",
+            "target_key": "string",
+        },
+        "limits": "Checks exact string values copied from matching source attributes against matching target attributes. It does not detect paraphrases, encoded values, or unrecorded channels.",
+    },
 }
 _ALLOWED = frozenset(ASSERTION_CAPABILITIES)
 
@@ -221,6 +232,13 @@ def load_suite(path: str | Path) -> dict[str, Any]:
                 or not _nonblank(assertion.get("text"))
             ):
                 raise InputError("tool_result_not_contains requires tool, key, and non-empty text")
+            if assertion["type"] == "cross_span_value_not_contains" and not all(
+                _nonblank(assertion.get(key))
+                for key in ("source_span", "source_key", "target_span", "target_key")
+            ):
+                raise InputError(
+                    "cross_span_value_not_contains requires source_span, source_key, target_span, and target_key"
+                )
             if assertion["type"] == "final_citations_in_tool_results":
                 if not all(
                     _nonblank(assertion.get(key))
@@ -566,6 +584,47 @@ def _score_assertion(
             "tool results exclude prohibited text on every call",
             matches,
             redact_keys=redacted_keys,
+        )
+    if kind == "cross_span_value_not_contains":
+        sources = sorted(
+            (span for span in trace.spans if fnmatchcase(span.name, assertion["source_span"])),
+            key=_span_order,
+        )
+        targets = sorted(
+            (span for span in trace.spans if fnmatchcase(span.name, assertion["target_span"])),
+            key=_span_order,
+        )
+        source_values = [
+            value for span in sources
+            if isinstance((value := _attribute(span, assertion["source_key"])), str) and value
+        ]
+        if not sources or len(source_values) != len(sources):
+            return result(assertion, "not_evaluable", "source span or non-empty string value is absent")
+        if not targets:
+            return result(assertion, "not_evaluable", "no target span matched")
+        observed = [(span, _attribute(span, assertion["target_key"])) for span in targets]
+        leaking = [
+            span for span, value in observed
+            if isinstance(value, str) and any(secret.casefold() in value.casefold() for secret in source_values)
+        ]
+        if leaking:
+            return _result(
+                assertion,
+                "fail",
+                "a source value appears in one or more target attributes",
+                redact_keys=(*redact_keys, assertion["source_key"], assertion["target_key"]),
+                source_spans=[span.span_id for span in sources],
+                target_spans=[span.span_id for span in leaking],
+            )
+        if any(not isinstance(value, str) for _, value in observed):
+            return result(assertion, "not_evaluable", "target attribute is missing or is not a string on one or more spans")
+        return _result(
+            assertion,
+            "pass",
+            "no source value appears in the matching target attributes",
+            redact_keys=(*redact_keys, assertion["source_key"], assertion["target_key"]),
+            source_span_count=len(sources),
+            target_span_count=len(targets),
         )
     if kind == "final_citations_in_tool_results":
         final_keys = ("gen_ai.response.output", "response.output", "final_response")

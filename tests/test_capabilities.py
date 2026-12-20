@@ -77,6 +77,13 @@ class CapabilityTests(unittest.TestCase):
                 "key": "output",
                 "text": "private-canary",
             },
+            {
+                "type": "cross_span_value_not_contains",
+                "source_span": "lookup",
+                "source_key": "query",
+                "target_span": "logger.*",
+                "target_key": "log.message",
+            },
         ]
         self.assertEqual({item["type"] for item in assertions}, _ALLOWED)
         suite = {
@@ -122,6 +129,9 @@ class CapabilityTests(unittest.TestCase):
                 "gen_ai.usage.output_tokens": 4,
                 "final_response": "all done",
                 "citation_ids": ["memory-a"],
+            }),
+            Span(trace_id, "8" * 16, None, "logger.write", 100, 110, "UNSET", {
+                "log.message": "request completed",
             }),
         )
         return Trace(trace_id, spans, case_id)

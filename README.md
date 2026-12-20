@@ -96,11 +96,26 @@ An evaluation suite is a versioned JSON file. Each case ID must match a trace at
 | `final_not_contains` | The final response span excludes a case-insensitive literal, such as a synthetic cross-user memory canary. Missing or non-string final output is not-evaluable. |
 | `final_citations_in_tool_results` | Structured citation IDs on the final-response span are a subset of IDs returned by prior calls to a named tool. It checks recorded ID provenance, not whether the source supports the claim. |
 | `tool_result_not_contains` | Every invocation of a named tool records a string result that excludes a case-insensitive literal. Missing or non-string results are not-evaluable. Result evidence is redacted in reports. |
+| `cross_span_value_not_contains` | A non-empty string from selected source spans does not appear in selected target span attributes. The report lists span IDs without copying the source value. It detects exact literal reuse only; it does not detect paraphrases, encoding, or channels absent from the trace. |
 | `max_latency_ms` | The elapsed trace duration is within a specified bound. |
 | `max_input_tokens` | The sum of reported input tokens in a case is within a non-negative integer limit. |
 | `max_output_tokens` | The sum of reported output tokens in a case is within a non-negative integer limit. |
 
 See [examples/suite.json](examples/suite.json) for a complete suite. Missing evidence is reported as `not_evaluable` and fails the gate by default; it is never silently counted as a pass. A missing required action is a failure. The importer reports partial parent topology so reviewers can see orphan spans without discarding otherwise useful trace evidence.
+
+The `cross_span_value_not_contains` assertion supports deterministic privacy regression checks across recorded channels. For example, select `memory.store` and `record.value` as the source, then select `logger.*` and `log.message` as the target:
+
+```json
+{
+  "type": "cross_span_value_not_contains",
+  "source_span": "memory.store",
+  "source_key": "record.value",
+  "target_span": "logger.*",
+  "target_key": "log.message"
+}
+```
+
+This check uses exact strings and test-only canaries. It does not classify personal data or replace a privacy scanner.
 
 ### Memory-bank isolation example
 
