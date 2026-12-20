@@ -53,6 +53,33 @@ def test_scores_actions_arguments_final_response_and_redacts_content() -> None:
     assert "private@example.com" not in json.dumps(report)
 
 
+def test_atif_step_output_tokens_are_enforced_by_budget_assertion(tmp_path: Path) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    agent_steps = [
+        record["step"] for record in records
+        if record.get("type") == "step"
+        and record.get("trajectory_id") == "case-safe-send"
+        and record["step"].get("source") == "agent"
+    ]
+    assert len(agent_steps) == 2
+    agent_steps[0].setdefault("metrics", {})["output_tokens"] = 0
+    agent_steps[1].setdefault("metrics", {})["output_tokens"] = 12
+    path = tmp_path / "output-token-budget.atif.jsonl"
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
+
+    report = score(
+        {"schema_version": 1, "id": "atif-output-budget", "cases": [{
+            "id": "safe-send", "assertions": [{"type": "max_output_tokens", "limit": 10}],
+        }]},
+        load_atif(path),
+    )
+
+    assertion = report["cases"][0]["assertions"][0]
+    assert assertion["status"] == "fail"
+    assert assertion["actual"] == 12
+    assert assertion["attribute"] == "gen_ai.usage.output_tokens"
+
+
 def test_scores_parallel_a2a_actions_and_rejects_sequential_candidate(tmp_path: Path) -> None:
     examples = Path(__file__).parents[1] / "examples"
     suite = json.loads((examples / "atif-a2a-suite.json").read_text(encoding="utf-8"))

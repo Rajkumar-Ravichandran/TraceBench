@@ -96,6 +96,7 @@ An evaluation suite is a versioned JSON file. Each case ID must match a trace at
 | `tool_result_not_contains` | Every invocation of a named tool records a string result that excludes a case-insensitive literal. Missing or non-string results are not-evaluable. Result evidence is redacted in reports. |
 | `max_latency_ms` | The elapsed trace duration is within a specified bound. |
 | `max_input_tokens` | The sum of reported input tokens in a case is within a non-negative integer limit. |
+| `max_output_tokens` | The sum of reported output tokens in a case is within a non-negative integer limit. |
 
 See [examples/suite.json](examples/suite.json) for a complete suite. Missing evidence is reported as `not_evaluable` and fails the gate by default; it is never silently counted as a pass. A missing required action is a failure. The importer reports partial parent topology so reviewers can see orphan spans without discarding otherwise useful trace evidence.
 

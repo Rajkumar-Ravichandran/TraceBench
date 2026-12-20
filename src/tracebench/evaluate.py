@@ -67,6 +67,12 @@ ASSERTION_CAPABILITIES = {
         "field_types": {"limit": "non-negative integer"},
         "limits": "Uses complete, valid gen_ai.usage.input_tokens measurements; missing or redacted measurements are not evaluable.",
     },
+    "max_output_tokens": {
+        "required": ["limit"],
+        "optional": [],
+        "field_types": {"limit": "non-negative integer"},
+        "limits": "Uses complete, valid gen_ai.usage.output_tokens measurements; missing or redacted measurements are not evaluable.",
+    },
     "max_latency_ms": {
         "required": ["limit"],
         "optional": [],
@@ -268,10 +274,10 @@ def load_suite(path: str | Path) -> dict[str, Any]:
                 limit = assertion.get("limit")
                 if isinstance(limit, bool) or not isinstance(limit, (int, float)) or not math.isfinite(limit) or limit < 0:
                     raise InputError("max_latency_ms limit must be finite and non-negative")
-            if assertion["type"] == "max_input_tokens":
+            if assertion["type"] in {"max_input_tokens", "max_output_tokens"}:
                 limit = assertion.get("limit")
                 if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
-                    raise InputError("max_input_tokens limit must be a non-negative integer")
+                    raise InputError(f"{assertion['type']} limit must be a non-negative integer")
     return suite
 
 
@@ -321,6 +327,13 @@ _INPUT_USAGE_REDACTION_KEYS = {
     "metrics",
     "input_usage",
 }
+_OUTPUT_TOKEN_ATTRIBUTE = "gen_ai.usage.output_tokens"
+_OUTPUT_USAGE_REDACTION_KEYS = {
+    _OUTPUT_TOKEN_ATTRIBUTE,
+    "total",
+    "metrics",
+    "output_usage",
+}
 
 
 def _input_usage_is_redacted(redact_keys: tuple[str, ...]) -> bool:
@@ -349,6 +362,39 @@ def _input_usage(trace: Trace) -> dict[str, Any] | None:
     valid = not missing and all(type(value) is int and 0 <= value < 2**63 for value in values)
     return {
         "attribute": _INPUT_TOKEN_ATTRIBUTE,
+        "reported_spans": len(values),
+        "missing_model_spans": missing,
+        "valid": valid,
+        "total": sum(values) if valid else None,
+    }
+
+
+def _output_usage_is_redacted(redact_keys: tuple[str, ...]) -> bool:
+    return any(
+        fnmatchcase(key.casefold(), pattern.casefold())
+        for key in _OUTPUT_USAGE_REDACTION_KEYS
+        for pattern in redact_keys
+    )
+
+
+def _output_usage(trace: Trace) -> dict[str, Any] | None:
+    """Summarize provider-reported output tokens without guessing missing spans."""
+    values = [
+        span.attributes[_OUTPUT_TOKEN_ATTRIBUTE]
+        for span in trace.spans
+        if _OUTPUT_TOKEN_ATTRIBUTE in span.attributes
+    ]
+    if not values:
+        return None
+    missing = sum(
+        _OUTPUT_TOKEN_ATTRIBUTE not in span.attributes
+        and span.attributes.get("gen_ai.operation.name")
+        in ("chat", "generate_content", "text_completion")
+        for span in trace.spans
+    )
+    valid = not missing and all(type(value) is int and 0 <= value < 2**63 for value in values)
+    return {
+        "attribute": _OUTPUT_TOKEN_ATTRIBUTE,
         "reported_spans": len(values),
         "missing_model_spans": missing,
         "valid": valid,
@@ -823,6 +869,25 @@ def _score_assertion(
             actual=actual,
             limit=limit,
             attribute=_INPUT_TOKEN_ATTRIBUTE,
+        )
+    if kind == "max_output_tokens":
+        if _output_usage_is_redacted(redact_keys):
+            return result(assertion, "not_evaluable", "output-token measurement is hidden by redaction")
+        usage = _output_usage(trace)
+        if usage is None:
+            return result(assertion, "not_evaluable", "trace has no reported output-token measurement")
+        if not usage["valid"]:
+            return result(assertion, "not_evaluable", "output-token measurement is incomplete or invalid")
+        actual = usage["total"]
+        limit = assertion["limit"]
+        passed = actual <= limit
+        return result(
+            assertion,
+            "pass" if passed else "fail",
+            f"reported output tokens {actual} {'are within' if passed else 'exceed'} limit of {limit}",
+            actual=actual,
+            limit=limit,
+            attribute=_OUTPUT_TOKEN_ATTRIBUTE,
         )
     raise AssertionError(f"unhandled assertion type: {kind}")
 

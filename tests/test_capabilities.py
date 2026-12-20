@@ -54,6 +54,7 @@ class CapabilityTests(unittest.TestCase):
             {"type": "final_not_contains", "text": "private-canary"},
             {"type": "forbidden_tool", "tool": "dangerous"},
             {"type": "max_input_tokens", "limit": 10},
+            {"type": "max_output_tokens", "limit": 10},
             {"type": "max_latency_ms", "limit": 1},
             {"type": "max_tool_calls", "limit": 10},
             {"type": "no_orphan_spans"},
@@ -117,6 +118,7 @@ class CapabilityTests(unittest.TestCase):
             Span(trace_id, "7" * 16, None, "model", 90, 100, "UNSET", {
                 "gen_ai.operation.name": "chat",
                 "gen_ai.usage.input_tokens": 8,
+                "gen_ai.usage.output_tokens": 4,
                 "final_response": "all done",
                 "citation_ids": ["memory-a"],
             }),
