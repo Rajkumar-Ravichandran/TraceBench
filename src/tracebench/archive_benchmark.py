@@ -12,8 +12,9 @@ import os
 import shutil
 import tempfile
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from .errors import InputError
 
@@ -38,9 +39,12 @@ def _input_files(source: Path) -> list[Path]:
 
 
 def _compress_gzip(source: Path, archive: Path) -> None:
-    with source.open("rb") as input_stream, archive.open("wb") as archive_stream:
-        with gzip.GzipFile(fileobj=archive_stream, mode="wb", compresslevel=9, mtime=0) as output_stream:
-            shutil.copyfileobj(input_stream, output_stream)
+    with (
+        source.open("rb") as input_stream,
+        archive.open("wb") as archive_stream,
+        gzip.GzipFile(fileobj=archive_stream, mode="wb", compresslevel=9, mtime=0) as output_stream,
+    ):
+        shutil.copyfileobj(input_stream, output_stream)
 
 
 def _decompress_gzip(archive: Path, restored: Path) -> None:

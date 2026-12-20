@@ -79,9 +79,11 @@ class TracePipelineTests(unittest.TestCase):
             target.parent.mkdir()
             target.write_text("previous complete report", encoding="utf-8")
 
-            with patch("tracebench.report.os.replace", side_effect=OSError("simulated replace failure")):
-                with self.assertRaisesRegex(OSError, "simulated replace failure"):
-                    write_atomic(target, '{"new": "report"}')
+            with (
+                patch("tracebench.report.os.replace", side_effect=OSError("simulated replace failure")),
+                self.assertRaisesRegex(OSError, "simulated replace failure"),
+            ):
+                write_atomic(target, '{"new": "report"}')
 
             self.assertEqual(target.read_text(encoding="utf-8"), "previous complete report")
             self.assertEqual(list(target.parent.iterdir()), [target])
@@ -1294,8 +1296,8 @@ class TracePipelineTests(unittest.TestCase):
                     "score", "--suite", str(suite_path), "--traces",
                     str(EXAMPLES / "baseline.otlp.json"), "--json-out", str(suite_path),
                 ],
-                cwd=ROOT,
                 check=False,
+                cwd=ROOT,
                 capture_output=True,
                 text=True,
             )
@@ -1372,6 +1374,7 @@ class TracePipelineTests(unittest.TestCase):
                     "--html-out",
                     str(blocker / "report.html"),
                 ],
+                check=False,
                 cwd=ROOT,
                 capture_output=True,
                 text=True,
