@@ -1,0 +1,1166 @@
+{
+  "format": "gcpu-visible-branch-results",
+  "k": 4,
+  "limits": [
+    "Oracle pass@k is an upper bound from hidden-test outcomes across branches; it is not the visible selector's result.",
+    "The paired bootstrap resamples tasks only. It does not include repeated-run or model-sampling variation.",
+    "Timing and call totals are descriptive. Parallel branches can contend for shared hardware.",
+    "This report analyzes recorded results. It does not run GCPU, a model, or hidden tests."
+  ],
+  "local_only": true,
+  "paired_effect": {
+    "bootstrap_95_pct": [
+      3.0,
+      16.0
+    ],
+    "draws": 10000,
+    "method": "paired task bootstrap; one recorded result per task",
+    "seed": 42,
+    "selected_minus_greedy_percentage_points": 9.0
+  },
+  "pass_rates": {
+    "greedy": {
+      "passed": 65,
+      "rate_pct": 65.0,
+      "wilson_95_pct": [
+        55.254,
+        73.636
+      ]
+    },
+    "oracle_pass_at_k_upper_bound": {
+      "passed": 89,
+      "rate_pct": 89.0,
+      "wilson_95_pct": [
+        81.369,
+        93.746
+      ]
+    },
+    "selected_branch": {
+      "passed": 74,
+      "rate_pct": 74.0,
+      "wilson_95_pct": [
+        64.629,
+        81.595
+      ]
+    }
+  },
+  "resource_summary": {
+    "extra_calls_per_net_additional_pass": 879.111,
+    "mean_all_branch_calls_per_task": 105.96,
+    "mean_cancelled_branches_per_task": 1.95,
+    "mean_extra_calls_per_task": 79.12,
+    "mean_gpu_calls_per_task": 103.96,
+    "mean_greedy_branch_calls_per_task": 26.84,
+    "median_branch_search_wall_seconds": 81.42,
+    "median_greedy_branch_wall_seconds": 65.47,
+    "median_selected_pass_wall_seconds": 58.82
+  },
+  "selection": {
+    "oracle_passes_missed_by_selection": 15,
+    "regressed_greedy_passes": 1,
+    "rescued_greedy_failures": 10
+  },
+  "task_count": 100,
+  "task_results": [
+    {
+      "calls": {
+        "all_branches": 32,
+        "greedy_branch": 7
+      },
+      "greedy_passed": true,
+      "id": "01_stats_median",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 46,
+        "greedy_branch": 11
+      },
+      "greedy_passed": true,
+      "id": "02_lru_cache_recency",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 1
+    },
+    {
+      "calls": {
+        "all_branches": 52,
+        "greedy_branch": 13
+      },
+      "greedy_passed": true,
+      "id": "03_dotenv_quoted_values",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 1
+    },
+    {
+      "calls": {
+        "all_branches": 81,
+        "greedy_branch": 18
+      },
+      "greedy_passed": true,
+      "id": "04_config_merge_isolation",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 1
+    },
+    {
+      "calls": {
+        "all_branches": 60,
+        "greedy_branch": 17
+      },
+      "greedy_passed": false,
+      "id": "05_paginator_page_count",
+      "oracle_pass_at_k": false,
+      "selected_passed": false,
+      "winner_branch": 2
+    },
+    {
+      "calls": {
+        "all_branches": 81,
+        "greedy_branch": 21
+      },
+      "greedy_passed": true,
+      "id": "06_money_rounding_allocation",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 61,
+        "greedy_branch": 15
+      },
+      "greedy_passed": true,
+      "id": "07_retry_backoff_policy",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 70,
+        "greedy_branch": 24
+      },
+      "greedy_passed": true,
+      "id": "08_build_order_false_cycle",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 1
+    },
+    {
+      "calls": {
+        "all_branches": 114,
+        "greedy_branch": 27
+      },
+      "greedy_passed": true,
+      "id": "09_calc_python_semantics",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 1
+    },
+    {
+      "calls": {
+        "all_branches": 216,
+        "greedy_branch": 42
+      },
+      "greedy_passed": false,
+      "id": "100_kebab_case_docs",
+      "oracle_pass_at_k": true,
+      "selected_passed": false,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 95,
+        "greedy_branch": 25
+      },
+      "greedy_passed": true,
+      "id": "10_business_days_arith",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 118,
+        "greedy_branch": 22
+      },
+      "greedy_passed": true,
+      "id": "11_tidy_dry_run",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 77,
+        "greedy_branch": 19
+      },
+      "greedy_passed": true,
+      "id": "12_report_markdown",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 1
+    },
+    {
+      "calls": {
+        "all_branches": 87,
+        "greedy_branch": 22
+      },
+      "greedy_passed": true,
+      "id": "13_inventory_validation",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 101,
+        "greedy_branch": 23
+      },
+      "greedy_passed": true,
+      "id": "14_fetch_retry",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 126,
+        "greedy_branch": 28
+      },
+      "greedy_passed": false,
+      "id": "15_lru_ttl",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 3
+    },
+    {
+      "calls": {
+        "all_branches": 120,
+        "greedy_branch": 28
+      },
+      "greedy_passed": true,
+      "id": "16_textpipe_plugins",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 126,
+        "greedy_branch": 25
+      },
+      "greedy_passed": true,
+      "id": "17_todo_filter_sort",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 90,
+        "greedy_branch": 27
+      },
+      "greedy_passed": true,
+      "id": "18_config_include",
+      "oracle_pass_at_k": true,
+      "selected_passed": false,
+      "winner_branch": 1
+    },
+    {
+      "calls": {
+        "all_branches": 35,
+        "greedy_branch": 7
+      },
+      "greedy_passed": false,
+      "id": "19_log_summary",
+      "oracle_pass_at_k": false,
+      "selected_passed": false,
+      "winner_branch": 3
+    },
+    {
+      "calls": {
+        "all_branches": 84,
+        "greedy_branch": 23
+      },
+      "greedy_passed": true,
+      "id": "20_ledger_regressions",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 138,
+        "greedy_branch": 37
+      },
+      "greedy_passed": true,
+      "id": "21_rename_calc_total",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 155,
+        "greedy_branch": 38
+      },
+      "greedy_passed": true,
+      "id": "22_move_helpers_to_util",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 2
+    },
+    {
+      "calls": {
+        "all_branches": 67,
+        "greedy_branch": 16
+      },
+      "greedy_passed": true,
+      "id": "23_extract_formatting_helpers",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 2
+    },
+    {
+      "calls": {
+        "all_branches": 82,
+        "greedy_branch": 21
+      },
+      "greedy_passed": true,
+      "id": "24_c_ringbuf_prefix",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 3
+    },
+    {
+      "calls": {
+        "all_branches": 86,
+        "greedy_branch": 23
+      },
+      "greedy_passed": true,
+      "id": "25_retry_kwonly_backoff",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 2
+    },
+    {
+      "calls": {
+        "all_branches": 76,
+        "greedy_branch": 19
+      },
+      "greedy_passed": true,
+      "id": "26_split_inventory_core",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 2
+    },
+    {
+      "calls": {
+        "all_branches": 44,
+        "greedy_branch": 13
+      },
+      "greedy_passed": true,
+      "id": "27_service_config_update",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 2
+    },
+    {
+      "calls": {
+        "all_branches": 46,
+        "greedy_branch": 9
+      },
+      "greedy_passed": true,
+      "id": "28_makefile_fixes",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 34,
+        "greedy_branch": 7
+      },
+      "greedy_passed": true,
+      "id": "29_readme_cli_options",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 67,
+        "greedy_branch": 15
+      },
+      "greedy_passed": true,
+      "id": "30_release_version_bump",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 129,
+        "greedy_branch": 40
+      },
+      "greedy_passed": false,
+      "id": "31_category_totals",
+      "oracle_pass_at_k": true,
+      "selected_passed": false,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 130,
+        "greedy_branch": 40
+      },
+      "greedy_passed": true,
+      "id": "32_fix_error_report",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 125,
+        "greedy_branch": 11
+      },
+      "greedy_passed": true,
+      "id": "33_clean_users_json",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 20,
+        "greedy_branch": 3
+      },
+      "greedy_passed": true,
+      "id": "34_csv_to_jsonl",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 26,
+        "greedy_branch": 7
+      },
+      "greedy_passed": true,
+      "id": "35_errors_per_hour",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 34,
+        "greedy_branch": 14
+      },
+      "greedy_passed": true,
+      "id": "36_merge_customer_orders",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 40,
+        "greedy_branch": 11
+      },
+      "greedy_passed": true,
+      "id": "37_queue_sim_sweep",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 93,
+        "greedy_branch": 41
+      },
+      "greedy_passed": true,
+      "id": "38_find_invalid_records",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 80,
+        "greedy_branch": 10
+      },
+      "greedy_passed": false,
+      "id": "39_normalize_windows_paths",
+      "oracle_pass_at_k": true,
+      "selected_passed": false,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 69,
+        "greedy_branch": 41
+      },
+      "greedy_passed": false,
+      "id": "40_rename_txt_logs",
+      "oracle_pass_at_k": true,
+      "selected_passed": false,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 134,
+        "greedy_branch": 38
+      },
+      "greedy_passed": true,
+      "id": "41_tz_fixed_offsets",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 129,
+        "greedy_branch": 20
+      },
+      "greedy_passed": false,
+      "id": "42_decimal_invoice_context",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 2
+    },
+    {
+      "calls": {
+        "all_branches": 109,
+        "greedy_branch": 26
+      },
+      "greedy_passed": true,
+      "id": "43_casefold_usernames",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 2
+    },
+    {
+      "calls": {
+        "all_branches": 143,
+        "greedy_branch": 41
+      },
+      "greedy_passed": false,
+      "id": "44_conf_lexer_strings",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 3
+    },
+    {
+      "calls": {
+        "all_branches": 53,
+        "greedy_branch": 11
+      },
+      "greedy_passed": true,
+      "id": "45_page_range_merge",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 2
+    },
+    {
+      "calls": {
+        "all_branches": 94,
+        "greedy_branch": 26
+      },
+      "greedy_passed": true,
+      "id": "46_settings_cache_invalidation",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 132,
+        "greedy_branch": 38
+      },
+      "greedy_passed": false,
+      "id": "47_envmap_flatten_roundtrip",
+      "oracle_pass_at_k": false,
+      "selected_passed": false,
+      "winner_branch": 1
+    },
+    {
+      "calls": {
+        "all_branches": 156,
+        "greedy_branch": 49
+      },
+      "greedy_passed": false,
+      "id": "48_bookmarks_export_cmd",
+      "oracle_pass_at_k": false,
+      "selected_passed": false,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 145,
+        "greedy_branch": 34
+      },
+      "greedy_passed": false,
+      "id": "49_record_query_language",
+      "oracle_pass_at_k": false,
+      "selected_passed": false,
+      "winner_branch": 1
+    },
+    {
+      "calls": {
+        "all_branches": 154,
+        "greedy_branch": 25
+      },
+      "greedy_passed": false,
+      "id": "50_deploy_config_validation",
+      "oracle_pass_at_k": true,
+      "selected_passed": false,
+      "winner_branch": 1
+    },
+    {
+      "calls": {
+        "all_branches": 146,
+        "greedy_branch": 37
+      },
+      "greedy_passed": false,
+      "id": "51_pkg_dependency_resolver",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 2
+    },
+    {
+      "calls": {
+        "all_branches": 157,
+        "greedy_branch": 34
+      },
+      "greedy_passed": false,
+      "id": "52_textdiff_patch_apply",
+      "oracle_pass_at_k": false,
+      "selected_passed": false,
+      "winner_branch": 2
+    },
+    {
+      "calls": {
+        "all_branches": 167,
+        "greedy_branch": 48
+      },
+      "greedy_passed": false,
+      "id": "53_cron_expression_next",
+      "oracle_pass_at_k": true,
+      "selected_passed": false,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 161,
+        "greedy_branch": 39
+      },
+      "greedy_passed": true,
+      "id": "54_contacts_csv_import",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 2
+    },
+    {
+      "calls": {
+        "all_branches": 93,
+        "greedy_branch": 22
+      },
+      "greedy_passed": false,
+      "id": "55_roomcheck_perf",
+      "oracle_pass_at_k": false,
+      "selected_passed": false,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 146,
+        "greedy_branch": 39
+      },
+      "greedy_passed": true,
+      "id": "56_shipcalc_regressions",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 2
+    },
+    {
+      "calls": {
+        "all_branches": 63,
+        "greedy_branch": 17
+      },
+      "greedy_passed": true,
+      "id": "57_loyalty_top_customer",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 45,
+        "greedy_branch": 10
+      },
+      "greedy_passed": false,
+      "id": "58_sensor_import_bad_rows",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 3
+    },
+    {
+      "calls": {
+        "all_branches": 40,
+        "greedy_branch": 12
+      },
+      "greedy_passed": false,
+      "id": "59_write_tests_slugify",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 2
+    },
+    {
+      "calls": {
+        "all_branches": 118,
+        "greedy_branch": 21
+      },
+      "greedy_passed": true,
+      "id": "60_write_tests_token_bucket",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 100,
+        "greedy_branch": 32
+      },
+      "greedy_passed": false,
+      "id": "61_c_fieldcut_empty_fields",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 1
+    },
+    {
+      "calls": {
+        "all_branches": 62,
+        "greedy_branch": 23
+      },
+      "greedy_passed": true,
+      "id": "62_c_hashtable_tombstones",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 62,
+        "greedy_branch": 12
+      },
+      "greedy_passed": false,
+      "id": "63_c_wrapln_width_option",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 2
+    },
+    {
+      "calls": {
+        "all_branches": 119,
+        "greedy_branch": 40
+      },
+      "greedy_passed": false,
+      "id": "64_c_makefile_libdeps",
+      "oracle_pass_at_k": false,
+      "selected_passed": false,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 180,
+        "greedy_branch": 44
+      },
+      "greedy_passed": false,
+      "id": "65_c_ctypes_stats_binding",
+      "oracle_pass_at_k": true,
+      "selected_passed": false,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 95,
+        "greedy_branch": 29
+      },
+      "greedy_passed": true,
+      "id": "66_c_strbuf_realloc",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 161,
+        "greedy_branch": 47
+      },
+      "greedy_passed": false,
+      "id": "67_textkit_module_to_package",
+      "oracle_pass_at_k": true,
+      "selected_passed": false,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 198,
+        "greedy_branch": 50
+      },
+      "greedy_passed": false,
+      "id": "68_rename_fetch_all_deprecation",
+      "oracle_pass_at_k": true,
+      "selected_passed": false,
+      "winner_branch": 2
+    },
+    {
+      "calls": {
+        "all_branches": 142,
+        "greedy_branch": 37
+      },
+      "greedy_passed": false,
+      "id": "69_notes_global_to_di",
+      "oracle_pass_at_k": false,
+      "selected_passed": false,
+      "winner_branch": 3
+    },
+    {
+      "calls": {
+        "all_branches": 195,
+        "greedy_branch": 49
+      },
+      "greedy_passed": true,
+      "id": "70_duration_returns_timedelta",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 1
+    },
+    {
+      "calls": {
+        "all_branches": 156,
+        "greedy_branch": 40
+      },
+      "greedy_passed": true,
+      "id": "71_exporters_callbacks_to_classes",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 146,
+        "greedy_branch": 40
+      },
+      "greedy_passed": true,
+      "id": "72_sqlite_migrations_fix",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 69,
+        "greedy_branch": 16
+      },
+      "greedy_passed": true,
+      "id": "73_sales_report_query",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 58,
+        "greedy_branch": 16
+      },
+      "greedy_passed": true,
+      "id": "74_user_email_index",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 1
+    },
+    {
+      "calls": {
+        "all_branches": 98,
+        "greedy_branch": 48
+      },
+      "greedy_passed": false,
+      "id": "75_products_csv_upsert",
+      "oracle_pass_at_k": true,
+      "selected_passed": false,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 93,
+        "greedy_branch": 25
+      },
+      "greedy_passed": true,
+      "id": "76_cli_reference_generator",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 181,
+        "greedy_branch": 29
+      },
+      "greedy_passed": false,
+      "id": "77_json_config_extends",
+      "oracle_pass_at_k": false,
+      "selected_passed": false,
+      "winner_branch": 1
+    },
+    {
+      "calls": {
+        "all_branches": 90,
+        "greedy_branch": 22
+      },
+      "greedy_passed": true,
+      "id": "78_version_bump_mixed",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 2
+    },
+    {
+      "calls": {
+        "all_branches": 77,
+        "greedy_branch": 21
+      },
+      "greedy_passed": true,
+      "id": "79_review_ratelimit",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 2
+    },
+    {
+      "calls": {
+        "all_branches": 121,
+        "greedy_branch": 29
+      },
+      "greedy_passed": false,
+      "id": "80_review_orders",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 2
+    },
+    {
+      "calls": {
+        "all_branches": 200,
+        "greedy_branch": 45
+      },
+      "greedy_passed": false,
+      "id": "81_rollup_access_logs",
+      "oracle_pass_at_k": false,
+      "selected_passed": false,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 32,
+        "greedy_branch": 11
+      },
+      "greedy_passed": true,
+      "id": "82_reorder_report",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 162,
+        "greedy_branch": 59
+      },
+      "greedy_passed": true,
+      "id": "83_review_stats_jq",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 144,
+        "greedy_branch": 41
+      },
+      "greedy_passed": false,
+      "id": "84_fix_collect_csv_script",
+      "oracle_pass_at_k": true,
+      "selected_passed": false,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 156,
+        "greedy_branch": 41
+      },
+      "greedy_passed": false,
+      "id": "85_reproducible_release",
+      "oracle_pass_at_k": true,
+      "selected_passed": false,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 143,
+        "greedy_branch": 15
+      },
+      "greedy_passed": true,
+      "id": "86_reconcile_user_lists",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 60,
+        "greedy_branch": 14
+      },
+      "greedy_passed": true,
+      "id": "87_line_endings_text_only",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 103,
+        "greedy_branch": 16
+      },
+      "greedy_passed": true,
+      "id": "88_organize_downloads",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 73,
+        "greedy_branch": 30
+      },
+      "greedy_passed": true,
+      "id": "89_fix_build_ini_paths",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 75,
+        "greedy_branch": 20
+      },
+      "greedy_passed": true,
+      "id": "90_bisect_shipping_versions",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 87,
+        "greedy_branch": 12
+      },
+      "greedy_passed": true,
+      "id": "91_validator_false_rejects",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 87,
+        "greedy_branch": 21
+      },
+      "greedy_passed": true,
+      "id": "92_p95_latency_per_endpoint",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 91,
+        "greedy_branch": 8
+      },
+      "greedy_passed": false,
+      "id": "93_minimal_crash_lines",
+      "oracle_pass_at_k": true,
+      "selected_passed": false,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 126,
+        "greedy_branch": 31
+      },
+      "greedy_passed": true,
+      "id": "94_tasktrack_export_feature",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 212,
+        "greedy_branch": 61
+      },
+      "greedy_passed": false,
+      "id": "95_mailer_ini_to_json",
+      "oracle_pass_at_k": true,
+      "selected_passed": false,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 160,
+        "greedy_branch": 41
+      },
+      "greedy_passed": true,
+      "id": "96_lintkit_rule_plugin",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 2
+    },
+    {
+      "calls": {
+        "all_branches": 223,
+        "greedy_branch": 62
+      },
+      "greedy_passed": false,
+      "id": "97_invoicer_triage_issues",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 2
+    },
+    {
+      "calls": {
+        "all_branches": 209,
+        "greedy_branch": 52
+      },
+      "greedy_passed": true,
+      "id": "98_bugbox_priority_field",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    },
+    {
+      "calls": {
+        "all_branches": 52,
+        "greedy_branch": 8
+      },
+      "greedy_passed": true,
+      "id": "99_dedupe_scans",
+      "oracle_pass_at_k": true,
+      "selected_passed": true,
+      "winner_branch": 0
+    }
+  ]
+}
