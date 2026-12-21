@@ -40,4 +40,6 @@ Export a warehouse SQL case from [knowledge-graph-data-agent](https://github.com
 
 `agent-strace` cannot know whether compressed logs still contain required metrics. TraceBench cannot know whether the agent actually executed `pytest` in the session. Together they answer: **did we run checks, and did compression keep the facts those checks depend on?**
 
+Optional third layer: local [agent-crop](AGENT_CROP.md) JSONL (`no-evidence` blocked reports) → `tracebench agent-crop-discover-import` for discover-shaped audits when drafting new benchmark cases.
+
 Ledger: portfolio `TREND_LEDGER.jsonl` entry for `Siddhant-K-code/agent-trace`.

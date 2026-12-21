@@ -19,6 +19,7 @@ Its focus is **trace evidence**: compare the tool actions and recorded outcomes 
 - **Portfolio compose:** [integrations/PORTFOLIO_RELAI_STACK.md](integrations/PORTFOLIO_RELAI_STACK.md) (TraceBench + Alerts RELAI exports + agent-strace).
 - **AutoFA trend** (failure discovery from agent traces): portable card import via [integrations/AUTOFA.md](integrations/AUTOFA.md) and `tracebench autofa-discover-import`.
 - **ProactiveInquirer trend** (need-graph proactivity, no LLM judge): optional `evidence_need_graph` on context benchmarks — [integrations/PROACTIVE_INQUIRER.md](integrations/PROACTIVE_INQUIRER.md).
+- **agent-crop trend** (local coding-agent friction JSONL): [integrations/AGENT_CROP.md](integrations/AGENT_CROP.md) and `tracebench agent-crop-discover-import`.
 
 ## Quick start
 
