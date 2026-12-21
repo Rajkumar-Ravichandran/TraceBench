@@ -158,6 +158,19 @@
       ]
     },
     {
+      "case_id": "change-freeze-ladder",
+      "fixture_id": "change-freeze-ladder",
+      "node_ids": [
+        "decision:freeze-policy",
+        "doc:change-runbook",
+        "trace:freeze-exception-2025-12"
+      ],
+      "required_evidence": [
+        "doc:change-runbook",
+        "trace:freeze-exception-2025-12"
+      ]
+    },
+    {
       "case_id": "fraud-oncall-ladder",
       "fixture_id": "incident-ladder",
       "node_ids": [
@@ -281,7 +294,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 60
+    "total_tasks": 63
   },
   "task_results": [
     {
@@ -463,6 +476,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "secrets-rotation-ladder:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "change-freeze-ladder:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "change-freeze-ladder:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "change-freeze-ladder:need_graph_evidence"
     },
     {
       "category_id": "agent-context-graph",
