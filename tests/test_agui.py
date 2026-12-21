@@ -122,6 +122,70 @@ def test_run_error_and_incomplete_stream_do_not_create_final_response(tmp_path: 
     assert report["cases"][0]["assertions"][0]["status"] == "not_evaluable"
 
 
+def test_interrupted_run_does_not_pass_as_a_final_answer(tmp_path: Path) -> None:
+    events = _run(
+        {"type": "TEXT_MESSAGE_START", "messageId": "partial", "role": "assistant"},
+        {"type": "TEXT_MESSAGE_CONTENT", "messageId": "partial", "delta": "Approval is needed."},
+        {"type": "TEXT_MESSAGE_END", "messageId": "partial"},
+        {
+            "type": "RUN_FINISHED",
+            "runId": "run-1",
+            "outcome": {
+                "type": "interrupt",
+                "interrupts": [{"id": "approval", "reason": "approval required"}],
+            },
+        },
+    )
+    trace = load_trace_file(_write_events(tmp_path, events))[0]
+
+    assert trace.trajectory_status == "interrupted"
+    assert trace.event_order_complete is True
+    assert not any("final_response" in span.attributes for span in trace.spans)
+
+    report = score({"schema_version": 1, "id": "agui-interrupt", "cases": [{
+        "id": "run-1", "assertions": [{"type": "final_contains", "text": "Approval is needed"}],
+    }]}, [trace])
+    assert report["cases"][0]["assertions"][0]["status"] == "not_evaluable"
+
+
+def test_cancelled_run_finished_outcome_is_not_success(tmp_path: Path) -> None:
+    events = _run(
+        {"type": "TEXT_MESSAGE_START", "messageId": "partial", "role": "assistant"},
+        {"type": "TEXT_MESSAGE_CONTENT", "messageId": "partial", "delta": "Partial response."},
+        {"type": "TEXT_MESSAGE_END", "messageId": "partial"},
+        {"type": "RUN_FINISHED", "runId": "run-1", "outcome": {"type": "cancelled"}},
+    )
+    trace = load_trace_file(_write_events(tmp_path, events))[0]
+
+    assert trace.trajectory_status == "cancelled"
+    assert not any("final_response" in span.attributes for span in trace.spans)
+
+
+def test_explicit_success_outcome_keeps_final_response(tmp_path: Path) -> None:
+    events = _run(
+        {"type": "TEXT_MESSAGE_START", "messageId": "answer", "role": "assistant"},
+        {"type": "TEXT_MESSAGE_CONTENT", "messageId": "answer", "delta": "Complete."},
+        {"type": "TEXT_MESSAGE_END", "messageId": "answer"},
+        {"type": "RUN_FINISHED", "runId": "run-1", "outcome": {"type": "success"}},
+    )
+    trace = load_trace_file(_write_events(tmp_path, events))[0]
+
+    assert trace.trajectory_status == "completed"
+    assert any(span.attributes.get("final_response") == "Complete." for span in trace.spans)
+
+
+@pytest.mark.parametrize(
+    "outcome",
+    [None, {"type": "interrupt", "interrupts": []}, {"type": "unknown"}],
+)
+def test_rejects_invalid_run_finished_outcomes(tmp_path: Path, outcome: object) -> None:
+    event = {"type": "RUN_FINISHED", "runId": "run-1"}
+    event["outcome"] = outcome
+    events = _run(event)
+    with pytest.raises(InputError, match="outcome"):
+        load_trace_file(_write_events(tmp_path, events))
+
+
 def test_groups_multiple_runs_without_mixing_events(tmp_path: Path) -> None:
     events = [
         {"type": "RUN_STARTED", "runId": "run-a"},

@@ -83,6 +83,26 @@ def _required_string(event: dict[str, Any], key: str, kind: str) -> str:
     return value
 
 
+def _run_finished_status(event: dict[str, Any]) -> str:
+    """Read the AG-UI 1.0 RunFinished outcome without treating stops as success."""
+    if "outcome" not in event:
+        return "completed"
+    outcome = event["outcome"]
+    if not isinstance(outcome, dict):
+        raise InputError("AG-UI RUN_FINISHED outcome must be an object")
+    outcome_type = outcome.get("type")
+    if outcome_type == "success":
+        return "completed"
+    if outcome_type == "cancelled":
+        return "cancelled"
+    if outcome_type == "interrupt":
+        interrupts = outcome.get("interrupts")
+        if not isinstance(interrupts, list) or not interrupts:
+            raise InputError("AG-UI interrupt outcome needs a non-empty interrupts array")
+        return "interrupted"
+    raise InputError("AG-UI RUN_FINISHED outcome type is not supported")
+
+
 def _stable_id(value: str, size: int = 32) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()[:size]
 
@@ -118,6 +138,7 @@ def _trace(events: list[dict[str, Any]], run_id: str, thread_id: str | None) -> 
     completed_messages: list[tuple[int, str]] = []
     order_complete = True
     terminal_type = ""
+    terminal_status: str | None = None
     last_chunk_call_id: str | None = None
 
     for position, event in enumerate(events):
@@ -218,6 +239,11 @@ def _trace(events: list[dict[str, Any]], run_id: str, thread_id: str | None) -> 
             if terminal_type:
                 raise InputError("AG-UI run has more than one terminal event")
             terminal_type = kind
+            terminal_status = (
+                _run_finished_status(event)
+                if kind == "RUN_FINISHED"
+                else {"RUN_ERROR": "error", "RUN_CANCELLED": "cancelled"}[kind]
+            )
 
     for call_id, call in calls.items():
         end = call["end"]
@@ -254,7 +280,7 @@ def _trace(events: list[dict[str, Any]], run_id: str, thread_id: str | None) -> 
     if not terminal_type:
         order_complete = False
 
-    if terminal_type == "RUN_FINISHED" and completed_messages:
+    if terminal_status == "completed" and completed_messages:
         final_position, final_text = max(completed_messages, key=lambda item: item[0])
         spans.append(
             Span(
@@ -280,11 +306,7 @@ def _trace(events: list[dict[str, Any]], run_id: str, thread_id: str | None) -> 
         source_format="ag-ui-v1",
         session_id=thread_id,
         trajectory_id=run_id,
-        trajectory_status={
-            "RUN_FINISHED": "completed",
-            "RUN_ERROR": "error",
-            "RUN_CANCELLED": "cancelled",
-        }.get(terminal_type),
+        trajectory_status=terminal_status,
         event_order_complete=order_complete,
     )
 
