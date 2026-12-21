@@ -102,6 +102,10 @@ def _validate_output_paths(
                 raise InputError(f"{output_label} report output would overwrite input {input_label}")
     for output_label, output_path in selected:
         try:
+            if output_path.is_symlink():
+                raise InputError(
+                    f"{output_label} report output must not be a symlink: {output_path}"
+                )
             output_path.parent.mkdir(parents=True, exist_ok=True)
             if output_path.is_dir():
                 raise InputError(f"cannot write {output_label} report {output_path}: Is a directory")
