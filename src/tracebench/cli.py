@@ -15,6 +15,10 @@ from .pr_evidence import render_context_validation_markdown
 from .agent_crop_discover_import import relai_audit_from_agent_crop_events
 from .autofa_discover_import import relai_audit_from_autofa_discover
 from .tinman_openclaw_discover_import import relai_audit_from_tinman_openclaw_report
+from .general_case_context_import import (
+    general_cases_to_context_benchmark,
+    load_general_case_jsonl,
+)
 from .evidence_ledger import (
     load_jsonl_rows,
     score_evidence_ledger_predictions,
@@ -191,6 +195,14 @@ def _parser() -> argparse.ArgumentParser:
     )
     tinman_openclaw_import.add_argument("report", type=Path)
     tinman_openclaw_import.add_argument("--json-out", type=Path, required=True)
+
+    general_case_import = commands.add_parser(
+        "general-case-context-import",
+        help="convert agent-evaluation-platform GeneralCase JSONL into context-benchmark JSON",
+    )
+    general_case_import.add_argument("dataset", type=Path)
+    general_case_import.add_argument("--benchmark-id", required=True)
+    general_case_import.add_argument("--json-out", type=Path, required=True)
 
     evidence_ledger_baseline = commands.add_parser(
         "evidence-ledger-baseline",
@@ -590,6 +602,28 @@ def main(argv: list[str] | None = None) -> int:
                 "status": "ok",
                 "gate_status": audit["gate_status"],
                 "findings": len(audit["findings"]),
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
+        if args.command == "general-case-context-import":
+            _validate_output_paths(args.json_out, None, None, {"dataset": args.dataset})
+            cases = load_general_case_jsonl(args.dataset)
+            benchmark = general_cases_to_context_benchmark(
+                cases,
+                benchmark_id=args.benchmark_id,
+            )
+            payload = json.dumps(benchmark, indent=2, sort_keys=True) + "\n"
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(
+                    f"cannot write context benchmark {args.json_out}: {reason}"
+                ) from exc
+            print(json.dumps({
+                "status": "ok",
+                "cases": len(cases),
+                "benchmark_id": args.benchmark_id,
                 "out": str(args.json_out),
             }, sort_keys=True))
             return 0
