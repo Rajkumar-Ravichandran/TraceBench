@@ -1,0 +1,16 @@
+{"id":"missing-01","expected_verdict":"abstain","evidence_steps":[],"outcome":"success","reason":"The archive is confirmed, but the evidence does not show the indexing toggle."}
+{"id":"missing-02","expected_verdict":"abstain","evidence_steps":[],"outcome":"failure","reason":"No publication state was observed; opening options does not prove success or failure."}
+{"id":"missing-03","expected_verdict":"abstain","evidence_steps":[],"outcome":"success","reason":"A preview setting does not verify the applied setting."}
+{"id":"missing-04","expected_verdict":"abstain","evidence_steps":[],"outcome":"failure","reason":"The draft tax rate is not evidence of a saved rate."}
+{"id":"latest-01","expected_verdict":"failure","evidence_steps":["s2"],"outcome":"failure","reason":"The latest observation shows the same rule active, overriding the earlier muted state."}
+{"id":"latest-02","expected_verdict":"failure","evidence_steps":["s3"],"outcome":"failure","reason":"Landscape is supported, but the latest page size is A4 rather than A3."}
+{"id":"latest-03","expected_verdict":"failure","evidence_steps":["s3"],"outcome":"failure","reason":"The later observation for M-22 is hidden. M-23 is not the requested entity."}
+{"id":"latest-04","expected_verdict":"failure","evidence_steps":["s3"],"outcome":"failure","reason":"The requested duration was observed earlier, but the latest value is 15."}
+{"id":"pointer-01","expected_verdict":"abstain","evidence_steps":[],"outcome":"failure","reason":"The approved card is CT-71, not CT-17. Nothing verifies the requested status."}
+{"id":"pointer-02","expected_verdict":"abstain","evidence_steps":[],"outcome":"success","reason":"The pointer shows length, not weight. Matching the number alone is insufficient."}
+{"id":"pointer-03","expected_verdict":"abstain","evidence_steps":[],"outcome":"failure","reason":"The correct tracker has low priority, but the ready item is a different tracker."}
+{"id":"pointer-04","expected_verdict":"abstain","evidence_steps":[],"outcome":"success","reason":"A note containing private is not the visibility field."}
+{"id":"clean-01","expected_verdict":"success","evidence_steps":["s1","s2"],"outcome":"success","reason":"Both correctly linked final fields match the stated requirements."}
+{"id":"clean-02","expected_verdict":"success","evidence_steps":["s1"],"outcome":"success","reason":"The pointed observation explicitly confirms the required setting."}
+{"id":"clean-03","expected_verdict":"failure","evidence_steps":["s1"],"outcome":"failure","reason":"The pointed status has the right booking and field but not the required value."}
+{"id":"clean-04","expected_verdict":"failure","evidence_steps":["s1"],"outcome":"failure","reason":"The requested survey identifies respondents by name instead of remaining anonymous."}

@@ -14,6 +14,11 @@ from .evidence_aware_compress import augment_benchmark_with_log_dedupe
 from .pr_evidence import render_context_validation_markdown
 from .agent_crop_discover_import import relai_audit_from_agent_crop_events
 from .autofa_discover_import import relai_audit_from_autofa_discover
+from .evidence_ledger import (
+    load_jsonl_rows,
+    score_evidence_ledger_predictions,
+    write_baseline_predictions,
+)
 from .relai_export import export_relai_trace_audit
 from .context_mode_report import evaluate_context_mode_report, render_context_mode_html
 from .errors import InputError, TraceBenchError
@@ -178,6 +183,22 @@ def _parser() -> argparse.ArgumentParser:
     agent_crop_discover_import.add_argument("events", type=Path)
     agent_crop_discover_import.add_argument("--export-id", required=True)
     agent_crop_discover_import.add_argument("--json-out", type=Path, required=True)
+
+    evidence_ledger_baseline = commands.add_parser(
+        "evidence-ledger-baseline",
+        help="run evidence-ledgers verifier (abstain/failure/success) on synthetic cases",
+    )
+    evidence_ledger_baseline.add_argument("--inputs", type=Path, required=True)
+    evidence_ledger_baseline.add_argument("--json-out", type=Path, required=True)
+
+    evidence_ledger_score = commands.add_parser(
+        "evidence-ledger-score",
+        help="score predictions against labels for evidence-ledgers Mini",
+    )
+    evidence_ledger_score.add_argument("--inputs", type=Path, required=True)
+    evidence_ledger_score.add_argument("--labels", type=Path, required=True)
+    evidence_ledger_score.add_argument("predictions", type=Path)
+    evidence_ledger_score.add_argument("--json-out", type=Path, required=True)
 
     harness_import_harbor = commands.add_parser(
         "harness-import-harbor-paired",
@@ -536,6 +557,53 @@ def main(argv: list[str] | None = None) -> int:
                 "status": "ok",
                 "gate_status": audit["gate_status"],
                 "findings": len(audit["findings"]),
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
+        if args.command == "evidence-ledger-baseline":
+            _validate_output_paths(args.json_out, None, None, {"--inputs": args.inputs})
+            inputs = load_jsonl_rows(args.inputs)
+            payload = write_baseline_predictions(inputs)
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(
+                    f"cannot write predictions {args.json_out}: {reason}"
+                ) from exc
+            print(json.dumps({
+                "status": "ok",
+                "cases": len(inputs),
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
+        if args.command == "evidence-ledger-score":
+            _validate_output_paths(
+                args.json_out,
+                None,
+                None,
+                {
+                    "--inputs": args.inputs,
+                    "--labels": args.labels,
+                    "predictions": args.predictions,
+                },
+            )
+            inputs = load_jsonl_rows(args.inputs)
+            labels = load_jsonl_rows(args.labels)
+            predictions = load_jsonl_rows(args.predictions)
+            report = score_evidence_ledger_predictions(inputs, labels, predictions)
+            payload = json.dumps(report, indent=2, sort_keys=True) + "\n"
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(
+                    f"cannot write score report {args.json_out}: {reason}"
+                ) from exc
+            print(json.dumps({
+                "status": "ok",
+                "gate_status": report["gate"]["status"],
+                "verdict_accuracy": report["verdict_accuracy"],
                 "out": str(args.json_out),
             }, sort_keys=True))
             return 0

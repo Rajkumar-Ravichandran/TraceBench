@@ -37,6 +37,16 @@ jobs:
           tracebench harness-import-harbor-paired examples/roller/wildclaw-paired-sketch.json \
             --json-out /tmp/roller-harness.json
           tracebench harness-benchmark /tmp/roller-harness.json --bootstrap 100
+      - name: Evidence Ledgers Mini smoke
+        run: |
+          tracebench evidence-ledger-baseline \
+            --inputs examples/evidence-ledgers/inputs.jsonl \
+            --json-out /tmp/evidence-predictions.jsonl
+          tracebench evidence-ledger-score \
+            --inputs examples/evidence-ledgers/inputs.jsonl \
+            --labels examples/evidence-ledgers/labels.jsonl \
+            /tmp/evidence-predictions.jsonl \
+            --json-out /tmp/evidence-report.json
 
   promptfoo-gates:
     runs-on: ubuntu-latest

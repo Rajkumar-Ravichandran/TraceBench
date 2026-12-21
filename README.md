@@ -21,6 +21,7 @@ Its focus is **trace evidence**: compare the tool actions and recorded outcomes 
 - **ProactiveInquirer trend** (need-graph proactivity, no LLM judge): optional `evidence_need_graph` on context benchmarks — [integrations/PROACTIVE_INQUIRER.md](integrations/PROACTIVE_INQUIRER.md).
 - **agent-crop trend** (local coding-agent friction JSONL): [integrations/AGENT_CROP.md](integrations/AGENT_CROP.md) and `tracebench agent-crop-discover-import`.
 - **Roller trend** (harness collect + bench-report): paired harness stats via [integrations/ROLLER.md](integrations/ROLLER.md) and existing `harness-import-harbor-paired`.
+- **Evidence Ledgers trend** (abstain vs false success on compressed GUI trajectories): deterministic scorer via [integrations/EVIDENCE_LEDGERS.md](integrations/EVIDENCE_LEDGERS.md) and `tracebench evidence-ledger-score`.
 
 ## Quick start
 

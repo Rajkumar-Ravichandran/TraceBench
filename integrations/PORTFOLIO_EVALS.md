@@ -19,6 +19,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | Need graphs (no judge) | [PROACTIVE_INQUIRER.md](PROACTIVE_INQUIRER.md) | optional `evidence_need_graph` on cases |
 | Discover audits | [AGENT_EVAL_LOOP.md](AGENT_EVAL_LOOP.md), [PORTFOLIO_RELAI_STACK.md](PORTFOLIO_RELAI_STACK.md) | `context-relai-export`, Alerts-compatible JSON |
 | AutoFA / agent-crop cards | [AUTOFA.md](AUTOFA.md), [AGENT_CROP.md](AGENT_CROP.md) | `autofa-discover-import`, `agent-crop-discover-import` |
+| Ledger abstain (GUI) | [EVIDENCE_LEDGERS.md](EVIDENCE_LEDGERS.md) | `evidence-ledger-baseline`, `evidence-ledger-score` |
 | Harness A/B | [WEBSITE_BENCH.md](WEBSITE_BENCH.md), [ROLLER.md](ROLLER.md), [CLAW_EVAL.md](CLAW_EVAL.md) | `harness-import-harbor-paired`, `harness-benchmark` |
 | Session pairing | [AGENT_TRACE.md](AGENT_TRACE.md) | paste `context-pr-evidence` with agent-strace |
 | Skill static gates | [SKILL_EVALUATOR.md](SKILL_EVALUATOR.md) | complements KGA CI |
@@ -31,6 +32,8 @@ tracebench context-benchmark examples/context-benchmark.json
 tracebench context-pr-evidence examples/kga-sql-context-smoke.json
 tracebench harness-import-harbor-paired examples/roller/wildclaw-paired-sketch.json --json-out /tmp/h.json
 tracebench harness-benchmark /tmp/h.json --bootstrap 100
+tracebench evidence-ledger-baseline --inputs examples/evidence-ledgers/inputs.jsonl --json-out /tmp/evidence-pred.jsonl
+tracebench evidence-ledger-score --inputs examples/evidence-ledgers/inputs.jsonl --labels examples/evidence-ledgers/labels.jsonl /tmp/evidence-pred.jsonl --json-out /tmp/evidence-report.json
 ```
 
 Trend intake: improvement workspace `github-portfolio/TREND_LEDGER.jsonl` and `WEEKLY_TREND_SCAN.md`.
