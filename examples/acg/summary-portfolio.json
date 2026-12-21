@@ -197,6 +197,19 @@
       ]
     },
     {
+      "case_id": "api-deprecation-ladder",
+      "fixture_id": "api-deprecation-ladder",
+      "node_ids": [
+        "decision:api-sunset-policy",
+        "doc:api-deprecation-runbook",
+        "trace:deprecation-audit-2025-12"
+      ],
+      "required_evidence": [
+        "doc:api-deprecation-runbook",
+        "trace:deprecation-audit-2025-12"
+      ]
+    },
+    {
       "case_id": "fraud-oncall-ladder",
       "fixture_id": "incident-ladder",
       "node_ids": [
@@ -346,7 +359,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 75
+    "total_tasks": 78
   },
   "task_results": [
     {
@@ -573,6 +586,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "model-governance-ladder:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "api-deprecation-ladder:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "api-deprecation-ladder:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "api-deprecation-ladder:need_graph_evidence"
     },
     {
       "category_id": "agent-context-graph",
