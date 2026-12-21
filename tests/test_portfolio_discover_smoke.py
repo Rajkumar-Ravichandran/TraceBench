@@ -57,6 +57,13 @@ CASES: list[tuple[str, list[str]]] = [
         "claw-eval",
         ["claw-eval-discover-import", str(ROOT / "examples/claw-eval/pass3-summary-sketch.json")],
     ),
+    (
+        "frontier-harness",
+        [
+            "frontier-harness-discover-import",
+            str(ROOT / "examples/frontier-harness/run-summary-sketch.json"),
+        ],
+    ),
 ]
 
 

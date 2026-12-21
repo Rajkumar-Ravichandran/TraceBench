@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "run_id": "frontier-harness-portable-sketch-v1",
+  "benchmark_version": "v1.1",
+  "harness": "sketch-cli",
+  "model": "sketch-model",
+  "summary": {
+    "total_tasks": 3,
+    "successful_tasks": 1,
+    "failed_tasks": 2
+  },
+  "task_results": [
+    {
+      "task_id": "fh11__refactor_auth_module",
+      "category": "refactor",
+      "success": true
+    },
+    {
+      "task_id": "fh11__fix_flaky_integration_test",
+      "category": "debug",
+      "success": false,
+      "failure_reason": "verifier: expected green CI status"
+    },
+    {
+      "task_id": "fh11__add_rate_limit_middleware",
+      "category": "feature",
+      "success": false,
+      "failure_reason": "missing integration test update"
+    }
+  ]
+}
