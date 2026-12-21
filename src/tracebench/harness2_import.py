@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -26,6 +27,53 @@ def _measure(value: Any, label: str) -> float:
     ):
         raise InputError(f"Harness² {label} must be a finite non-negative number")
     return float(value)
+
+
+def _lineage_identifier(value: Any, label: str) -> str:
+    text = _text(value, label)
+    if len(text) > 80 or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", text) is None:
+        raise InputError(f"Harness² {label} must be a short identifier")
+    return text
+
+
+def _stage_lineage(value: Any, label: str) -> list[dict[str, Any]]:
+    """Keep bounded stage metadata; do not copy free-text notes or errors."""
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise InputError(f"Harness² {label} stages must be an array")
+    safe_stages: list[dict[str, Any]] = []
+    for index, stage in enumerate(value, start=1):
+        where = f"{label} stage {index}"
+        if not isinstance(stage, dict):
+            raise InputError(f"Harness² {where} must be an object")
+        safe_stage: dict[str, Any] = {
+            "label": _lineage_identifier(stage.get("label"), f"{where} label")
+        }
+        if "dim" in stage:
+            safe_stage["dim"] = _lineage_identifier(stage["dim"], f"{where} dim")
+        for key in ("fell_back", "kept_base", "execution_failed", "cached"):
+            if key in stage:
+                if not isinstance(stage[key], bool):
+                    raise InputError(f"Harness² {where} {key} must be a boolean")
+                safe_stage[key] = stage[key]
+        if "attempts" in stage:
+            attempts = stage["attempts"]
+            if type(attempts) is not int or attempts < 0:
+                raise InputError(f"Harness² {where} attempts must be a non-negative integer")
+            safe_stage["attempts"] = attempts
+        if "usd" in stage:
+            safe_stage["usd"] = _measure(stage["usd"], f"{where} usd")
+        safe_stages.append(safe_stage)
+    return safe_stages
+
+
+def _fallback_labels(value: Any, label: str) -> list[str]:
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise InputError(f"Harness² {label} fell_back must be an array")
+    return [_lineage_identifier(item, f"{label} fallback label") for item in value]
 
 
 def harness2_summaries_to_sequence_benchmark(
@@ -120,9 +168,14 @@ def harness2_summaries_to_sequence_benchmark(
             selection = (summary.get("selections") or {}).get(mode)
             if not isinstance(selection, dict) or selection.get("ok") is not True:
                 raise InputError(f"Harness² {where} mode {mode!r} has no successful selection")
-            run_label = _text(selection.get("chosen_label"), f"{where} {mode} chosen_label")
+            run_label = _lineage_identifier(selection.get("chosen_label"), f"{where} {mode} chosen_label")
             finals = record.get("finals")
-            if not isinstance(finals, list) or run_label not in finals:
+            if not isinstance(finals, list):
+                raise InputError(f"Harness² {where} mode {mode!r} finals must be an array")
+            final_labels = [
+                _lineage_identifier(label, f"{where} {mode} final label") for label in finals
+            ]
+            if len(final_labels) != len(set(final_labels)) or run_label not in final_labels:
                 raise InputError(f"Harness² {where} selected label for {mode!r} must be one of its final runs")
             metric = measurements.get(run_label)
             if not isinstance(metric, dict) or not isinstance(metric.get("success"), bool):
@@ -143,6 +196,16 @@ def harness2_summaries_to_sequence_benchmark(
             if evidence_ref in seen_evidence_references:
                 raise InputError(f"Harness² evidence reference {evidence_ref!r} is reused")
             seen_evidence_references.add(evidence_ref)
+            safe_stages = _stage_lineage(record.get("stages", []), f"{where} mode {mode!r}")
+            fell_back = _fallback_labels(record.get("fell_back", []), f"{where} mode {mode!r}")
+            if any("fell_back" in stage for stage in safe_stages):
+                expected_fallbacks = [
+                    stage["label"] for stage in safe_stages if stage.get("fell_back") is True
+                ]
+                if fell_back != expected_fallbacks:
+                    raise InputError(
+                        f"Harness² {where} mode {mode!r} fallback labels do not match its stages"
+                    )
             result[mode] = {
                 "success": metric["success"],
                 "cost_usd": _measure(metric.get("cost_usd"), f"{where} {run_label} cost_usd"),
@@ -151,9 +214,9 @@ def harness2_summaries_to_sequence_benchmark(
             mode_lineage[mode] = {
                 "chosen_label": run_label,
                 "measurement_evidence": {"verifier": verifier, "reference": evidence_ref},
-                "finals": record.get("finals", []),
-                "stages": record.get("stages", []),
-                "fell_back": record.get("fell_back", []),
+                "finals": final_labels,
+                "stages": safe_stages,
+                "fell_back": fell_back,
             }
         lineage.append(
             {
