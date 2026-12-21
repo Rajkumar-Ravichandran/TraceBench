@@ -1,0 +1,61 @@
+{
+  "command": "events",
+  "task_id": "synthetic-noca-task-001",
+  "ok": true,
+  "data": {
+    "events": [
+      {
+        "seq": 1,
+        "kind": "audit",
+        "data": {
+          "event": "tool_started",
+          "timestamp": "2026-12-20T12:00:00.000Z",
+          "phase": "executor",
+          "step_id": "collect",
+          "call_id": "call-a",
+          "tool": "browser",
+          "arguments": {"url": "https://private.example.test/secret"}
+        }
+      },
+      {
+        "seq": 2,
+        "kind": "audit",
+        "data": {
+          "event": "tool_started",
+          "timestamp": "2026-12-20T12:00:00.100Z",
+          "phase": "executor",
+          "step_id": "collect",
+          "call_id": "call-b",
+          "tool": "computer",
+          "arguments": {"text": "synthetic private canary"}
+        }
+      },
+      {
+        "seq": 3,
+        "kind": "audit",
+        "data": {
+          "event": "tool_finished",
+          "timestamp": "2026-12-20T12:00:01.000Z",
+          "phase": "executor",
+          "step_id": "collect",
+          "call_id": "call-b",
+          "tool": "computer",
+          "result": "synthetic private canary was visible"
+        }
+      },
+      {
+        "seq": 4,
+        "kind": "audit",
+        "data": {
+          "event": "tool_finished",
+          "timestamp": "2026-12-20T12:00:01.500Z",
+          "phase": "executor",
+          "step_id": "collect",
+          "call_id": "call-a",
+          "tool": "browser",
+          "result": "synthetic private canary was visible"
+        }
+      }
+    ]
+  }
+}

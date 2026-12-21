@@ -136,6 +136,32 @@ tracebench score --suite examples/atif-compaction-suite.json \
 
 The reader checks populated manifest fields, trajectory-before-step ordering, and ascending step IDs. Timing checks return `not_evaluable` when ATIF omits a step or action start or end time. TraceBench does not infer timing or download external output blobs. This adapter maps the ATIF fields used by TraceBench; it is not a full ATIF conformance validator.
 
+### NVIDIA NOCA task event input
+
+TraceBench converts one [NVIDIA NOCA](https://github.com/NVIDIA/NOCA) task event export to ATIF v2. Use the JSON output from `noca task events`; the importer accepts the NOCA event object and its CLI envelope. Give each export a case ID that matches an evaluation suite:
+
+```bash
+tracebench noca-import run-events.json \
+  --case-id computer-use-demo \
+  --atif-out output/noca-run.atif.jsonl
+tracebench validate output/noca-run.atif.jsonl
+tracebench score --suite examples/noca-demo-suite.json \
+  --traces output/noca-run.atif.jsonl \
+  --json-out output/noca-report.json
+```
+
+The importer keeps tool names, paired start and completion times, and explicit tool error state. Export the full event list without `--limit`; a partial export can omit a matching tool event and will fail import. It omits model prompts and responses, tool arguments and results, screenshots, event IDs, and raw task IDs. It accepts only short case labels made from letters, digits, periods, underscores, colons, and hyphens. Use a non-personal suite label. When the source task ID is present or supplied with `--task-id`, the importer rejects a case label that contains it. Tool names, timestamps, and the case label remain in the output; review them before sharing a report. The importer rejects duplicate or unordered event sequence numbers, unmatched or conflicting tool events, changed tool names, and invalid timestamps. It maps tool validation failures to failed tool attempts. These checks do not prove that a task succeeded, that an approval policy was followed, or that a sandbox blocked an action. The importer does not read NOCA's separate task result or infer success from a complete event log.
+
+The bundled fixture contains synthetic tool events and private canary text in arguments and results. The importer must remove that text from its ATIF output:
+
+```bash
+tracebench noca-import examples/noca-events-demo.json \
+  --case-id computer-use-demo \
+  --atif-out output/noca-demo.atif.jsonl
+tracebench score --suite examples/noca-demo-suite.json \
+  --traces output/noca-demo.atif.jsonl
+```
+
 ### AG-UI 1.0 event input
 
 TraceBench reads saved [AG-UI 1.0 event streams](https://docs.ag-ui.com/spec/1.0/events/lifecycle) in a JSON event array, JSONL, or SSE `data:` lines. It groups runs by `RUN_STARTED` and a terminal event. It maps each `runId` to a suite case ID, then maps tool calls, argument deltas and chunks, tool results, and completed assistant text into the normal assertion model. `RUN_FINISHED` success or legacy no-outcome runs may provide a final response. Interrupted and cancelled outcomes keep their status and do not provide a final response. It does not validate full AG-UI conformance.

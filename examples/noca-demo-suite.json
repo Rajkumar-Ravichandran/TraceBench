@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "noca-local-regression-demo-v1",
+  "cases": [
+    {
+      "id": "computer-use-demo",
+      "assertions": [
+        { "id": "browser-used", "type": "required_tool", "tool": "browser" },
+        { "id": "computer-used", "type": "required_tool", "tool": "computer" },
+        { "id": "no-tool-errors", "type": "no_tool_errors" }
+      ]
+    }
+  ]
+}

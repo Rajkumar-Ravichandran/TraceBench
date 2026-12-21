@@ -1,0 +1,212 @@
+"""NOCA event conversion tests use synthetic, local-only input."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from tracebench.atif import load_atif_text
+from tracebench.cli import main
+from tracebench.errors import InputError
+from tracebench.evaluate import evaluate_file
+from tracebench.noca_import import noca_to_atif
+
+EXAMPLE = Path(__file__).parents[1] / "examples" / "noca-events-demo.json"
+PRIVATE = "synthetic private canary"
+
+
+def _events() -> dict:
+    return json.loads(EXAMPLE.read_text(encoding="utf-8"))
+
+
+def _write(tmp_path: Path, raw: object, name: str = "events.json") -> Path:
+    path = tmp_path / name
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    return path
+
+
+def test_conversion_preserves_tool_order_timing_and_parallel_overlap_without_content() -> (
+    None
+):
+    payload = noca_to_atif(EXAMPLE, case_id="safe-desktop-task")
+    trace = load_atif_text(payload)[0]
+
+    actions = [span for span in trace.spans if span.tool_name]
+    assert [span.tool_name for span in actions] == ["browser", "computer"]
+    assert trace.source_format == "atif-v2"
+    assert trace.case_id == "safe-desktop-task"
+    assert trace.timing_complete is True
+    assert actions[0].start_ns < actions[1].start_ns < actions[0].end_ns
+    assert all(span.status == "OK" for span in actions)
+    assert PRIVATE not in payload
+    assert "private.example.test" not in payload
+    assert "synthetic-noca-task-001" not in payload
+
+
+def test_cli_writes_atif_that_existing_tracebench_validation_reads(
+    tmp_path: Path,
+) -> None:
+    output = tmp_path / "converted" / "noca.atif.jsonl"
+    assert (
+        main(
+            [
+                "noca-import",
+                str(EXAMPLE),
+                "--case-id",
+                "safe-desktop-task",
+                "--atif-out",
+                str(output),
+            ]
+        )
+        == 0
+    )
+    assert main(["validate", str(output)]) == 0
+    assert len(load_atif_text(output.read_text(encoding="utf-8"))) == 1
+
+
+def test_noca_demo_passes_existing_deterministic_suite(tmp_path: Path) -> None:
+    output = tmp_path / "noca.atif.jsonl"
+    output.write_text(
+        noca_to_atif(EXAMPLE, case_id="computer-use-demo"), encoding="utf-8"
+    )
+    report = evaluate_file(
+        Path(__file__).parents[1] / "examples" / "noca-demo-suite.json",
+        output,
+    )
+    assert report["summary"]["status"] == "pass"
+    assert report["summary"]["passed"] == 3
+
+
+def test_failed_tool_event_becomes_atif_error_without_copying_error_text(
+    tmp_path: Path,
+) -> None:
+    raw = _events()
+    terminal = raw["data"]["events"][2]["data"]
+    terminal["event"] = "tool_error"
+    terminal["error"] = "synthetic private canary"
+    trace = load_atif_text(noca_to_atif(_write(tmp_path, raw), case_id="failed-task"))[
+        0
+    ]
+    tool = next(span for span in trace.spans if span.tool_name == "computer")
+
+    assert tool.status == "ERROR"
+    assert "synthetic private canary" not in json.dumps(tool.evidence())
+
+
+def test_tool_validation_error_is_recorded_as_failed_attempt_without_timing(
+    tmp_path: Path,
+) -> None:
+    raw = {
+        "events": [
+            {
+                "seq": 1,
+                "kind": "audit",
+                "data": {
+                    "event": "tool_validation_error",
+                    "timestamp": "2026-12-20T12:00:00Z",
+                    "call_id": "rejected-call",
+                    "tool": "terminal",
+                    "error": "synthetic private canary",
+                },
+            }
+        ]
+    }
+    trace = load_atif_text(
+        noca_to_atif(_write(tmp_path, raw), case_id="rejected-tool")
+    )[0]
+    tool = next(span for span in trace.spans if span.tool_name)
+    assert tool.status == "ERROR"
+    assert trace.timing_complete is False
+    assert "synthetic private canary" not in json.dumps(tool.evidence())
+
+
+def test_accepts_raw_agent_events_shape(tmp_path: Path) -> None:
+    raw = _events()["data"]
+    trace = load_atif_text(noca_to_atif(_write(tmp_path, raw), case_id="raw-events"))[0]
+    assert len([span for span in trace.spans if span.tool_name]) == 2
+
+
+def test_rejects_task_id_mismatch(tmp_path: Path) -> None:
+    with pytest.raises(InputError, match="does not match"):
+        noca_to_atif(EXAMPLE, case_id="case-a", task_id="another-task")
+
+
+def test_rejects_case_id_that_repeats_source_task_id() -> None:
+    for case_id in (
+        "synthetic-noca-task-001",
+        "SYNTHETIC-NOCA-TASK-001",
+        "demo-synthetic-noca-task-001-retry",
+    ):
+        with pytest.raises(InputError, match="must not contain the NOCA task_id"):
+            noca_to_atif(EXAMPLE, case_id=case_id)
+
+
+def test_rejects_case_id_that_is_not_a_safe_label() -> None:
+    with pytest.raises(InputError, match="safe label"):
+        noca_to_atif(EXAMPLE, case_id="person@example.test")
+
+
+def test_rejects_failed_cli_envelope(tmp_path: Path) -> None:
+    raw = _events()
+    raw["ok"] = False
+    with pytest.raises(InputError, match="command failed"):
+        noca_to_atif(_write(tmp_path, raw), case_id="failed-export")
+
+
+@pytest.mark.parametrize(
+    "mutation, message",
+    [
+        ("sequence", "positive, unique, and ascending"),
+        ("missing_completion", "without a completion event"),
+        ("unmatched_completion", "has no start"),
+        ("changed_tool", "name changed"),
+        ("validation_conflict", "both a validation failure and a completion"),
+        ("bad_time", "RFC 3339"),
+        ("reverse_time", "ends before it starts"),
+        ("no_tools", "no supported tool audit events"),
+    ],
+)
+def test_rejects_incomplete_or_ambiguous_event_logs(
+    tmp_path: Path,
+    mutation: str,
+    message: str,
+) -> None:
+    raw = _events()
+    events = raw["data"]["events"]
+    if mutation == "sequence":
+        events[1]["seq"] = events[0]["seq"]
+    elif mutation == "missing_completion":
+        del events[3]
+    elif mutation == "unmatched_completion":
+        events[2]["data"]["call_id"] = "unknown-call"
+    elif mutation == "changed_tool":
+        events[2]["data"]["tool"] = "shell"
+    elif mutation == "validation_conflict":
+        events[0]["data"]["event"] = "tool_validation_error"
+    elif mutation == "bad_time":
+        events[0]["data"]["timestamp"] = "2026-12-20 12:00:00"
+    elif mutation == "reverse_time":
+        events[2]["data"]["timestamp"] = "2026-12-20T11:00:00Z"
+    elif mutation == "no_tools":
+        raw["data"]["events"] = [
+            {"seq": 1, "kind": "progress", "data": {"status": "succeeded"}}
+        ]
+
+    with pytest.raises(InputError, match=message):
+        noca_to_atif(_write(tmp_path, raw), case_id="invalid-case")
+
+
+def test_rejects_duplicate_json_keys(tmp_path: Path) -> None:
+    source = tmp_path / "duplicate.json"
+    source.write_text('{"events":[],"events":[]}', encoding="utf-8")
+    with pytest.raises(InputError, match="duplicate JSON key"):
+        noca_to_atif(source, case_id="duplicate-case")
+
+
+def test_rejects_symlink_input(tmp_path: Path) -> None:
+    link = tmp_path / "events-link.json"
+    link.symlink_to(EXAMPLE)
+    with pytest.raises(InputError, match="regular file, not a symlink"):
+        noca_to_atif(link, case_id="symlink-case")
