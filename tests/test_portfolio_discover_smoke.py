@@ -92,6 +92,13 @@ CASES: list[tuple[str, list[str]]] = [
             str(ROOT / "examples/skillevaluator/summary-sketch.json"),
         ],
     ),
+    (
+        "verdict",
+        [
+            "verdict-discover-import",
+            str(ROOT / "examples/verdict/summary-sketch.json"),
+        ],
+    ),
 ]
 
 

@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "run_id": "verdict-portable-sketch-v1",
+  "project_label": "pricer-sketch",
+  "verdict_version": "verdict-mcp",
+  "run_verdict": "fail",
+  "summary": {
+    "total_findings": 2,
+    "open_findings": 1
+  },
+  "finding_results": [
+    {
+      "finding_id": "PRICER-F-3",
+      "success": false,
+      "status": "open",
+      "severity": "critical",
+      "priority": "P1",
+      "failure_classification": "REAL_DEFECT",
+      "title": "to_cents truncates instead of rounding",
+      "verification_test": "tests/test_money.py::test_to_cents_rounds_half_up",
+      "failure_reason": "int(amount * 100) drops fractional cents on every third quote"
+    },
+    {
+      "finding_id": "PRICER-F-1",
+      "success": true,
+      "status": "resolved",
+      "severity": "medium",
+      "priority": "P2",
+      "failure_classification": "REAL_DEFECT",
+      "title": "Bulk discount threshold off-by-one (fixed)"
+    }
+  ]
+}
