@@ -171,6 +171,19 @@
       ]
     },
     {
+      "case_id": "vendor-review-ladder",
+      "fixture_id": "vendor-review-ladder",
+      "node_ids": [
+        "decision:vendor-approval-policy",
+        "doc:vendor-runbook",
+        "trace:vendor-review-audit-2025-12"
+      ],
+      "required_evidence": [
+        "doc:vendor-runbook",
+        "trace:vendor-review-audit-2025-12"
+      ]
+    },
+    {
       "case_id": "fraud-oncall-ladder",
       "fixture_id": "incident-ladder",
       "node_ids": [
@@ -307,7 +320,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 66
+    "total_tasks": 69
   },
   "task_results": [
     {
@@ -504,6 +517,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "change-freeze-ladder:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "vendor-review-ladder:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "vendor-review-ladder:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "vendor-review-ladder:need_graph_evidence"
     },
     {
       "category_id": "agent-context-graph",
