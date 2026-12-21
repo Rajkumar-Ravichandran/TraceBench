@@ -20,6 +20,7 @@ Its focus is **trace evidence**: compare the tool actions and recorded outcomes 
 - **AutoFA trend** (failure discovery from agent traces): portable card import via [integrations/AUTOFA.md](integrations/AUTOFA.md) and `tracebench autofa-discover-import`.
 - **ProactiveInquirer trend** (need-graph proactivity, no LLM judge): optional `evidence_need_graph` on context benchmarks — [integrations/PROACTIVE_INQUIRER.md](integrations/PROACTIVE_INQUIRER.md).
 - **agent-crop trend** (local coding-agent friction JSONL): [integrations/AGENT_CROP.md](integrations/AGENT_CROP.md) and `tracebench agent-crop-discover-import`.
+- **Roller trend** (harness collect + bench-report): paired harness stats via [integrations/ROLLER.md](integrations/ROLLER.md) and existing `harness-import-harbor-paired`.
 
 ## Quick start
 
