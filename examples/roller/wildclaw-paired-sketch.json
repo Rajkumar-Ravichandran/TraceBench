@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "benchmark_id": "roller-wildclaw-paired-sketch-v1",
+  "benchmark": "Roller WildClawBench-shaped collect (synthetic offline sketch)",
+  "model": "offline-sketch",
+  "baseline": "codex-harness",
+  "candidate": "openclaw-harness",
+  "tasks": [
+    {
+      "id": "wildclaw-task-001",
+      "trials": [
+        {
+          "replicate_id": "roller-sample-0",
+          "baseline": { "success": true, "cost_usd": 0.18, "duration_seconds": 95 },
+          "candidate": { "success": true, "cost_usd": 0.12, "duration_seconds": 72 }
+        },
+        {
+          "replicate_id": "roller-sample-1",
+          "baseline": { "success": false, "cost_usd": 0.21, "duration_seconds": 120 },
+          "candidate": { "success": true, "cost_usd": 0.14, "duration_seconds": 88 }
+        },
+        {
+          "replicate_id": "roller-sample-2",
+          "baseline": { "success": true, "cost_usd": 0.19, "duration_seconds": 101 },
+          "candidate": { "success": true, "cost_usd": 0.13, "duration_seconds": 79 }
+        }
+      ]
+    },
+    {
+      "id": "wildclaw-task-002",
+      "trials": [
+        {
+          "replicate_id": "roller-sample-0",
+          "baseline": { "success": true, "cost_usd": 0.25, "duration_seconds": 140 },
+          "candidate": { "success": false, "cost_usd": 0.11, "duration_seconds": 65 }
+        },
+        {
+          "replicate_id": "roller-sample-1",
+          "baseline": { "success": true, "cost_usd": 0.22, "duration_seconds": 132 },
+          "candidate": { "success": true, "cost_usd": 0.15, "duration_seconds": 90 }
+        },
+        {
+          "replicate_id": "roller-sample-2",
+          "baseline": { "success": false, "cost_usd": 0.24, "duration_seconds": 155 },
+          "candidate": { "success": true, "cost_usd": 0.16, "duration_seconds": 102 }
+        }
+      ]
+    }
+  ]
+}
