@@ -61,6 +61,7 @@ from .sequential_harness_benchmark import (
     render_sequential_harness_html,
 )
 from .otel import load_trace_file
+from .otel_evaluations import summarize_evaluation_events
 from .report import write_atomic, write_html, write_json, write_junit
 from .report_diff import diff_score_reports, load_score_report
 from .retrieval_benchmark import (
@@ -123,6 +124,13 @@ def _parser() -> argparse.ArgumentParser:
 
     validate = commands.add_parser("validate", help="validate an OTLP, ATIF v2, or AG-UI event export")
     validate.add_argument("traces", type=Path)
+
+    evaluation_events = commands.add_parser(
+        "evaluation-events",
+        help="summarize recorded OpenTelemetry GenAI evaluation result log events",
+    )
+    evaluation_events.add_argument("logs", type=Path)
+    evaluation_events.add_argument("--json-out", type=Path)
 
     commands.add_parser(
         "capabilities",
@@ -554,6 +562,15 @@ def main(argv: list[str] | None = None) -> int:
                 "runs": len(traces) if traces and traces[0].source_format == "ag-ui-v1" else 0,
                 "sessions": len({trace.session_id for trace in traces if trace.session_id}),
             }, sort_keys=True))
+            return 0
+        if args.command == "evaluation-events":
+            _validate_output_paths(args.json_out, None, None, {"--logs": args.logs})
+            report = summarize_evaluation_events(args.logs)
+            if args.json_out:
+                write_json(report, args.json_out)
+                print(json.dumps({"status": "written", "event_count": report["event_count"]}, sort_keys=True))
+            else:
+                print(json.dumps(report, indent=2, sort_keys=True))
             return 0
         if args.command == "validate-suite":
             suite = load_suite(args.suite)

@@ -1,0 +1,35 @@
+{
+  "resourceLogs": [
+    {
+      "scopeLogs": [
+        {
+          "logRecords": [
+            {
+              "eventName": "gen_ai.evaluation.result",
+              "timeUnixNano": "1735689600000000000",
+              "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+              "spanId": "00f067aa0ba902b7",
+              "attributes": [
+                {"key": "gen_ai.evaluation.name", "value": {"stringValue": "tool_trajectory_avg_score"}},
+                {"key": "gen_ai.evaluation.score.value", "value": {"doubleValue": 1.0}},
+                {"key": "gen_ai.evaluation.score.label", "value": {"stringValue": "passed"}},
+                {"key": "gen_ai.evaluation.explanation", "value": {"stringValue": "Private trace text is intentionally omitted."}}
+              ]
+            },
+            {
+              "eventName": "gen_ai.evaluation.result",
+              "timeUnixNano": "1735689601000000000",
+              "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+              "spanId": "00f067aa0ba902b7",
+              "attributes": [
+                {"key": "gen_ai.evaluation.name", "value": {"stringValue": "response_match_score"}},
+                {"key": "gen_ai.evaluation.score.value", "value": {"doubleValue": 0.75}}
+              ]
+            },
+            {"eventName": "unrelated.event", "attributes": []}
+          ]
+        }
+      ]
+    }
+  ]
+}
