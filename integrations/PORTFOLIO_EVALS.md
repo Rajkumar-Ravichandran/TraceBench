@@ -31,6 +31,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | FrontierHarness CLI configs | [FRONTIER_HARNESS.md](FRONTIER_HARNESS.md) | `frontier-harness-discover-import` (portable per-task pass/fail summary) |
 | SanityHarness weighted eval | [SANITYHARNESS.md](SANITYHARNESS.md) | `sanityharness-discover-import` (portable `summary.json` task statuses) |
 | RSI Eval Harbor-family trials | [RSI_EVAL.md](RSI_EVAL.md) | `rsi-eval-discover-import` (portable per-trial verifier summary) |
+| DataAgentBench enterprise SQL | [DAB_DISCOVER.md](DAB_DISCOVER.md) | `dab-discover-import` (portable per-query `validate.py` summary) |
 | Ledger abstain (GUI) | [EVIDENCE_LEDGERS.md](EVIDENCE_LEDGERS.md) | `evidence-ledger-baseline`, `evidence-ledger-score` |
 | Harness A/B | [WEBSITE_BENCH.md](WEBSITE_BENCH.md), [ROLLER.md](ROLLER.md), [CLAW_EVAL.md](CLAW_EVAL.md) | `harness-import-harbor-paired`, `harness-benchmark`, `claw-eval-discover-import` (Pass^3 portable summary) |
 | Session pairing | [AGENT_TRACE.md](AGENT_TRACE.md) | paste `context-pr-evidence` with agent-strace |
@@ -57,6 +58,7 @@ tracebench claw-eval-discover-import examples/claw-eval/pass3-summary-sketch.jso
 tracebench frontier-harness-discover-import examples/frontier-harness/run-summary-sketch.json --json-out /tmp/frontier-harness-discover.json
 tracebench sanityharness-discover-import examples/sanityharness/summary-sketch.json --json-out /tmp/sanityharness-discover.json
 tracebench rsi-eval-discover-import examples/rsi-eval/run-summary-sketch.json --json-out /tmp/rsi-eval-discover.json
+tracebench dab-discover-import examples/dab/summary-sketch.json --json-out /tmp/dab-discover.json
 # unittest: tests.test_portfolio_discover_smoke (all discover sketches)
 ```
 

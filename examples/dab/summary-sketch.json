@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "run_id": "dab-portable-sketch-v1",
+  "benchmark_name": "DataAgentBench",
+  "agent_label": "knowledge-graph-data-agent/sketch",
+  "hints_used": false,
+  "summary": {
+    "total_tasks": 3,
+    "successful_tasks": 1,
+    "failed_tasks": 2
+  },
+  "task_results": [
+    {
+      "task_id": "bookreview/query1",
+      "dataset": "bookreview",
+      "query_id": "1",
+      "success": true,
+      "pass_rate_runs": 1.0
+    },
+    {
+      "task_id": "crmarena/query7",
+      "dataset": "crmarenapro",
+      "query_id": "7",
+      "success": false,
+      "pass_rate_runs": 0.0,
+      "failure_reason": "ill-formed key join: DuckDB sales_pipeline vs pg crm_support mismatch"
+    },
+    {
+      "task_id": "civic_unstructured/query4",
+      "dataset": "civic_unstructured",
+      "query_id": "4",
+      "success": false,
+      "pass_rate_runs": 0.2,
+      "failure_reason": "terminate_reason=no_tool_call on 4 of 5 runs"
+    }
+  ]
+}
