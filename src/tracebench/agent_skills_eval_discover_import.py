@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from .errors import InputError
@@ -37,6 +38,16 @@ def load_agent_skills_eval_portable_report(value: Any) -> dict[str, Any]:
         raise InputError(
             "agent-skills-eval portable report summary.delta_pass_rate "
             "must be a number when provided"
+        )
+    if isinstance(delta_pass_rate, float) and not math.isfinite(delta_pass_rate):
+        raise InputError(
+            "agent-skills-eval portable report summary.delta_pass_rate "
+            "must be finite when provided"
+        )
+    if delta_pass_rate is not None and not -1 <= delta_pass_rate <= 1:
+        raise InputError(
+            "agent-skills-eval portable report summary.delta_pass_rate "
+            "must be between -1 and 1 when provided"
         )
     evals = value.get("evals")
     if not isinstance(evals, list) or not evals:
