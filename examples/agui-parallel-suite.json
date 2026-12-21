@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "agui-parallel-order",
+  "cases": [
+    {
+      "id": "run-1",
+      "assertions": [
+        {
+          "type": "parallel_tools_before_join",
+          "tools": ["extract_claims", "check_sources"],
+          "join_tool": "merge_findings"
+        }
+      ]
+    }
+  ]
+}

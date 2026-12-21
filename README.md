@@ -140,7 +140,15 @@ The reader checks populated manifest fields, trajectory-before-step ordering, an
 
 TraceBench reads saved [AG-UI 1.0 event streams](https://docs.ag-ui.com/spec/1.0/events/lifecycle) in a JSON event array, JSONL, or SSE `data:` lines. It groups runs by `RUN_STARTED` and a terminal event. It maps each `runId` to a suite case ID, then maps tool calls, argument deltas and chunks, tool results, and completed assistant text into the normal assertion model. `RUN_FINISHED` success or legacy no-outcome runs may provide a final response. Interrupted and cancelled outcomes keep their status and do not provide a final response. It does not validate full AG-UI conformance.
 
-AG-UI event order is not elapsed time. The adapter keeps event positions separate from timestamps. `ordered_tools` can pass only when complete tool start and end events prove strict order. Latency, overlap, and async timing checks are not evaluable. `no_tool_errors` and `approval_before_tool` are not evaluable because AG-UI does not define common tool error or approval outcome fields. A run error or incomplete message cannot produce a normal final-response match.
+AG-UI event order is not elapsed time. The adapter keeps event positions separate from timestamps. `ordered_tools` can pass only when complete tool start and end events prove strict order. `parallel_tools_before_join` can prove overlapping tool event ranges and a later join, but it cannot prove a minimum overlap duration. Latency and async timing checks are not evaluable. `no_tool_errors` and `approval_before_tool` are not evaluable because AG-UI does not define common tool error or approval outcome fields. A run error or incomplete message cannot produce a normal final-response match.
+
+Use this offline fixture to check parallel event order without adding timestamps:
+
+```bash
+tracebench score --suite examples/agui-parallel-suite.json \
+  --traces examples/agui-parallel-demo.json \
+  --json-out output/agui-parallel-report.json
+```
 Step IDs accept JSON integers and decimal-string integers. Other string forms, booleans, and non-positive values are invalid.
 
 ### Agent trace archive economics
@@ -185,7 +193,7 @@ An evaluation suite is a versioned JSON file. Each case ID must match a trace at
 | `tool_argument` | Every invocation of a named tool records the expected argument value. A conflicting invocation fails; missing argument evidence is not-evaluable. Dotted paths can address OTLP key-value-list attributes. |
 | `max_tool_calls` | The trace contains no more than a set number of identified tool spans, globally or for one named tool. This counts recorded calls; it does not estimate money or stop a live agent. |
 | `ordered_tools` | Named tool spans occurred in a strict, non-overlapping order. Overlapping spans are not-evaluable rather than arbitrarily ordered. |
-| `parallel_tools_before_join` | Named worker tool spans overlapped for the required duration, and a named join tool started after all workers completed. Optional `actor_key` and `workspace_key` require distinct recorded actor and workspace values per worker. This checks recorded span timing and labels. It does not prove OS-level process or worktree isolation, or correct worker results. |
+| `parallel_tools_before_join` | Named worker tool spans overlapped, and a named join tool started after all workers completed. Timestamped traces can require a minimum overlap duration. AG-UI traces can prove overlap and join order from event positions, but cannot prove a duration. Optional `actor_key` and `workspace_key` require distinct recorded actor and workspace values per worker. This checks recorded evidence only. It does not prove OS-level process or worktree isolation, or correct worker results. |
 | `approval_before_tool` | A recorded approval with `approval.outcome=approved` completed before **every** protected tool call. Set `outcome_key` and `approved_value` to match your trace schema. Optional `actor_key` requires both spans to record the same actor. Missing actor evidence is not-evaluable, and a recorded actor mismatch fails. This checks trace evidence only. |
 | `no_tool_errors` | No identified tool span has OTLP error status. |
 | `no_orphan_spans` | Every non-root span's parent ID resolves in the same trace. |

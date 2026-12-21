@@ -500,14 +500,21 @@ def _score_assertion(
             actual=observed,
             expected=expected,
         )
-    if kind in {
-        "parallel_tools_before_join", "async_tool_completion",
-        "max_latency_ms",
-    } and not trace.timing_complete:
+    if kind in {"async_tool_completion", "max_latency_ms"} and not trace.timing_complete:
         return result(
             assertion,
             "not_evaluable",
             "trace has incomplete timestamps; timing-based checks need explicit start and end times",
+        )
+    if (
+        kind == "parallel_tools_before_join"
+        and not trace.timing_complete
+        and trace.source_format != "ag-ui-v1"
+    ):
+        return result(
+            assertion,
+            "not_evaluable",
+            "parallel worker duration needs timestamps or complete AG-UI event-order boundaries",
         )
     if kind in {"ordered_tools", "approval_before_tool"} and not trace.timing_complete:
         if not trace.event_order_complete:
@@ -811,6 +818,7 @@ def _score_assertion(
             )
         join = joins[0]
         evidence = [*workers, join]
+        minimum_overlap_ms = assertion.get("min_overlap_ms", 0)
 
         actor_key = assertion.get("actor_key")
         if actor_key is not None:
@@ -853,10 +861,70 @@ def _score_assertion(
                     workspace_key=workspace_key,
                 )
 
+        if trace.source_format == "ag-ui-v1":
+            bounds = []
+            for span in [*workers, join]:
+                start = span.attributes.get("tracebench.agui.event_order_start")
+                end = span.attributes.get("tracebench.agui.event_order_end")
+                if (
+                    isinstance(start, bool) or not isinstance(start, int)
+                    or isinstance(end, bool) or not isinstance(end, int)
+                    or end <= start
+                ):
+                    return result(
+                        assertion,
+                        "not_evaluable",
+                        "complete AG-UI event-order boundaries are required for every worker and the join",
+                        evidence,
+                    )
+                bounds.append((start, end))
+
+            worker_bounds = bounds[:-1]
+            join_start = bounds[-1][0]
+            overlap_steps = min(end for _, end in worker_bounds) - max(
+                start for start, _ in worker_bounds
+            )
+            if overlap_steps <= 0:
+                return result(
+                    assertion,
+                    "fail",
+                    "worker event ranges did not overlap",
+                    evidence,
+                    overlap_event_steps=0,
+                )
+            workers_end = max(end for _, end in worker_bounds)
+            if join_start < workers_end:
+                return result(
+                    assertion,
+                    "fail",
+                    "join event started before every worker span completed",
+                    evidence,
+                    overlap_event_steps=overlap_steps,
+                    join_delay_event_steps=join_start - workers_end,
+                )
+            if minimum_overlap_ms > 0:
+                return result(
+                    assertion,
+                    "not_evaluable",
+                    "AG-UI event order proves overlap but cannot measure a minimum duration",
+                    evidence,
+                    overlap_event_steps=overlap_steps,
+                    min_overlap_ms=minimum_overlap_ms,
+                )
+            return result(
+                assertion,
+                "pass",
+                "worker event ranges overlapped and the join started after every worker completed; duration is unavailable",
+                evidence,
+                overlap_event_steps=overlap_steps,
+                join_delay_event_steps=join_start - workers_end,
+                actor_key=actor_key,
+                workspace_key=workspace_key,
+            )
+
         overlap_ns = min(span.end_ns for span in workers) - max(
             span.start_ns for span in workers
         )
-        minimum_overlap_ms = assertion.get("min_overlap_ms", 0)
         minimum_overlap_ns = minimum_overlap_ms * 1_000_000
         if overlap_ns <= 0:
             return result(
