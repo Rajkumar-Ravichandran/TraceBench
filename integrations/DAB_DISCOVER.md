@@ -6,7 +6,9 @@ TraceBench does **not** download DAB datasets or replay agents in CI. It imports
 
 ## Export shape (schema_version 1)
 
-Produce this offline after aggregating validation results (see DAB README *Validate a Single Run* / `avg_accuracy`):
+Produce this offline after aggregating validation results (see DAB README *Validate a Single Run* / `avg_accuracy`). KGA ships a row builder: [`eval/build_dab_discover_summary.py`](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent/blob/main/eval/build_dab_discover_summary.py) + [`examples/dab/query-results-sketch.json`](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent/blob/main/examples/dab/query-results-sketch.json).
+
+Fields:
 
 - `run_id`, `benchmark_name` (typically `DataAgentBench`), `agent_label`
 - optional `hints_used` (whether `db_description_withhint.txt` was allowed)

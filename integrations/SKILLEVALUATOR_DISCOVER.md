@@ -4,7 +4,7 @@
 
 ## Portable shape (schema_version 1)
 
-After local `skillevaluator validate skills/<name> --tiers 1`, map failing skills into:
+After local `skillevaluator validate skills/<name> --tiers 1`, map failing skills into a portable summary (KGA helper: [`build_skillevaluator_discover_summary.py`](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent/blob/main/eval/build_skillevaluator_discover_summary.py)):
 
 - `run_id`, `evaluator_version`
 - `summary`: `total_skills`, `failed_skills`, optional `successful_skills`
