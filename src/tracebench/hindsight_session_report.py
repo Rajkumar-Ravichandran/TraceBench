@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import json
 import math
+import random
 import statistics
 from collections import Counter
 from pathlib import Path
@@ -25,6 +26,7 @@ VERDICTS = ("used", "known", "all_clear", "outdated")
 OUTCOMES = ("thought", "silent", "repeat", "error", "skipped", "not_checked", "other")
 TRIGGERS = ("request", "work", "other")
 MEMORY_BINS = ("0", "1", "2-4", "5+", "unknown")
+MIN_BOOTSTRAP_SESSIONS = 10
 
 
 def _count(value: Any, field: str, *, minimum: int = 0) -> int:
@@ -145,6 +147,67 @@ def _trigger_bucket(value: Any) -> str:
     return value.lower() if isinstance(value, str) and value.lower() in ("request", "work") else "other"
 
 
+def _session_cluster_bootstrap(
+    session_rows: list[dict[str, Any]], *, draws: int, seed: int
+) -> dict[str, Any]:
+    metric_counts = {
+        "feedback_coverage": ("feedback_records", "thought_records"),
+        "used_share_of_recognized_feedback": ("used_count", "recognized_feedback_records"),
+        "outdated_share_of_recognized_feedback": ("outdated_count", "recognized_feedback_records"),
+    }
+    metrics: dict[str, Any] = {}
+    for name, (numerator_key, denominator_key) in metric_counts.items():
+        numerator = sum(row[numerator_key] for row in session_rows)
+        denominator = sum(row[denominator_key] for row in session_rows)
+        metrics[name] = {
+            "estimate": _rate(numerator, denominator),
+            "lower_95": None,
+            "upper_95": None,
+            "valid_draws": 0,
+            "status": "not_available",
+        }
+
+    result: dict[str, Any] = {
+        "method": "session-cluster percentile bootstrap",
+        "estimand": "pooled thought-level rates, with session exports as resampling clusters",
+        "session_count": len(session_rows),
+        "minimum_sessions": MIN_BOOTSTRAP_SESSIONS,
+        "draws_requested": draws,
+        "seed": seed,
+        "metrics": metrics,
+        "status": "not_available",
+    }
+    if len(session_rows) < MIN_BOOTSTRAP_SESSIONS:
+        result["reason"] = f"at least {MIN_BOOTSTRAP_SESSIONS} session exports are required"
+        return result
+
+    rng = random.Random(seed)
+    values: dict[str, list[float]] = {name: [] for name in metric_counts}
+    for _ in range(draws):
+        sample = rng.choices(session_rows, k=len(session_rows))
+        for name, (numerator_key, denominator_key) in metric_counts.items():
+            numerator = sum(row[numerator_key] for row in sample)
+            denominator = sum(row[denominator_key] for row in sample)
+            if denominator:
+                values[name].append(numerator / denominator)
+
+    for name, observed in values.items():
+        metric = metrics[name]
+        metric["valid_draws"] = len(observed)
+        if not observed:
+            continue
+        ordered = sorted(observed)
+        metric["lower_95"] = round(ordered[max(0, math.ceil(0.025 * len(ordered)) - 1)], 4)
+        metric["upper_95"] = round(ordered[max(0, math.ceil(0.975 * len(ordered)) - 1)], 4)
+        metric["status"] = "available"
+    result["status"] = (
+        "available" if any(item["status"] == "available" for item in metrics.values()) else "not_available"
+    )
+    if result["status"] == "not_available":
+        result["reason"] = "bootstrap draws had no observed denominator for these metrics"
+    return result
+
+
 def _summary(thought_rows: list[dict[str, Any]]) -> dict[str, Any]:
     verdicts = Counter(row["verdict"] for row in thought_rows if row["verdict"] in VERDICTS)
     unrecognized = sum(row["verdict"] == "unrecognized" for row in thought_rows)
@@ -221,10 +284,16 @@ def _summary(thought_rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def evaluate_hindsight_sessions(paths: list[str | Path]) -> dict[str, Any]:
+def evaluate_hindsight_sessions(
+    paths: list[str | Path], *, bootstrap_draws: int = 2_000, seed: int = 42
+) -> dict[str, Any]:
     """Aggregate Hindsight SessionDetail exports without returning source text or IDs."""
     if not paths or len(paths) > MAX_SESSIONS:
         raise InputError(f"provide 1 to {MAX_SESSIONS} Hindsight session export files")
+    if isinstance(bootstrap_draws, bool) or not isinstance(bootstrap_draws, int) or bootstrap_draws < 100:
+        raise InputError("bootstrap draws must be an integer of at least 100")
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise InputError("bootstrap seed must be an integer")
     thought_rows: list[dict[str, Any]] = []
     session_rows = []
     aggregate_outcomes = Counter({key: 0 for key in OUTCOMES})
@@ -278,6 +347,7 @@ def evaluate_hindsight_sessions(paths: list[str | Path]) -> dict[str, Any]:
                 "session": session_index,
                 "thought_records": len(session_thoughts),
                 "feedback_records": sum(row["verdict"] is not None for row in local_rows),
+                "recognized_feedback_records": sum(row["verdict"] in VERDICTS for row in local_rows),
                 "used_count": sum(row["verdict"] == "used" for row in local_rows),
                 "outdated_count": sum(row["verdict"] == "outdated" for row in local_rows),
                 "reported_thought_count": session.get("thought_count"),
@@ -297,10 +367,14 @@ def evaluate_hindsight_sessions(paths: list[str | Path]) -> dict[str, Any]:
         "sessions": len(session_rows),
         "session_summary": session_rows,
         "summary": summary,
+        "session_cluster_bootstrap": _session_cluster_bootstrap(
+            session_rows, draws=bootstrap_draws, seed=seed
+        ),
         "outcome_counts": {key: aggregate_outcomes[key] for key in OUTCOMES},
         "interpretation": [
             "Verdicts are the agent's reported feedback, not an independent quality label.",
             "Shares are descriptive. They do not show that memory caused a result.",
+            "Bootstrap intervals resample session exports, not thought records. They describe this sample and do not estimate variation between users or agents; sessions may share a user or bank.",
             "Token totals include only values reported in thought trace steps. Missing measurements are not estimated.",
             "Reports omit source text, memory text, feedback reasons, session IDs, and document IDs.",
         ],
@@ -347,6 +421,25 @@ def render_hindsight_html(report: dict[str, Any]) -> str:
         f"<td>{report['outcome_counts'][outcome]:,}</td></tr>"
         for outcome in OUTCOMES
     ]
+    bootstrap = report["session_cluster_bootstrap"]
+    bootstrap_labels = {
+        "feedback_coverage": "Feedback coverage",
+        "used_share_of_recognized_feedback": "Used share of recognized feedback",
+        "outdated_share_of_recognized_feedback": "Outdated share of recognized feedback",
+    }
+    bootstrap_rows = []
+    for key, label in bootstrap_labels.items():
+        metric = bootstrap["metrics"][key]
+        estimate = "Not measured" if metric["estimate"] is None else f"{metric['estimate']:.1%}"
+        interval = (
+            f"{metric['lower_95']:.1%}–{metric['upper_95']:.1%}"
+            if metric["status"] == "available"
+            else "Not available"
+        )
+        bootstrap_rows.append(
+            f"<tr><th scope=\"row\">{label}</th><td>{estimate}</td>"
+            f"<td>{interval}</td><td>{metric['valid_draws']:,}</td></tr>"
+        )
     session_rows = []
     for row in report["session_summary"]:
         match_state = (
@@ -400,6 +493,7 @@ section{{margin-top:18px;padding:20px}}h2{{font-size:1.15rem;margin:0 0 12px}}ta
 <section><h2>Reported session outcomes</h2><table><thead><tr><th>Outcome</th><th>Count</th></tr></thead><tbody>{''.join(outcome_rows)}</tbody></table></section>
 </div>
 <section><h2>Session summary</h2><table><thead><tr><th>Export</th><th>Thought records</th><th>Reported thoughts</th><th>Count check</th><th>Feedback</th><th>Used</th><th>Outdated</th></tr></thead><tbody>{''.join(session_rows)}</tbody></table></section>
+<section><h2>Session-level uncertainty</h2><p class="note">Method: {html.escape(bootstrap['method'])}. The bootstrap resamples whole session exports. At least {bootstrap['minimum_sessions']} sessions are required. These intervals describe the selected sessions, not independent users or causal effects. Sessions can share a user or memory bank.</p><table><thead><tr><th>Measure</th><th>Estimate</th><th>95% interval</th><th>Valid draws</th></tr></thead><tbody>{''.join(bootstrap_rows)}</tbody></table>{f'<p class="note">{html.escape(bootstrap["reason"])}</p>' if bootstrap.get('reason') else ''}</section>
 <section><h2>How to read this report</h2><ul>{caveats}</ul></section>
 </main></body></html>
 """

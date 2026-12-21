@@ -547,6 +547,7 @@ export HINDSIGHT_BANK_ID=your-bank
 export HINDSIGHT_SESSION_ID=your-session
 curl -fsS "$HINDSIGHT_BASE_URL/v1/default/banks/$HINDSIGHT_BANK_ID/sessions/$HINDSIGHT_SESSION_ID" -o session.json
 tracebench hindsight-session-report session.json \
+  --bootstrap 2000 --seed 42 \
   --json-out output/hindsight-session.json \
   --html-out output/hindsight-session.html
 # Or run the bundled synthetic example:
@@ -556,7 +557,18 @@ python -m tracebench.cli hindsight-session-report \
   --html-out output/hindsight-session-demo.html
 ```
 
-The report shows feedback coverage, verdict counts, measured reflect latency, token values reported by trace steps, session outcomes, and descriptive feedback rates by trigger and retrieved-memory count. It omits session and document IDs, thought text, memory text, questions, answers, context, and feedback reasons. It runs offline after export and does not need a Hindsight API key or model. Keep source exports private because they can contain full session text.
+The report shows feedback coverage, verdict counts, measured reflect latency, token values reported by trace steps, session outcomes, and descriptive feedback rates by trigger and retrieved-memory count. With at least 10 session exports, it also reports deterministic 95% percentile intervals from a session-cluster bootstrap for feedback coverage, used share, and outdated share. The bootstrap resamples whole session exports, not individual thought records. It reports pooled thought-level rates and does not estimate variation between users or agents. Sessions can share a user or memory bank, so the intervals are descriptive and do not support causal claims. Below 10 exports, the report shows the point estimates and explains why intervals are unavailable. Set the draw count and seed with `--bootstrap` and `--seed`.
+
+To analyze multiple exports, pass each file to the command:
+
+```bash
+tracebench hindsight-session-report session-01.json session-02.json session-03.json \
+  --bootstrap 2000 --seed 42 \
+  --json-out output/hindsight-sessions.json \
+  --html-out output/hindsight-sessions.html
+```
+
+The report omits session and document IDs, thought text, memory text, questions, answers, context, and feedback reasons. It runs offline after export and does not need a Hindsight API key or model. Keep source exports private because they can contain full session text.
 
 Verdicts come from the agent's own [feedback field](https://github.com/hindsightai/hindsight/blob/main/hindsight-clients/python/hindsight_client_api/models/thought_feedback.py). A used verdict means the agent reported that the thought changed its work. It is not an independent correctness label. Grouped rates are descriptive and do not show that memory caused an outcome. Missing token measurements are counted as missing; the report does not estimate token use. The bundled session export is synthetic.
 

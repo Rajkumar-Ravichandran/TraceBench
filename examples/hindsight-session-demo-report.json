@@ -2,6 +2,7 @@
   "interpretation": [
     "Verdicts are the agent's reported feedback, not an independent quality label.",
     "Shares are descriptive. They do not show that memory caused a result.",
+    "Bootstrap intervals resample session exports, not thought records. They describe this sample and do not estimate variation between users or agents; sessions may share a user or bank.",
     "Token totals include only values reported in thought trace steps. Missing measurements are not estimated.",
     "Reports omit source text, memory text, feedback reasons, session IDs, and document IDs."
   ],
@@ -15,10 +16,44 @@
     "thought": 4
   },
   "schema_version": 1,
+  "session_cluster_bootstrap": {
+    "draws_requested": 2000,
+    "estimand": "pooled thought-level rates, with session exports as resampling clusters",
+    "method": "session-cluster percentile bootstrap",
+    "metrics": {
+      "feedback_coverage": {
+        "estimate": 1.0,
+        "lower_95": null,
+        "status": "not_available",
+        "upper_95": null,
+        "valid_draws": 0
+      },
+      "outdated_share_of_recognized_feedback": {
+        "estimate": 0.25,
+        "lower_95": null,
+        "status": "not_available",
+        "upper_95": null,
+        "valid_draws": 0
+      },
+      "used_share_of_recognized_feedback": {
+        "estimate": 0.5,
+        "lower_95": null,
+        "status": "not_available",
+        "upper_95": null,
+        "valid_draws": 0
+      }
+    },
+    "minimum_sessions": 10,
+    "reason": "at least 10 session exports are required",
+    "seed": 42,
+    "session_count": 1,
+    "status": "not_available"
+  },
   "session_summary": [
     {
       "feedback_records": 4,
       "outdated_count": 1,
+      "recognized_feedback_records": 4,
       "reported_checked_count": 8,
       "reported_thought_count": 4,
       "session": 1,

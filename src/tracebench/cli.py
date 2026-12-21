@@ -347,6 +347,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     hindsight_report.add_argument("--json-out", type=Path)
     hindsight_report.add_argument("--html-out", type=Path)
+    hindsight_report.add_argument(
+        "--bootstrap", type=int, default=2_000,
+        help="session-cluster bootstrap draws for feedback-rate intervals (minimum 100)",
+    )
+    hindsight_report.add_argument(
+        "--seed", type=int, default=42, help="seed for session-cluster bootstrap sampling"
+    )
     context_mode_report = commands.add_parser(
         "context-mode-report",
         help="summarize or compare Context Mode offline benchmark exports",
@@ -1016,7 +1023,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "hindsight-session-report":
             inputs = {f"session export {index}": path for index, path in enumerate(args.sessions, 1)}
             _validate_output_paths(args.json_out, args.html_out, None, inputs)
-            report = evaluate_hindsight_sessions(args.sessions)
+            report = evaluate_hindsight_sessions(
+                args.sessions, bootstrap_draws=args.bootstrap, seed=args.seed
+            )
             if args.json_out:
                 try:
                     write_json(report, args.json_out)
@@ -1032,6 +1041,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({
                 "sessions": report["sessions"],
                 "summary": report["summary"],
+                "session_cluster_bootstrap": report["session_cluster_bootstrap"],
                 "outcome_counts": report["outcome_counts"],
             }, sort_keys=True))
             return 0

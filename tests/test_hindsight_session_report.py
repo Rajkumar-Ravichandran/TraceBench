@@ -196,6 +196,76 @@ def test_multiple_exports_aggregate_without_revealing_session_ids(tmp_path: Path
     assert "second-private-session" not in json.dumps(report)
 
 
+def test_single_export_does_not_report_a_session_bootstrap_interval(tmp_path: Path) -> None:
+    source = tmp_path / "session.json"
+    source.write_text(json.dumps(_session()), encoding="utf-8")
+
+    report = evaluate_hindsight_sessions([source])
+    bootstrap = report["session_cluster_bootstrap"]
+    page = render_hindsight_html(report)
+
+    assert bootstrap["status"] == "not_available"
+    assert bootstrap["session_count"] == 1
+    assert "at least 10 session exports are required" == bootstrap["reason"]
+    assert bootstrap["metrics"]["used_share_of_recognized_feedback"]["estimate"] == pytest.approx(1 / 3, abs=0.0001)
+    assert "Session-level uncertainty" in page
+    assert "at least 10 session exports are required" in page
+
+
+def test_session_bootstrap_is_deterministic_and_keeps_whole_sessions(tmp_path: Path) -> None:
+    paths = []
+    for index in range(10):
+        thought_count = 100 if index == 0 else 1
+        verdict = "used" if index == 0 else "outdated"
+        session = {
+            "session_id": f"synthetic-session-{index}",
+            "thoughts": [
+                {"feedback": {"verdict": verdict}, "trace": {}}
+                for _ in range(thought_count)
+            ],
+        }
+        path = tmp_path / f"session-{index}.json"
+        path.write_text(json.dumps(session), encoding="utf-8")
+        paths.append(path)
+
+    first = evaluate_hindsight_sessions(paths, bootstrap_draws=1_000, seed=17)
+    second = evaluate_hindsight_sessions(paths, bootstrap_draws=1_000, seed=17)
+    bootstrap = first["session_cluster_bootstrap"]
+    used_share = bootstrap["metrics"]["used_share_of_recognized_feedback"]
+
+    assert bootstrap == second["session_cluster_bootstrap"]
+    assert bootstrap["status"] == "available"
+    assert used_share["estimate"] == pytest.approx(100 / 109, abs=0.0001)
+    assert used_share["lower_95"] < used_share["estimate"] < used_share["upper_95"]
+    assert used_share["valid_draws"] == 1_000
+    outdated_share = bootstrap["metrics"]["outdated_share_of_recognized_feedback"]
+    assert outdated_share["estimate"] == pytest.approx(9 / 109, abs=0.0001)
+    assert outdated_share["lower_95"] < outdated_share["estimate"] < outdated_share["upper_95"]
+    feedback_coverage = bootstrap["metrics"]["feedback_coverage"]
+    assert feedback_coverage["estimate"] == 1.0
+    assert (feedback_coverage["lower_95"], feedback_coverage["upper_95"]) == (1.0, 1.0)
+    assert "synthetic-session-0" not in json.dumps(first)
+    assert "session-cluster percentile bootstrap" in render_hindsight_html(first)
+
+
+@pytest.mark.parametrize(
+    ("bootstrap_draws", "seed", "message"),
+    [
+        (99, 42, "at least 100"),
+        (True, 42, "at least 100"),
+        (100, True, "seed must be an integer"),
+    ],
+)
+def test_session_bootstrap_parameters_are_validated(
+    tmp_path: Path, bootstrap_draws: int, seed: int, message: str
+) -> None:
+    source = tmp_path / "session.json"
+    source.write_text(json.dumps(_session()), encoding="utf-8")
+
+    with pytest.raises(InputError, match=message):
+        evaluate_hindsight_sessions([source], bootstrap_draws=bootstrap_draws, seed=seed)
+
+
 def test_duplicate_session_exports_are_rejected_without_echoing_id(tmp_path: Path) -> None:
     first = tmp_path / "a.json"
     second = tmp_path / "b.json"
@@ -290,6 +360,10 @@ def test_cli_writes_reports_and_rejects_overwriting_input(tmp_path: Path) -> Non
         "tracebench.cli",
         "hindsight-session-report",
         str(EXAMPLE),
+        "--bootstrap",
+        "100",
+        "--seed",
+        "9",
         "--json-out",
         str(output),
         "--html-out",
@@ -298,7 +372,10 @@ def test_cli_writes_reports_and_rejects_overwriting_input(tmp_path: Path) -> Non
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
 
     assert result.returncode == 0, result.stderr
-    assert json.loads(output.read_text(encoding="utf-8"))["sessions"] == 1
+    cli_report = json.loads(output.read_text(encoding="utf-8"))
+    assert cli_report["sessions"] == 1
+    assert cli_report["session_cluster_bootstrap"]["draws_requested"] == 100
+    assert cli_report["session_cluster_bootstrap"]["seed"] == 9
     assert "Hindsight session review" in page.read_text(encoding="utf-8")
 
     overwrite = subprocess.run(
