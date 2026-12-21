@@ -137,6 +137,17 @@ class Harness2ImportTests(unittest.TestCase):
             with self.subTest(rows=rows), self.assertRaises(InputError):
                 convert(list(rows))
 
+    def test_rejects_malformed_selection_and_final_run_shapes(self) -> None:
+        malformed_selections = summary("inspect")
+        malformed_selections["selections"] = "seq"
+        malformed_finals = summary("inspect")
+        malformed_finals["modes"]["seq"]["finals"] = ["c1", {}]
+        duplicate_finals = summary("inspect")
+        duplicate_finals["modes"]["seq"]["finals"] = ["c1", "c1"]
+        for row in (malformed_selections, malformed_finals, duplicate_finals):
+            with self.subTest(row=row), self.assertRaises(InputError):
+                convert([row, summary("change"), *valid_rows()[2:]])
+
     def test_rejects_missing_selected_measure_and_duplicate_task(self) -> None:
         no_measure = summary("inspect")
         del no_measure["measurements"]["c1"]
