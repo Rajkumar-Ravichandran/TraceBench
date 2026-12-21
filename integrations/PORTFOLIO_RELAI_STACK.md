@@ -35,6 +35,9 @@ flowchart LR
   DAB["dab-discover-import"] --> DISC
   BC["browsecomp-discover-import"] --> DISC
   SKILLEVAL["skillevaluator-discover-import"] --> DISC
+  VERDICT["verdict-discover-import"] --> DISC
+  ABSTAIN["abstain-discover-import"] --> DISC
+  ACG["acg-discover-import"] --> DISC
 ```
 
 Optional offline discover: [AutoFA](AUTOFA.md) failure cards and [agent-crop](AGENT_CROP.md) local `events.jsonl` friction map into the same audit JSON as pinned `context-relai-export`.
@@ -71,7 +74,7 @@ node scripts/feed_health_gates.mjs --report /tmp/source-health.json \
 | Gate status | `gate_status` | `gate_status` |
 | Findings | `findings[]` with `excerpts[].redacted_text` | same |
 | Producer | `tracebench.context-relai-export` | `alerts.feed-health-relai-export` |
-| Offline discover cards | `tracebench.autofa-discover-import`, `tracebench.agent-crop-discover-import`, `tracebench.tinman-openclaw-discover-import`, `tracebench.mcpmark-discover-import`, `tracebench.evalview-discover-import`, `tracebench.agent-skills-eval-discover-import`, `tracebench.skillgrade-discover-import`, `tracebench.skillevaluator-discover-import`, `tracebench.harbor-run-discover-import`, `tracebench.tau2-discover-import`, `tracebench.claw-eval-discover-import`, `tracebench.frontier-harness-discover-import`, `tracebench.sanityharness-discover-import`, `tracebench.rsi-eval-discover-import`, `tracebench.dab-discover-import`, `tracebench.browsecomp-discover-import` | — |
+| Offline discover cards | 19 `*-discover-import` producers including `tracebench.acg-discover-import` ([ACG.md](ACG.md)); full list in [`examples/portable-discover/README.md`](../examples/portable-discover/README.md) | — |
 
 Neither bundle replaces Harbor frozen evals ([AGENT_EVAL_LOOP.md](AGENT_EVAL_LOOP.md)). They give discover workflows **redacted, deterministic** evidence to cite when drafting scenarios.
 
