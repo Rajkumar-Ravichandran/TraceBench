@@ -1,0 +1,15 @@
+{
+  "run_id": "evalview-diff-sketch-v1",
+  "summary": {
+    "passed": 2,
+    "tools_changed": 1,
+    "output_changed": 0,
+    "regression": 1
+  },
+  "cases": [
+    {"test_case": "stock-analysis", "status": "PASSED"},
+    {"test_case": "customer-support", "status": "TOOLS_CHANGED", "detail": "added: web_search"},
+    {"test_case": "summarizer", "status": "PASSED"},
+    {"test_case": "code-review", "status": "REGRESSION", "detail": "score dropped 15 points"}
+  ]
+}

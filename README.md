@@ -26,6 +26,7 @@ Its focus is **trace evidence**: compare the tool actions and recorded outcomes 
 - **Tinman OpenClaw Eval** (security probe JSON): failed attack rows → RELAI discover — [integrations/TINMAN_OPENCLAW.md](integrations/TINMAN_OPENCLAW.md).
 - **Agent Evaluation Platform** (GeneralCase JSONL): `required_answer_facts` → context evidence gates — [integrations/AGENT_EVAL_PLATFORM.md](integrations/AGENT_EVAL_PLATFORM.md).
 - **MCPMark** (MCP Verified task summaries): failed tasks → RELAI discover — [integrations/MCPMARK.md](integrations/MCPMARK.md).
+- **EvalView** (golden tool-sequence diff): portable TOOLS_CHANGED/REGRESSION → discover — [integrations/EVALVIEW.md](integrations/EVALVIEW.md).
 
 ## Quick start
 
