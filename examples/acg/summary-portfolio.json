@@ -67,6 +67,19 @@
       ]
     },
     {
+      "case_id": "access-audit-ladder",
+      "fixture_id": "access-audit-ladder",
+      "node_ids": [
+        "decision:privileged-access-policy",
+        "doc:access-audit-runbook",
+        "trace:access-review-2025-12"
+      ],
+      "required_evidence": [
+        "doc:access-audit-runbook",
+        "trace:access-review-2025-12"
+      ]
+    },
+    {
       "case_id": "fraud-oncall-ladder",
       "fixture_id": "incident-ladder",
       "node_ids": [
@@ -177,7 +190,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 36
+    "total_tasks": 39
   },
   "task_results": [
     {
@@ -254,6 +267,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "release-train:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "access-audit-ladder:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "access-audit-ladder:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "access-audit-ladder:need_graph_evidence"
     },
     {
       "category_id": "agent-context-graph",
