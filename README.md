@@ -410,6 +410,23 @@ tracebench harness-benchmark examples/harness-benchmark.json \
 
 The evaluator gives each task equal weight, then averages trials within each task. Its hierarchical paired bootstrap resamples tasks and paired trial blocks. It reports candidate-minus-baseline differences for success rate in percentage points, cost in USD, and duration in seconds. The bootstrap interval measures uncertainty for the selected tasks and trial blocks. Small task sets can give unstable intervals. Review task-level results; do not read an interval as proof of general performance. TraceBench does not run a model or verifier, validate prices, or assess answer quality from these records. The bundled [example](examples/harness-benchmark.json) is synthetic and demonstrates the format only. The design addresses the repeated-run comparison problem in recent [agent-harness research](https://arxiv.org/abs/2612.02442); it does not reproduce that paper's results.
 
+### Compare adaptive harnesses across task sequences
+
+The separate `harness-sequence-benchmark` command measures harnesses that can learn from earlier tasks in the same repository. Recent work such as [TokenEconomizer](https://github.com/microsoft/TokenEconomizer) evaluates cost control over ordered repository sessions. The TraceBench command evaluates user-supplied paired results. It does not implement or reproduce that controller or its results.
+
+Each sequence contains the same ordered task IDs for one repository, with one baseline and candidate result for each task. Use at least two independent repository clusters. Sequences within one repository can use different seeds. The bootstrap resamples repositories first, then sequences within each sampled repository. This keeps task positions from acting like independent repositories. The report shows per-position and cumulative success, cost, and duration. Cost and duration are reported per task.
+
+The success guardrail uses a stated maximum loss in percentage points. It returns `pass` when the lower 95% interval is within the allowed loss, `fail` when the upper interval is below that limit, and `inconclusive` otherwise. The CLI exits `0` only when this guardrail passes. A separate cost direction shows whether the paired interval supports lower cost, higher cost, or is inconclusive. These are conditional estimates for the supplied repositories and sequences. They do not establish broad performance.
+
+```bash
+tracebench harness-sequence-benchmark examples/harness-sequence-benchmark.json \
+  --bootstrap 2000 --seed 42 \
+  --json-out output/harness-sequence.json \
+  --html-out output/harness-sequence.html
+```
+
+The bundled [sequence example](examples/harness-sequence-benchmark.json) is synthetic. TraceBench does not run a model, controller, verifier, or repository task. Record success, cost, and duration from the same task order for both harnesses. Randomize or interleave which harness runs first. Review the task verifier and the raw measurements before you trust the result.
+
 ### Benchmark indexed retrieval
 
 `retrieval-benchmark` tests SQLite FTS5 BM25 over a fixed local chunk set. Add queries, labeled relevant chunk IDs, and one or more `top_k` cutoffs. The JSON and offline HTML reports show macro precision and recall at each cutoff, retrieval coverage, returned bytes, and a byte-based token estimate. Reports omit query text by default because queries can contain private or proprietary data. Use `--include-query-text` only when the report needs query text and you have reviewed it for disclosure. Source chunk text is never included in reports.
