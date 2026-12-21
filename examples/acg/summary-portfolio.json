@@ -1,0 +1,139 @@
+{
+  "acg_verified": true,
+  "fixture_need_graphs": [
+    {
+      "case_id": "auth-middleware-blast",
+      "fixture_id": "auth-middleware",
+      "node_ids": [
+        "function:auth-middleware",
+        "service:admin-routes",
+        "service:checkout-api",
+        "team:payments"
+      ],
+      "required_evidence": [
+        "service:checkout-api",
+        "team:payments"
+      ]
+    },
+    {
+      "case_id": "rollback-blast",
+      "fixture_id": "decision-chain",
+      "node_ids": [
+        "decision:rollback-threshold",
+        "doc:runbook-oncall",
+        "trace:deploy-2025-12"
+      ],
+      "required_evidence": [
+        "doc:runbook-oncall",
+        "trace:deploy-2025-12"
+      ]
+    },
+    {
+      "case_id": "tenant-a-gateway",
+      "fixture_id": "multi-tenant",
+      "node_ids": [
+        "entity:shared-gateway",
+        "function:rate-limit"
+      ],
+      "required_evidence": [
+        "entity:shared-gateway",
+        "function:rate-limit"
+      ]
+    },
+    {
+      "case_id": "checkout-observability",
+      "fixture_id": "service-mesh",
+      "node_ids": [
+        "decision:checkout-slo",
+        "doc:checkout-observability",
+        "trace:checkout-latency-2025-12"
+      ],
+      "required_evidence": [
+        "doc:checkout-observability",
+        "trace:checkout-latency-2025-12"
+      ]
+    }
+  ],
+  "graph_label": "agent-context-graph",
+  "need_graph": {
+    "case_id": "auth-middleware-blast",
+    "node_ids": [
+      "function:auth-middleware",
+      "service:admin-routes",
+      "service:checkout-api",
+      "team:payments"
+    ],
+    "required_evidence": [
+      "service:checkout-api",
+      "team:payments"
+    ]
+  },
+  "run_id": "acg-portfolio-v1",
+  "schema_version": 1,
+  "summary": {
+    "failed_tasks": 0,
+    "total_tasks": 12
+  },
+  "task_results": [
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "sketch_context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "sketch_context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "need_graph_required_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "decision-chain:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "decision-chain:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "decision-chain:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "multi-tenant:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "multi-tenant:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "multi-tenant:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "service-mesh:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "service-mesh:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "service-mesh:need_graph_evidence"
+    }
+  ]
+}
