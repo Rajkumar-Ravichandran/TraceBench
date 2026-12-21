@@ -21,6 +21,8 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../dab/summary-sketch.json`](../dab/summary-sketch.json) | `dab-discover-import` | [DAB_DISCOVER.md](../../integrations/DAB_DISCOVER.md) |
 | [`../verdict/summary-sketch.json`](../verdict/summary-sketch.json) | `verdict-discover-import` | [VERDICT.md](../../integrations/VERDICT.md) |
 
+**Optional row builders** (compile partial rows → `schema_version` 1 summaries): DAB + SkillEvaluator on [KGA](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent) (`build_dab_discover_summary.py`, `build_skillevaluator_discover_summary.py`); Verdict on [Credit-Card-Tracker-App](https://github.com/Rajkumar-Ravichandran/Credit-Card-Tracker-App) (`build_verdict_discover_summary.py`).
+
 Harbor / Terminal-Bench path picker: [`integrations/TERMINAL_BENCH_COMPOSE.md`](../../integrations/TERMINAL_BENCH_COMPOSE.md). Terminal-Bench-only sketches: [`../terminal-bench/README.md`](../terminal-bench/README.md).
 
 ```bash
