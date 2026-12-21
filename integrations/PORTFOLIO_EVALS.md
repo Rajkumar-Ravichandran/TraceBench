@@ -22,6 +22,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | AutoFA / agent-crop cards | [AUTOFA.md](AUTOFA.md), [AGENT_CROP.md](AGENT_CROP.md) | `autofa-discover-import`, `agent-crop-discover-import` |
 | OpenClaw security reports | [TINMAN_OPENCLAW.md](TINMAN_OPENCLAW.md), [CLAW_EVAL.md](CLAW_EVAL.md) | `tinman-openclaw-discover-import` + Pass^3 harness |
 | MCP task regressions | [MCPMARK.md](MCPMARK.md) | `mcpmark-discover-import` (portable summary JSON) |
+| Golden tool snapshots | [EVALVIEW.md](EVALVIEW.md) | `evalview-discover-import` (portable golden diff JSON) |
 | Ledger abstain (GUI) | [EVIDENCE_LEDGERS.md](EVIDENCE_LEDGERS.md) | `evidence-ledger-baseline`, `evidence-ledger-score` |
 | Harness A/B | [WEBSITE_BENCH.md](WEBSITE_BENCH.md), [ROLLER.md](ROLLER.md), [CLAW_EVAL.md](CLAW_EVAL.md) | `harness-import-harbor-paired`, `harness-benchmark` |
 | Session pairing | [AGENT_TRACE.md](AGENT_TRACE.md) | paste `context-pr-evidence` with agent-strace |
