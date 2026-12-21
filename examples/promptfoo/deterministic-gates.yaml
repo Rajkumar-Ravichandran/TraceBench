@@ -1,0 +1,25 @@
+# Promptfoo trend bridge: declarative CI shape, TraceBench deterministic gates (no LLM calls).
+description: TraceBench offline regression invoked through promptfoo assertion hooks
+
+prompts:
+  - "tracebench-deterministic-gate"
+
+providers:
+  - id: echo
+    config:
+      type: echo
+
+tests:
+  - description: KGA context smoke gate
+    vars:
+      gate: context-smoke
+    assert:
+      - type: javascript
+        value: file://../../scripts/promptfoo_deterministic_gates.js
+
+  - description: OTLP baseline validates
+    vars:
+      gate: validate-baseline
+    assert:
+      - type: javascript
+        value: file://../../scripts/promptfoo_deterministic_gates.js
