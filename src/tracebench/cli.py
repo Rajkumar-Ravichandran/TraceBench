@@ -22,18 +22,19 @@ from .hindsight_session_report import (
     evaluate_hindsight_sessions,
     render_hindsight_html,
 )
-from .sequential_harness_benchmark import (
-    evaluate_sequential_harness_benchmark,
-    load_sequential_harness_benchmark,
-    render_sequential_harness_html,
-)
 from .otel import load_trace_file
 from .report import write_atomic, write_html, write_json, write_junit
+from .report_diff import diff_score_reports, load_score_report
 from .retrieval_benchmark import (
     evaluate_retrieval_benchmark,
     load_retrieval_benchmark,
     load_retrieval_results,
     render_retrieval_html,
+)
+from .sequential_harness_benchmark import (
+    evaluate_sequential_harness_benchmark,
+    load_sequential_harness_benchmark,
+    render_sequential_harness_html,
 )
 from .triage import render_triage_html, triage_comparisons
 
@@ -219,6 +220,16 @@ def _parser() -> argparse.ArgumentParser:
     comparison.add_argument("--html-out", type=Path)
     comparison.add_argument("--junit-out", type=Path, help="write a CI-friendly JUnit XML report")
     comparison.add_argument("--redact-key", action="append", default=[], help="attribute key to redact in reports; repeat as needed")
+
+    report_diff = commands.add_parser(
+        "diff-reports",
+        help="compare two saved TraceBench score reports without reopening trace exports",
+    )
+    report_diff.add_argument("baseline", type=Path, help="earlier score JSON report")
+    report_diff.add_argument("candidate", type=Path, help="later score JSON report")
+    report_diff.add_argument("--json-out", type=Path)
+    report_diff.add_argument("--html-out", type=Path)
+    report_diff.add_argument("--junit-out", type=Path, help="write a CI-friendly JUnit XML report")
 
     triage = commands.add_parser(
         "triage",
@@ -538,6 +549,18 @@ def main(argv: list[str] | None = None) -> int:
                 },
             }, sort_keys=True))
             return 0
+        if args.command == "diff-reports":
+            _validate_output_paths(
+                args.json_out,
+                args.html_out,
+                args.junit_out,
+                {"baseline score report": args.baseline, "candidate score report": args.candidate},
+            )
+            report = diff_score_reports(
+                load_score_report(args.baseline), load_score_report(args.candidate)
+            )
+            _emit(report, args.json_out, args.html_out, args.junit_out)
+            return 0 if report["summary"]["status"] == "pass" else 1
         inputs = {"--suite": args.suite}
         if args.command == "score":
             inputs["--traces"] = args.traces

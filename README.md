@@ -46,6 +46,21 @@ tracebench compare \
 
 `validate-suite` checks suite structure and assertion definitions before any traces are available. The compare command exits `0` when the candidate passes without missing or extra cases. It exits `1` for failed or not-evaluable assertions, regressions, missing cases, or unexpected cases. Invalid files and suite definitions exit `2` with a concise diagnostic.
 
+### Compare saved evaluation reports
+
+If you have already removed or archived the raw traces, compare two saved `score` JSON reports:
+
+```bash
+tracebench diff-reports \
+  output/skill-before.json \
+  output/skill-after.json \
+  --json-out output/skill-diff.json \
+  --html-out output/skill-diff.html \
+  --junit-out output/skill-diff.junit.xml
+```
+
+The reports must use the same suite ID. The diff lists changed cases and assertions and keeps only case IDs, assertion IDs, assertion types, and statuses. It does not copy trace IDs, span evidence, messages, or input values. The command exits `1` when the candidate report fails, and `2` when a report is invalid or incompatible.
+
 ### Triage repeated comparison failures
 
 When you have comparison JSON from several candidate runs against the same suite, group recurring assertion failures without copying trace evidence into another artifact:
