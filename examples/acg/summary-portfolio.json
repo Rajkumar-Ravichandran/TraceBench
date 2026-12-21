@@ -91,6 +91,20 @@
         "doc:runbook",
         "trace:run-log"
       ]
+    },
+    {
+      "case_id": "auth-middleware-props-blast",
+      "fixture_id": "auth-middleware-props-supplied",
+      "node_ids": [
+        "function:auth-middleware",
+        "service:admin-routes",
+        "service:checkout-api",
+        "team:payments"
+      ],
+      "required_evidence": [
+        "service:checkout-api",
+        "team:payments"
+      ]
     }
   ],
   "graph_label": "agent-context-graph",
@@ -111,7 +125,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 21
+    "total_tasks": 24
   },
   "task_results": [
     {
@@ -218,6 +232,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "synthetic-hub-40:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "auth-middleware-props-supplied:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "auth-middleware-props-supplied:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "auth-middleware-props-supplied:need_graph_evidence"
     }
   ]
 }
