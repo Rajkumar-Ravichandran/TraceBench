@@ -52,6 +52,19 @@
         "doc:checkout-observability",
         "trace:checkout-latency-2025-12"
       ]
+    },
+    {
+      "case_id": "fraud-oncall-ladder",
+      "fixture_id": "incident-ladder",
+      "node_ids": [
+        "decision:fraud-threshold",
+        "doc:fraud-oncall-runbook",
+        "trace:fraud-pipeline-2025-12"
+      ],
+      "required_evidence": [
+        "doc:fraud-oncall-runbook",
+        "trace:fraud-pipeline-2025-12"
+      ]
     }
   ],
   "graph_label": "agent-context-graph",
@@ -72,7 +85,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 12
+    "total_tasks": 15
   },
   "task_results": [
     {
@@ -134,6 +147,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "service-mesh:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "incident-ladder:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "incident-ladder:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "incident-ladder:need_graph_evidence"
     }
   ]
 }
