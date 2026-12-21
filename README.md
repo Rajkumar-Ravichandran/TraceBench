@@ -363,6 +363,17 @@ span attributes, events, links, and status. Common tool-name attributes include
 failures on child `claude_code.tool.execution` spans. Claude Code tracing is beta and off by
 default; tool names and other details can be redacted or gated by exporter settings.
 
+TraceBench can summarize OTLP JSON `resourceLogs` that contain the development-status
+`gen_ai.evaluation.result` event. This reads saved results only. It does not call an evaluator or
+agent. The report groups numeric scores and labels by evaluation name and keeps optional trace and
+span links. It omits event bodies and arbitrary attributes. It does not infer test cases or compare
+runs. The event semantic convention is still in development, so producers can change its fields.
+
+```bash
+tracebench evaluation-events examples/evaluation-events.otlp.json
+tracebench evaluation-events run-logs.json --json-out output/evaluation-summary.json
+```
+
 Reports include assertion status, case-level baseline/candidate changes, and span IDs and attributes that support each result. JUnit XML emits one test per assertion for CI test publishers; failing and not-evaluable assertions both remain failures so missing evidence cannot turn a CI job green. JSON, HTML, and JUnit XML are deterministic for identical input. HTML is self-contained, escapes trace content, has no JavaScript, and needs no network access.
 
 ### Compare model token usage
