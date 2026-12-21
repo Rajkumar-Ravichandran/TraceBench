@@ -46,6 +46,10 @@ jobs:
         run: |
           tracebench evalview-discover-import examples/evalview/diff-sketch.json \
             --json-out /tmp/evalview-discover.json
+      - name: Agent Skills Eval discover import smoke
+        run: |
+          tracebench agent-skills-eval-discover-import examples/agent-skills-eval/report-sketch.json \
+            --json-out /tmp/agent-skills-eval-discover.json
       - name: WebsiteBench harbor import smoke
         run: |
           tracebench harness-import-harbor-paired examples/harbor/websitebench-paired-sketch.json \
