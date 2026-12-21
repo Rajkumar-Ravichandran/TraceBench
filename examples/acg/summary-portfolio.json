@@ -223,6 +223,19 @@
       ]
     },
     {
+      "case_id": "data-retention-ladder",
+      "fixture_id": "data-retention-ladder",
+      "node_ids": [
+        "decision:data-retention-policy",
+        "doc:retention-runbook",
+        "trace:retention-audit-2025-12"
+      ],
+      "required_evidence": [
+        "doc:retention-runbook",
+        "trace:retention-audit-2025-12"
+      ]
+    },
+    {
       "case_id": "fraud-oncall-ladder",
       "fixture_id": "incident-ladder",
       "node_ids": [
@@ -398,7 +411,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 87
+    "total_tasks": 90
   },
   "task_results": [
     {
@@ -655,6 +668,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "identity-federation-ladder:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "data-retention-ladder:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "data-retention-ladder:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "data-retention-ladder:need_graph_evidence"
     },
     {
       "category_id": "agent-context-graph",
