@@ -65,6 +65,19 @@
         "doc:fraud-oncall-runbook",
         "trace:fraud-pipeline-2025-12"
       ]
+    },
+    {
+      "case_id": "lineage-stress-ladder",
+      "fixture_id": "data-platform-stress",
+      "node_ids": [
+        "decision:lineage-sla",
+        "doc:lineage-oncall-runbook",
+        "trace:lineage-backfill-2025-12"
+      ],
+      "required_evidence": [
+        "doc:lineage-oncall-runbook",
+        "trace:lineage-backfill-2025-12"
+      ]
     }
   ],
   "graph_label": "agent-context-graph",
@@ -85,7 +98,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 15
+    "total_tasks": 18
   },
   "task_results": [
     {
@@ -162,6 +175,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "incident-ladder:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "data-platform-stress:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "data-platform-stress:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "data-platform-stress:need_graph_evidence"
     }
   ]
 }
