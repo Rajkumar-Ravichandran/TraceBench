@@ -20,6 +20,52 @@ from .privacy import redact
 
 _MAX_INPUT_BYTES = 25 * 1024 * 1024
 _MEASURES = ("success_rate", "cost_usd", "duration_seconds")
+_PASS_CUBED_TRIALS = 3
+
+
+def _pass_cubed_task(task: dict[str, Any], harness: str) -> bool:
+    trials = task["trials"][:_PASS_CUBED_TRIALS]
+    return all(trial[harness]["success"] for trial in trials)
+
+
+def _pass_cubed_block(benchmark: dict[str, Any]) -> dict[str, Any]:
+    tasks = benchmark["tasks"]
+    if not tasks:
+        return {"enabled": False, "reason": "no tasks"}
+    if any(len(task["trials"]) < _PASS_CUBED_TRIALS for task in tasks):
+        return {
+            "enabled": False,
+            "reason": f"requires at least {_PASS_CUBED_TRIALS} paired trials per task",
+        }
+    baseline = benchmark["baseline"]
+    candidate = benchmark["candidate"]
+    per_task = []
+    baseline_pass = 0
+    candidate_pass = 0
+    for task in tasks:
+        base_ok = _pass_cubed_task(task, baseline)
+        cand_ok = _pass_cubed_task(task, candidate)
+        baseline_pass += int(base_ok)
+        candidate_pass += int(cand_ok)
+        per_task.append({
+            "id": task["id"],
+            baseline: base_ok,
+            candidate: cand_ok,
+        })
+    total = len(tasks)
+    return {
+        "enabled": True,
+        "method": (
+            "claw-eval Pass^3: task credit only when the first "
+            f"{_PASS_CUBED_TRIALS} paired trials all succeed"
+        ),
+        "trials_per_task": _PASS_CUBED_TRIALS,
+        "tasks": per_task,
+        "rates": {
+            baseline: round(100.0 * baseline_pass / total, 6),
+            candidate: round(100.0 * candidate_pass / total, 6),
+        },
+    }
 
 
 def load_harness_benchmark(path: str | Path) -> dict[str, Any]:
@@ -268,6 +314,7 @@ def evaluate_harness_benchmark(
             ],
         },
         "local_only": True,
+        "pass_cubed": _pass_cubed_block(benchmark),
     }
     return redact(report)
 
