@@ -18,4 +18,8 @@ Fast-moving repos around [Terminal-Bench](https://www.tbench.ai) share **Harbor 
 3. Repeated paired trials — bootstrap success/cost/duration ([ROLLER.md](ROLLER.md)).
 4. Abstain / decision gates — ds-decision [`TRACE_DISCOVER_COMPOSE`](https://github.com/Rajkumar-Ravichandran/ds-decision-agents/blob/main/docs/integrations/TRACE_DISCOVER_COMPOSE.md).
 
+## Before portable imports (human discover)
+
+Use [relai-ai/agent-eval-loop](https://github.com/relai-ai/agent-eval-loop) **discover** on merged PRs or traces, then freeze evals in Harbor. TraceBench mirrors discover outputs offline via [`AGENT_EVAL_LOOP.md`](AGENT_EVAL_LOOP.md) and `context-relai-export` — portfolio CI never runs Harbor discovery containers.
+
 Ledger: `github-portfolio/TREND_LEDGER.jsonl`. Full discover list: [PORTFOLIO_EVALS.md](PORTFOLIO_EVALS.md).

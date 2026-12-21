@@ -1,6 +1,6 @@
 # RSI Eval trend (portable discover)
 
-[RSI Eval](https://github.com/Danielxu0208/rsi_eval) wraps Harbor-family benchmarks (Terminal-Bench, SWE-bench, and more) for recursive self-improvement loops with a common per-trial result format.
+[RSI Eval](https://github.com/Danielxu0208/rsi_eval) wraps Harbor-family benchmarks (Terminal-Bench, SWE-bench, and more) for recursive self-improvement loops with a common per-trial result format. Ecosystem map: [TERMINAL_BENCH_COMPOSE.md](TERMINAL_BENCH_COMPOSE.md).
 
 TraceBench does **not** run `rsi-eval evaluate` in CI (Harbor, sandboxes, API keys). It imports a **portable trial summary** JSON (per-task `success`, optional `reward`, optional `failure_reason`) and emits RELAI-shaped discover audits via `rsi-eval-discover-import`.
 
