@@ -11,8 +11,8 @@
               "spanId": "00f067aa0ba902b7",
               "attributes": [
                 {"key": "gen_ai.evaluation.name", "value": {"stringValue": "tool_trajectory_avg_score"}},
-                {"key": "gen_ai.evaluation.score", "value": {"doubleValue": 1.0}},
-                {"key": "gen_ai.evaluation.label", "value": {"stringValue": "passed"}},
+                {"key": "gen_ai.evaluation.score.value", "value": {"doubleValue": 1.0}},
+                {"key": "gen_ai.evaluation.score.label", "value": {"stringValue": "passed"}},
                 {"key": "gen_ai.evaluation.explanation", "value": {"stringValue": "Private trace text is intentionally omitted."}}
               ]
             },
@@ -23,7 +23,7 @@
               "spanId": "00f067aa0ba902b7",
               "attributes": [
                 {"key": "gen_ai.evaluation.name", "value": {"stringValue": "response_match_score"}},
-                {"key": "gen_ai.evaluation.score", "value": {"doubleValue": 0.75}}
+                {"key": "gen_ai.evaluation.score.value", "value": {"doubleValue": 0.75}}
               ]
             },
             {"eventName": "unrelated.event", "attributes": []}

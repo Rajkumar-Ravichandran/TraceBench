@@ -16,7 +16,7 @@ def _record(name: str, *, score: object = 0.5, attrs: list[dict] | None = None) 
     ]
     if score is not None:
         value = {"doubleValue": score} if isinstance(score, (int, float)) else score
-        attributes.append({"key": "gen_ai.evaluation.score", "value": value})
+        attributes.append({"key": "gen_ai.evaluation.score.value", "value": value})
     return {"eventName": "gen_ai.evaluation.result", "attributes": attributes if attrs is None else attrs}
 
 
@@ -43,7 +43,7 @@ def test_summarizes_only_target_events_and_omits_private_attributes(tmp_path: Pa
 def test_supports_label_only_events_and_cli_output(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     path = _write(tmp_path, [_record("safety", score=None, attrs=[
         {"key": "gen_ai.evaluation.name", "value": {"stringValue": "safety"}},
-        {"key": "gen_ai.evaluation.label", "value": {"stringValue": "passed"}},
+        {"key": "gen_ai.evaluation.score.label", "value": {"stringValue": "passed"}},
     ])])
     out = tmp_path / "report.json"
     assert main(["evaluation-events", str(path), "--json-out", str(out)]) == 0

@@ -72,15 +72,15 @@ def summarize_evaluation_events(path: str | Path) -> dict[str, Any]:
                 metric = attributes.get("gen_ai.evaluation.name")
                 if not isinstance(metric, str) or not metric.strip():
                     raise InputError("evaluation result must have a non-empty gen_ai.evaluation.name")
-                score = attributes.get("gen_ai.evaluation.score")
+                score = attributes.get("gen_ai.evaluation.score.value")
                 if score is not None and (
                     isinstance(score, bool) or not isinstance(score, (int, float))
                     or not math.isfinite(score)
                 ):
-                    raise InputError("gen_ai.evaluation.score must be a finite number")
-                label = attributes.get("gen_ai.evaluation.label")
+                    raise InputError("gen_ai.evaluation.score.value must be a finite number")
+                label = attributes.get("gen_ai.evaluation.score.label")
                 if label is not None and not isinstance(label, str):
-                    raise InputError("gen_ai.evaluation.label must be a string")
+                    raise InputError("gen_ai.evaluation.score.label must be a string")
                 trace_id = record.get("traceId")
                 span_id = record.get("spanId")
                 if trace_id not in (None, ""):
