@@ -184,6 +184,19 @@
       ]
     },
     {
+      "case_id": "model-governance-ladder",
+      "fixture_id": "model-governance-ladder",
+      "node_ids": [
+        "decision:model-approval-policy",
+        "doc:model-governance-runbook",
+        "trace:model-approval-audit-2025-12"
+      ],
+      "required_evidence": [
+        "doc:model-governance-runbook",
+        "trace:model-approval-audit-2025-12"
+      ]
+    },
+    {
       "case_id": "fraud-oncall-ladder",
       "fixture_id": "incident-ladder",
       "node_ids": [
@@ -320,7 +333,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 69
+    "total_tasks": 72
   },
   "task_results": [
     {
@@ -532,6 +545,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "vendor-review-ladder:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "model-governance-ladder:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "model-governance-ladder:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "model-governance-ladder:need_graph_evidence"
     },
     {
       "category_id": "agent-context-graph",
