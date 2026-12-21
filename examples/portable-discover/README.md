@@ -27,6 +27,8 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 
 Harbor / Terminal-Bench path picker: [`integrations/TERMINAL_BENCH_COMPOSE.md`](../../integrations/TERMINAL_BENCH_COMPOSE.md). Terminal-Bench-only sketches: [`../terminal-bench/README.md`](../terminal-bench/README.md).
 
+**Importer count:** 18 offline `*-discover-import` CLIs (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`).
+
 ```bash
 PYTHONPATH=src python3 -m unittest tests.test_portfolio_discover_smoke -v
 ```
