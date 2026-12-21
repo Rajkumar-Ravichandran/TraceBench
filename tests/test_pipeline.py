@@ -437,6 +437,165 @@ class TracePipelineTests(unittest.TestCase):
                 result = score(suite, [trace])["cases"][0]["assertions"][0]
                 self.assertEqual(result["status"], "not_evaluable")
 
+    def test_tool_result_equals_reads_json_fields_and_redacts_result_evidence(self):
+        trace_id = "c" * 32
+        canary = "PRIVATE-RESULT-CANARY-4K2"
+        suite = {
+            "schema_version": 1,
+            "id": "state-change",
+            "cases": [
+                {
+                    "id": "update",
+                    "assertions": [
+                        {
+                            "type": "tool_result_equals",
+                            "tool": "record.update",
+                            "key": "tool.result",
+                            "path": "record.state",
+                            "equals": "committed",
+                        }
+                    ],
+                }
+            ],
+        }
+        traces = [
+            Trace(
+                trace_id,
+                (
+                    Span(
+                        trace_id,
+                        f"{index:016x}",
+                        None,
+                        "record.update",
+                        10,
+                        20,
+                        "UNSET",
+                        {
+                            "tool.name": "record.update",
+                            "tool.result": json.dumps(
+                                {
+                                    "record": {"state": state, "debug": canary},
+                                }
+                            ),
+                        },
+                    ),
+                ),
+                "update",
+            )
+            for index, state in ((1, "committed"), (2, "pending"))
+        ]
+
+        passed = score(suite, [traces[0]])["cases"][0]["assertions"][0]
+        failed = score(suite, [traces[1]])["cases"][0]["assertions"][0]
+
+        self.assertEqual(passed["status"], "pass")
+        self.assertEqual(failed["status"], "fail")
+        self.assertNotIn(canary, json.dumps(failed))
+
+    def test_tool_result_equals_supports_typed_values_and_explicit_null(self):
+        trace_id = "d" * 32
+        span = Span(
+            trace_id,
+            "1" * 16,
+            None,
+            "record.update",
+            10,
+            20,
+            "UNSET",
+            {
+                "tool.name": "record.update",
+                "tool.result": {"record": {"version": 3, "optional": None}},
+            },
+        )
+        for path, expected in (("record.version", 3), ("record.optional", None)):
+            with self.subTest(path=path):
+                suite = {
+                    "schema_version": 1,
+                    "id": "state-change",
+                    "cases": [
+                        {
+                            "id": "update",
+                            "assertions": [
+                                {
+                                    "type": "tool_result_equals",
+                                    "tool": "record.update",
+                                    "key": "tool.result",
+                                    "path": path,
+                                    "equals": expected,
+                                }
+                            ],
+                        }
+                    ],
+                }
+                result = score(suite, [Trace(trace_id, (span,), "update")])
+                self.assertEqual(result["cases"][0]["assertions"][0]["status"], "pass")
+
+        suite["cases"][0]["assertions"][0]["equals"] = True
+        result = score(suite, [Trace(trace_id, (span,), "update")])
+        self.assertEqual(result["cases"][0]["assertions"][0]["status"], "fail")
+
+    def test_tool_result_equals_reports_missing_or_invalid_fields_as_not_evaluable(
+        self,
+    ):
+        trace_id = "e" * 32
+        suite = {
+            "schema_version": 1,
+            "id": "state-change",
+            "cases": [
+                {
+                    "id": "update",
+                    "assertions": [
+                        {
+                            "type": "tool_result_equals",
+                            "tool": "record.update",
+                            "key": "tool.result",
+                            "path": "record.state",
+                            "equals": "committed",
+                        }
+                    ],
+                }
+            ],
+        }
+        values = (
+            "not json",
+            '{"record":{"state":"committed","state":"pending"}}',
+            '{"record":{"state":NaN}}',
+            '{"record":{"other":"committed"}}',
+        )
+        for index, value in enumerate(values, 1):
+            with self.subTest(value=value):
+                span = Span(
+                    trace_id,
+                    f"{index:016x}",
+                    None,
+                    "record.update",
+                    10,
+                    20,
+                    "UNSET",
+                    {
+                        "tool.name": "record.update",
+                        "tool.result": value,
+                    },
+                )
+                result = score(suite, [Trace(trace_id, (span,), "update")])
+                self.assertEqual(
+                    result["cases"][0]["assertions"][0]["status"], "not_evaluable"
+                )
+
+    def test_tool_state_example_catches_a_changed_recorded_outcome(self):
+        suite_path = EXAMPLES / "tool-state-suite.json"
+        baseline = evaluate_file(suite_path, EXAMPLES / "tool-state-baseline.otlp.json")
+        candidate = evaluate_file(
+            suite_path, EXAMPLES / "tool-state-candidate.otlp.json"
+        )
+        comparison = compare(load_suite(suite_path), baseline, candidate)
+
+        self.assertEqual(baseline["summary"]["status"], "pass")
+        self.assertEqual(candidate["summary"]["status"], "fail")
+        self.assertEqual(comparison["summary"]["regressed"], 1)
+        self.assertNotIn("committed", json.dumps(comparison))
+        self.assertNotIn("pending", json.dumps(comparison))
+
     def test_cross_span_value_check_detects_leak_without_emitting_canary(self):
         canary = "PROFILE-CANARY-8K2J"
         trace_id = "d" * 32
@@ -2238,6 +2397,19 @@ class TracePipelineTests(unittest.TestCase):
                     InputError, "assertion 1 has an unsupported type"
                 ):
                     load_suite(path)
+
+    def test_tool_result_equals_rejects_empty_path_segments(self):
+        suite = {"schema_version": 1, "id": "bad-path", "cases": [{
+            "id": "case", "assertions": [{
+                "type": "tool_result_equals", "tool": "lookup",
+                "key": "tool.result", "path": "record..state", "equals": "ready",
+            }],
+        }]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "suite.json"
+            path.write_text(json.dumps(suite), encoding="utf-8")
+            with self.assertRaisesRegex(InputError, "requires tool, key, path, and equals"):
+                load_suite(path)
 
     def test_suite_rejects_duplicate_json_keys_instead_of_using_last_value(self):
         with tempfile.TemporaryDirectory() as tmp:
