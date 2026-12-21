@@ -16,11 +16,14 @@ from .relai_export import export_relai_trace_audit
 from .context_mode_report import evaluate_context_mode_report, render_context_mode_html
 from .errors import InputError, TraceBenchError
 from .evaluate import capabilities, compare, evaluate_file, load_suite
+from .harbor_paired_import import harbor_paired_to_harness_benchmark
 from .harness_benchmark import (
     evaluate_harness_benchmark,
     load_harness_benchmark,
     render_harness_html,
+    validate_harness_benchmark,
 )
+from .jsonutil import DuplicateJSONKeyError, reject_duplicate_keys
 from .hindsight_session_report import (
     evaluate_hindsight_sessions,
     render_hindsight_html,
@@ -158,6 +161,13 @@ def _parser() -> argparse.ArgumentParser:
     context_relai_export.add_argument(
         "--seed", type=int, default=42, help="seed for paired case bootstrap sampling"
     )
+
+    harness_import_harbor = commands.add_parser(
+        "harness-import-harbor-paired",
+        help="convert Harbor paired trial metrics into harness-benchmark JSON",
+    )
+    harness_import_harbor.add_argument("export", type=Path)
+    harness_import_harbor.add_argument("--json-out", type=Path, required=True)
 
     harness_benchmark = commands.add_parser(
         "harness-benchmark",
@@ -459,6 +469,27 @@ def main(argv: list[str] | None = None) -> int:
                 "status": "ok",
                 "gate_status": audit["gate_status"],
                 "findings": len(audit["findings"]),
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
+        if args.command == "harness-import-harbor-paired":
+            _validate_output_paths(args.json_out, None, None, {"--export": args.export})
+            try:
+                raw = json.loads(
+                    args.export.read_text(encoding="utf-8"),
+                    object_pairs_hook=reject_duplicate_keys,
+                )
+            except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
+                raise InputError(f"cannot read harbor paired export {args.export}: {exc}") from exc
+            harness = validate_harness_benchmark(harbor_paired_to_harness_benchmark(raw))
+            try:
+                write_json(harness, args.json_out)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(f"cannot write harness benchmark {args.json_out}: {reason}") from exc
+            print(json.dumps({
+                "status": "ok",
+                "tasks": len(harness["tasks"]),
                 "out": str(args.json_out),
             }, sort_keys=True))
             return 0

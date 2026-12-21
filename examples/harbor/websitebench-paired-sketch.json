@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "benchmark_id": "websitebench-paired-sketch-v1",
+  "benchmark": "WebsiteBench-shaped Harbor trials (synthetic offline sketch)",
+  "model": "offline-sketch",
+  "baseline": "preset-browser-agent",
+  "candidate": "lean-context-harness",
+  "tasks": [
+    {
+      "id": "medium-site-a",
+      "trials": [
+        {
+          "replicate_id": "harbor-run-1",
+          "baseline": { "success": true, "cost_usd": 0.62, "duration_seconds": 420 },
+          "candidate": { "success": true, "cost_usd": 0.41, "duration_seconds": 310 }
+        },
+        {
+          "replicate_id": "harbor-run-2",
+          "baseline": { "success": false, "cost_usd": 0.58, "duration_seconds": 390 },
+          "candidate": { "success": true, "cost_usd": 0.44, "duration_seconds": 355 }
+        }
+      ]
+    },
+    {
+      "id": "medium-site-b",
+      "trials": [
+        {
+          "replicate_id": "harbor-run-1",
+          "baseline": { "success": true, "cost_usd": 0.71, "duration_seconds": 510 },
+          "candidate": { "success": false, "cost_usd": 0.36, "duration_seconds": 280 }
+        },
+        {
+          "replicate_id": "harbor-run-2",
+          "baseline": { "success": true, "cost_usd": 0.66, "duration_seconds": 488 },
+          "candidate": { "success": true, "cost_usd": 0.39, "duration_seconds": 301 }
+        }
+      ]
+    }
+  ]
+}

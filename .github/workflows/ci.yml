@@ -23,6 +23,15 @@ jobs:
         run: |
           tracebench context-benchmark examples/context-benchmark.json
           tracebench context-pr-evidence examples/kga-sql-context-smoke.json
+      - name: RELAI discover export smoke
+        run: |
+          tracebench context-relai-export examples/kga-sql-context-smoke.json \
+            --json-out /tmp/relai-audit.json --bootstrap 100
+      - name: WebsiteBench harbor import smoke
+        run: |
+          tracebench harness-import-harbor-paired examples/harbor/websitebench-paired-sketch.json \
+            --json-out /tmp/harness.json
+          tracebench harness-benchmark /tmp/harness.json --bootstrap 100
 
   promptfoo-gates:
     runs-on: ubuntu-latest
