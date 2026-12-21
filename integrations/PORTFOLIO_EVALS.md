@@ -26,6 +26,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | Agent Skills rubrics | [AGENT_SKILLS_EVAL.md](AGENT_SKILLS_EVAL.md) | `agent-skills-eval-discover-import` (portable grading summary JSON) |
 | Skill eval.yaml harness | [SKILLGRADE.md](SKILLGRADE.md) | `skillgrade-discover-import` (portable task pass_rate summary) |
 | Harbor run failures | [HARBOR_RUN_DISCOVER.md](HARBOR_RUN_DISCOVER.md) | `harbor-run-discover-import` (portable per-task success summary) |
+| τ-bench tool–user tasks | [TAU2_BENCH.md](TAU2_BENCH.md) | `tau2-discover-import` (portable simulation summary by domain/language) |
 | Ledger abstain (GUI) | [EVIDENCE_LEDGERS.md](EVIDENCE_LEDGERS.md) | `evidence-ledger-baseline`, `evidence-ledger-score` |
 | Harness A/B | [WEBSITE_BENCH.md](WEBSITE_BENCH.md), [ROLLER.md](ROLLER.md), [CLAW_EVAL.md](CLAW_EVAL.md) | `harness-import-harbor-paired`, `harness-benchmark` |
 | Session pairing | [AGENT_TRACE.md](AGENT_TRACE.md) | paste `context-pr-evidence` with agent-strace |
@@ -47,6 +48,7 @@ tracebench evalview-discover-import examples/evalview/diff-sketch.json --json-ou
 tracebench agent-skills-eval-discover-import examples/agent-skills-eval/report-sketch.json --json-out /tmp/skills-eval-discover.json
 tracebench skillgrade-discover-import examples/skillgrade/summary-sketch.json --json-out /tmp/skillgrade-discover.json
 tracebench harbor-run-discover-import examples/harbor/run-summary-sketch.json --json-out /tmp/harbor-run-discover.json
+tracebench tau2-discover-import examples/tau2/run-summary-sketch.json --json-out /tmp/tau2-discover.json
 # unittest: tests.test_portfolio_discover_smoke (all discover sketches)
 ```
 

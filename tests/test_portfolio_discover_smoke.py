@@ -49,6 +49,10 @@ CASES: list[tuple[str, list[str]]] = [
         "harbor-run",
         ["harbor-run-discover-import", str(ROOT / "examples/harbor/run-summary-sketch.json")],
     ),
+    (
+        "tau2",
+        ["tau2-discover-import", str(ROOT / "examples/tau2/run-summary-sketch.json")],
+    ),
 ]
 
 
