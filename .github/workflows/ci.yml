@@ -62,6 +62,10 @@ jobs:
         run: |
           tracebench tau2-discover-import examples/tau2/run-summary-sketch.json \
             --json-out /tmp/tau2-discover.json
+      - name: Claw-eval Pass^3 discover import smoke
+        run: |
+          tracebench claw-eval-discover-import examples/claw-eval/pass3-summary-sketch.json \
+            --json-out /tmp/claw-eval-discover.json
       - name: WebsiteBench harbor import smoke
         run: |
           tracebench harness-import-harbor-paired examples/harbor/websitebench-paired-sketch.json \
