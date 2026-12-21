@@ -1,0 +1,27 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {"attributes": []},
+      "scopeSpans": [
+        {
+          "scope": {"name": "tracebench-example"},
+          "spans": [
+            {
+              "traceId": "000000000000000000000000000000b2",
+              "spanId": "0000000000000002",
+              "name": "record.update",
+              "startTimeUnixNano": "10000000",
+              "endTimeUnixNano": "20000000",
+              "attributes": [
+                {"key": "tracebench.case_id", "value": {"stringValue": "save-record"}},
+                {"key": "tool.name", "value": {"stringValue": "record.update"}},
+                {"key": "tool.result", "value": {"stringValue": "{\"record\":{\"state\":\"pending\",\"version\":3}}"}}
+              ],
+              "status": {"code": 0}
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

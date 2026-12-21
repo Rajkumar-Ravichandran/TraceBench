@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "tool-state-regression-v1",
+  "cases": [
+    {
+      "id": "save-record",
+      "assertions": [
+        {
+          "id": "save-result-state",
+          "type": "tool_result_equals",
+          "tool": "record.update",
+          "key": "tool.result",
+          "path": "record.state",
+          "equals": "committed"
+        }
+      ]
+    }
+  ]
+}

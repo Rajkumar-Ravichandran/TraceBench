@@ -152,6 +152,17 @@ ASSERTION_CAPABILITIES = {
         "field_types": {"tool": "string", "key": "string", "text": "non-empty string"},
         "limits": "Checks a case-insensitive literal in recorded string results; it does not detect semantic disclosure.",
     },
+    "tool_result_equals": {
+        "required": ["tool", "key", "path", "equals"],
+        "optional": [],
+        "field_types": {
+            "tool": "string",
+            "key": "string",
+            "path": "dot-separated object field path",
+            "equals": "JSON value",
+        },
+        "limits": "Checks a nested field in recorded structured tool-result attributes or JSON object strings. It checks logged evidence only and does not verify external state.",
+    },
     "cross_span_value_not_contains": {
         "required": ["source_span", "source_key", "target_span", "target_key"],
         "optional": [],
@@ -255,6 +266,14 @@ def load_suite(path: str | Path) -> dict[str, Any]:
                 or not _nonblank(assertion.get("text"))
             ):
                 raise InputError("tool_result_not_contains requires tool, key, and non-empty text")
+            if assertion["type"] == "tool_result_equals" and (
+                not _nonblank(assertion.get("tool"))
+                or not _nonblank(assertion.get("key"))
+                or not _nonblank(assertion.get("path"))
+                or any(not part for part in assertion["path"].split("."))
+                or "equals" not in assertion
+            ):
+                raise InputError("tool_result_equals requires tool, key, path, and equals")
             if assertion["type"] == "cross_span_value_not_contains" and not all(
                 _nonblank(assertion.get(key))
                 for key in ("source_span", "source_key", "target_span", "target_key")
@@ -382,6 +401,35 @@ def _attribute(span: Span, key: str) -> Any:
             current = current[part]
         return current
     return None
+
+
+_MISSING = object()
+
+
+def _reject_non_json_constant(value: str) -> None:
+    raise ValueError(f"invalid JSON constant: {value}")
+
+
+def _tool_result_field(value: Any, path: str) -> Any:
+    """Read a nested object field from a structured or JSON-encoded tool result."""
+    if isinstance(value, str):
+        try:
+            check_json_nesting(value)
+            value = json.loads(
+                value,
+                object_pairs_hook=reject_duplicate_keys,
+                parse_constant=_reject_non_json_constant,
+            )
+        except (DuplicateJSONKeyError, JSONNestingError, ValueError, RecursionError):
+            return _MISSING
+    if not isinstance(value, dict):
+        return _MISSING
+    current: Any = value
+    for part in path.split("."):
+        if not isinstance(current, dict) or part not in current:
+            return _MISSING
+        current = current[part]
+    return current
 
 
 _INPUT_TOKEN_ATTRIBUTE = "gen_ai.usage.input_tokens"
@@ -657,6 +705,45 @@ def _score_assertion(
             assertion,
             "pass",
             "tool results exclude prohibited text on every call",
+            matches,
+            redact_keys=redacted_keys,
+        )
+    if kind == "tool_result_equals":
+        matches = _tools(trace, assertion["tool"])
+        redacted_keys = (*redact_keys, assertion["key"])
+        if not matches:
+            return _result(
+                assertion,
+                "not_evaluable",
+                f"no span found for tool {assertion['tool']!r}",
+                redact_keys=redacted_keys,
+            )
+        observed = [
+            _tool_result_field(_attribute(span, assertion["key"]), assertion["path"])
+            for span in matches
+        ]
+        if any(
+            value is not _MISSING and value != assertion["equals"] for value in observed
+        ):
+            return _result(
+                assertion,
+                "fail",
+                f"tool result field {assertion['path']!r} differs on one or more calls",
+                matches,
+                redact_keys=redacted_keys,
+            )
+        if any(value is _MISSING for value in observed):
+            return _result(
+                assertion,
+                "not_evaluable",
+                f"tool result field {assertion['path']!r} is missing or not valid JSON on one or more calls",
+                matches,
+                redact_keys=redacted_keys,
+            )
+        return _result(
+            assertion,
+            "pass",
+            f"tool result field {assertion['path']!r} matches on every call",
             matches,
             redact_keys=redacted_keys,
         )

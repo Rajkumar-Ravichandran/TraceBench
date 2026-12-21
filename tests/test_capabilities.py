@@ -80,6 +80,13 @@ class CapabilityTests(unittest.TestCase):
                 "text": "private-canary",
             },
             {
+                "type": "tool_result_equals",
+                "tool": "lookup",
+                "key": "output",
+                "path": "record.status",
+                "equals": "committed",
+            },
+            {
                 "type": "cross_span_value_not_contains",
                 "source_span": "lookup",
                 "source_key": "query",
@@ -111,7 +118,8 @@ class CapabilityTests(unittest.TestCase):
         trace_id = f"{seed:032x}"
         spans = (
             Span(trace_id, "1" * 16, None, "lookup", 10, 20, "UNSET", {
-                "tool.name": "lookup", "query": "hello", "output": "safe",
+                "tool.name": "lookup", "query": "hello",
+                "output": '{"record":{"status":"committed"}}',
                 "retrieved_ids": ["memory-a"],
             }),
             Span(trace_id, "2" * 16, None, "worker a", 25, 65, "UNSET", {

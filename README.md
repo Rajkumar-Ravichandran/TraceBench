@@ -230,6 +230,7 @@ Cases can also include optional string `dimensions`, such as `{"runtime":"local"
 | `final_not_contains` | The final response span excludes a case-insensitive literal, such as a synthetic cross-user memory canary. Missing or non-string final output is not-evaluable. |
 | `final_citations_in_tool_results` | Structured citation IDs on the final-response span are a subset of IDs returned by prior calls to a named tool. It checks recorded ID provenance, not whether the source supports the claim. |
 | `tool_result_not_contains` | Every invocation of a named tool records a string result that excludes a case-insensitive literal. Missing or non-string results are not-evaluable. Result evidence is redacted in reports. |
+| `tool_result_equals` | Every invocation of a named tool records a structured result field equal to a JSON value. The result can be a structured attribute or a JSON object string. Missing fields and invalid JSON are not-evaluable. |
 | `cross_span_value_not_contains` | A non-empty string from selected source spans does not appear in selected target span attributes. The report lists span IDs without copying the source value. It detects exact literal reuse only; it does not detect paraphrases, encoding, or channels absent from the trace. |
 | `max_latency_ms` | The elapsed trace duration is within a specified bound. |
 | `max_input_tokens` | The sum of reported input tokens in a case is within a non-negative integer limit. |
@@ -410,6 +411,22 @@ tracebench compare \
 ```
 
 The baseline passes. The candidate records the delete call but returns the old value during recall. The new `tool_result_not_contains` assertion checks captured results for every matching tool call. It checks literal text only. It cannot verify the memory backend's state or detect paraphrases. The fixture uses a synthetic canary and does not call a live memory service.
+
+### Check a structured tool result
+
+Use `tool_result_equals` when a tool returns a JSON object and the recorded outcome matters. The bundled example checks that `record.update` returned `record.state = committed`:
+
+```bash
+tracebench compare \
+  --suite examples/tool-state-suite.json \
+  --baseline examples/tool-state-baseline.otlp.json \
+  --candidate examples/tool-state-candidate.otlp.json \
+  --json-out output/tool-state.json \
+  --html-out output/tool-state.html \
+  --junit-out output/tool-state.junit.xml
+```
+
+The baseline passes and the candidate fails because its recorded state is `pending`. This checks the trace export. It does not confirm the state in an external database. Invalid JSON, duplicate JSON keys, and missing fields produce `not_evaluable` results. Reports redact the complete selected result attribute.
 
 ## Trace input and reports
 
