@@ -12,7 +12,7 @@ TraceBench imports a **portable per-case abstain rollup** (no simulators in CI) 
 
 `success` must be `false` exactly when `should_abstain and not abstained`.
 
-Row builder: ds-decision [`eval/build_abstain_discover_summary.py`](https://github.com/Rajkumar-Ravichandran/ds-decision-agents/blob/main/eval/build_abstain_discover_summary.py) + [`examples/abstain/case-rows-sketch.json`](https://github.com/Rajkumar-Ravichandran/ds-decision-agents/blob/main/examples/abstain/case-rows-sketch.json).
+Row builders: ds-decision [`eval/build_abstain_discover_summary.py`](https://github.com/Rajkumar-Ravichandran/ds-decision-agents/blob/main/eval/build_abstain_discover_summary.py); ChartScope [`scripts/build_abstain_discover_summary.py`](https://github.com/Rajkumar-Ravichandran/gemma-chart-reliability-benchmark/blob/main/scripts/build_abstain_discover_summary.py).
 
 Sketch: [`examples/abstain/summary-sketch.json`](../examples/abstain/summary-sketch.json).
 
