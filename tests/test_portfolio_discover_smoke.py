@@ -78,6 +78,13 @@ CASES: list[tuple[str, list[str]]] = [
             str(ROOT / "examples/rsi-eval/run-summary-sketch.json"),
         ],
     ),
+    (
+        "dab",
+        [
+            "dab-discover-import",
+            str(ROOT / "examples/dab/summary-sketch.json"),
+        ],
+    ),
 ]
 
 

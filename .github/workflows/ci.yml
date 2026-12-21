@@ -78,6 +78,10 @@ jobs:
         run: |
           tracebench rsi-eval-discover-import examples/rsi-eval/run-summary-sketch.json \
             --json-out /tmp/rsi-eval-discover.json
+      - name: DataAgentBench discover import smoke
+        run: |
+          tracebench dab-discover-import examples/dab/summary-sketch.json \
+            --json-out /tmp/dab-discover.json
       - name: WebsiteBench harbor import smoke
         run: |
           tracebench harness-import-harbor-paired examples/harbor/websitebench-paired-sketch.json \
