@@ -1,0 +1,96 @@
+{
+  "rows": [
+    {
+      "model": "demo-general-model",
+      "provider": "Synthetic",
+      "decision": null,
+      "source": {
+        "ran": "2026-12-20",
+        "judge": "synthetic-judge",
+        "repeats": 2
+      },
+      "operations": {
+        "retain": {
+          "passed": 4,
+          "total": 5,
+          "cost_usd": 0.012,
+          "calls": 8,
+          "input_tokens": 1600,
+          "output_tokens": 220,
+          "decision_calls": 0,
+          "decision_input_tokens": 0,
+          "decision_cost_usd": 0,
+          "categories": {
+            "attribution": {
+              "passed": 3,
+              "total": 3,
+              "failed": []
+            },
+            "temporal": {
+              "passed": 1,
+              "total": 2,
+              "failed": ["private-case-reference"]
+            }
+          }
+        },
+        "consolidation": {
+          "passed": 2,
+          "total": 4,
+          "cost_usd": 0.025,
+          "calls": 12,
+          "input_tokens": 5000,
+          "output_tokens": 400,
+          "decision_calls": 0,
+          "decision_input_tokens": 0,
+          "decision_cost_usd": 0,
+          "categories": {}
+        }
+      }
+    },
+    {
+      "model": "demo-local-model",
+      "provider": "Synthetic",
+      "decision": {
+        "model": "demo-decision-model",
+        "provider": "Synthetic"
+      },
+      "source": {
+        "ran": "2026-12-20",
+        "judge": "synthetic-judge",
+        "repeats": 1
+      },
+      "operations": {
+        "retain": {
+          "passed": 3,
+          "total": 4,
+          "cost_usd": null,
+          "calls": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "decision_calls": 2,
+          "decision_input_tokens": 340,
+          "decision_cost_usd": 0.001,
+          "categories": {}
+        },
+        "reflect": {
+          "passed": 2,
+          "total": 4,
+          "cost_usd": 0.005,
+          "calls": 5,
+          "input_tokens": 900,
+          "output_tokens": 100,
+          "decision_calls": 1,
+          "decision_input_tokens": 120,
+          "decision_cost_usd": 0.0001,
+          "categories": {
+            "precision": {
+              "passed": 2,
+              "total": 4,
+              "failed": []
+            }
+          }
+        }
+      }
+    }
+  ]
+}
