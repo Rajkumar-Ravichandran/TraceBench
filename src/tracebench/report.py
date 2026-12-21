@@ -207,6 +207,33 @@ def write_html(report: dict[str, Any], path: str | Path) -> None:
         f'<div class="metric"><span>{_cell(label)}</span><strong>{_cell(value)}</strong></div>'
         for label, value in _summary_fields(summary)
     )
+    dimension_tables = []
+    dimensions = summary.get("dimensions", {})
+    if isinstance(dimensions, dict):
+        for dimension, details in sorted(dimensions.items()):
+            groups = details.get("groups", {}) if isinstance(details, dict) else {}
+            dimension_rows = "".join(
+                "<tr>" + "".join(
+                    f"<td>{_cell(value)}</td>" for value in (
+                        group, metrics.get("cases"), metrics.get("assertions"),
+                        metrics.get("passed"), metrics.get("failed"),
+                        metrics.get("not_evaluable"),
+                        f'{metrics.get("pass_rate", 0):.1%}'
+                        if isinstance(metrics.get("pass_rate"), (int, float)) else "—",
+                    )
+                ) + "</tr>"
+                for group, metrics in sorted(groups.items())
+                if isinstance(metrics, dict)
+            )
+            dimension_tables.append(
+                f'<section aria-label="Results by {_cell(dimension)}"><h2>Results by {_cell(dimension)}</h2>'
+                f'<p>Unlabelled cases: {_cell(details.get("unlabelled_cases", 0))}</p>'
+                '<table class="dimension-table"><thead><tr>'
+                '<th scope="col">Group</th><th scope="col">Cases</th><th scope="col">Assertions</th>'
+                '<th scope="col">Passed</th><th scope="col">Failed</th>'
+                '<th scope="col">Not evaluable</th><th scope="col">Pass rate</th>'
+                f'</tr></thead><tbody>{dimension_rows}</tbody></table></section>'
+            )
     rows = []
 
     def row(cells: list[tuple[str, str]]) -> str:
@@ -320,6 +347,7 @@ h1{{margin-bottom:.3rem}}
 .metric{{display:grid;gap:.2rem;padding:.7rem;border:1px solid #d9dee8;border-radius:.6rem;background:#f8fafc}}
 .metric span{{font-size:.82rem;color:#566176}}.metric strong{{font-size:1.25rem;font-variant-numeric:tabular-nums}}
 table{{border-collapse:collapse;width:100%;margin-top:1.5rem;table-layout:fixed}}
+.dimension-table{{margin-top:.5rem}}
 th,td{{border:1px solid #ccd3df;padding:.65rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}}
 th{{background:#f1f4f8}}
 pre{{max-height:20rem;max-width:100%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 ui-monospace,monospace}}
@@ -343,6 +371,7 @@ code{{background:#f1f4f8;padding:.1rem .25rem;overflow-wrap:anywhere}}
 <p>Suite: <code>{_cell(report.get('suite_id'))}</code></p>
 <p class="status" aria-label="Report status">Status: {_cell(summary.get('status','unknown'))}</p>
 <section class="summary" aria-label="Evaluation summary">{summary_cards}</section>
+{''.join(dimension_tables)}
 <table class="report-table"><caption class="sr-only">Assertion results and supporting trace evidence</caption><thead><tr><th scope="col">Case</th><th scope="col">Assertion</th><th scope="col">Result</th><th scope="col">Finding</th><th scope="col">Span evidence</th></tr></thead>
 <tbody>{''.join(rows)}</tbody></table>
 </main></body></html>
