@@ -86,6 +86,13 @@ CASES: list[tuple[str, list[str]]] = [
         ],
     ),
     (
+        "browsecomp",
+        [
+            "browsecomp-discover-import",
+            str(ROOT / "examples/browsecomp/summary-sketch.json"),
+        ],
+    ),
+    (
         "skillevaluator",
         [
             "skillevaluator-discover-import",

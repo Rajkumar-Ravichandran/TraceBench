@@ -29,6 +29,7 @@ from .claw_eval_discover_import import relai_audit_from_claw_eval_summary
 from .frontier_harness_discover_import import relai_audit_from_frontier_harness_summary
 from .sanityharness_discover_import import relai_audit_from_sanityharness_summary
 from .rsi_eval_discover_import import relai_audit_from_rsi_eval_summary
+from .browsecomp_discover_import import relai_audit_from_browsecomp_summary
 from .dab_discover_import import relai_audit_from_dab_summary
 from .skillevaluator_discover_import import relai_audit_from_skillevaluator_summary
 from .verdict_discover_import import relai_audit_from_verdict_summary
@@ -294,6 +295,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     dab_discover.add_argument("report", type=Path)
     dab_discover.add_argument("--json-out", type=Path, required=True)
+
+    browsecomp_discover = commands.add_parser(
+        "browsecomp-discover-import",
+        help="convert portable BrowseComp-Plus deep-research summary JSON into RELAI discover audit",
+    )
+    browsecomp_discover.add_argument("report", type=Path)
+    browsecomp_discover.add_argument("--json-out", type=Path, required=True)
 
     skillevaluator_discover = commands.add_parser(
         "skillevaluator-discover-import",
@@ -1024,6 +1032,33 @@ def main(argv: list[str] | None = None) -> int:
                     f"cannot read dab summary {args.report}: {exc}"
                 ) from exc
             audit = relai_audit_from_dab_summary(raw)
+            payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(
+                    f"cannot write relai audit {args.json_out}: {reason}"
+                ) from exc
+            print(json.dumps({
+                "status": "ok",
+                "gate_status": audit["gate_status"],
+                "findings": len(audit["findings"]),
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
+        if args.command == "browsecomp-discover-import":
+            _validate_output_paths(args.json_out, None, None, {"report": args.report})
+            try:
+                raw = json.loads(
+                    args.report.read_text(encoding="utf-8"),
+                    object_pairs_hook=reject_duplicate_keys,
+                )
+            except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
+                raise InputError(
+                    f"cannot read browsecomp summary {args.report}: {exc}"
+                ) from exc
+            audit = relai_audit_from_browsecomp_summary(raw)
             payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
             try:
                 write_atomic(args.json_out, payload)

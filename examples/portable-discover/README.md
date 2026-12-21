@@ -19,10 +19,11 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../sanityharness/summary-sketch.json`](../sanityharness/summary-sketch.json) | `sanityharness-discover-import` | [SANITYHARNESS.md](../../integrations/SANITYHARNESS.md) |
 | [`../rsi-eval/run-summary-sketch.json`](../rsi-eval/run-summary-sketch.json) | `rsi-eval-discover-import` | [RSI_EVAL.md](../../integrations/RSI_EVAL.md) |
 | [`../dab/summary-sketch.json`](../dab/summary-sketch.json) | `dab-discover-import` | [DAB_DISCOVER.md](../../integrations/DAB_DISCOVER.md) |
+| [`../browsecomp/summary-sketch.json`](../browsecomp/summary-sketch.json) | `browsecomp-discover-import` | [BROWSECOMP_DISCOVER.md](../../integrations/BROWSECOMP_DISCOVER.md) |
 | [`../verdict/summary-sketch.json`](../verdict/summary-sketch.json) | `verdict-discover-import` | [VERDICT.md](../../integrations/VERDICT.md) |
 | [`../abstain/summary-sketch.json`](../abstain/summary-sketch.json) | `abstain-discover-import` | [ABSTAIN_DISCOVER.md](../../integrations/ABSTAIN_DISCOVER.md) |
 
-**Optional row builders** (compile partial rows → `schema_version` 1 summaries): DAB + SkillEvaluator on [KGA](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent); abstain on [ds-decision-agents](https://github.com/Rajkumar-Ravichandran/ds-decision-agents) and [gemma-chart-reliability-benchmark](https://github.com/Rajkumar-Ravichandran/gemma-chart-reliability-benchmark); Verdict on [Credit-Card-Tracker-App](https://github.com/Rajkumar-Ravichandran/Credit-Card-Tracker-App).
+**Optional row builders** (compile partial rows → `schema_version` 1 summaries): DAB, BrowseComp-Plus, and SkillEvaluator on [KGA](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent); abstain on [ds-decision-agents](https://github.com/Rajkumar-Ravichandran/ds-decision-agents) and [gemma-chart-reliability-benchmark](https://github.com/Rajkumar-Ravichandran/gemma-chart-reliability-benchmark); Verdict on [Credit-Card-Tracker-App](https://github.com/Rajkumar-Ravichandran/Credit-Card-Tracker-App).
 
 Harbor / Terminal-Bench path picker: [`integrations/TERMINAL_BENCH_COMPOSE.md`](../../integrations/TERMINAL_BENCH_COMPOSE.md). Terminal-Bench-only sketches: [`../terminal-bench/README.md`](../terminal-bench/README.md).
 

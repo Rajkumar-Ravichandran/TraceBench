@@ -32,6 +32,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | SanityHarness weighted eval | [SANITYHARNESS.md](SANITYHARNESS.md) | `sanityharness-discover-import` (portable `summary.json` task statuses) |
 | RSI Eval Harbor-family trials | [RSI_EVAL.md](RSI_EVAL.md) | `rsi-eval-discover-import` (portable per-trial verifier summary) |
 | DataAgentBench enterprise SQL | [DAB_DISCOVER.md](DAB_DISCOVER.md) | `dab-discover-import` (portable per-query `validate.py` summary) |
+| BrowseComp-Plus deep research | [BROWSECOMP_DISCOVER.md](BROWSECOMP_DISCOVER.md) | `browsecomp-discover-import` (offline judge aggregate + retriever label) |
 | Ledger abstain (GUI) | [EVIDENCE_LEDGERS.md](EVIDENCE_LEDGERS.md) | `evidence-ledger-baseline`, `evidence-ledger-score` |
 | Harness A/B | [WEBSITE_BENCH.md](WEBSITE_BENCH.md), [ROLLER.md](ROLLER.md), [CLAW_EVAL.md](CLAW_EVAL.md) | `harness-import-harbor-paired`, `harness-benchmark`, `claw-eval-discover-import` (Pass^3 portable summary) |
 | Session pairing | [AGENT_TRACE.md](AGENT_TRACE.md) | paste `context-pr-evidence` with agent-strace |
@@ -61,6 +62,7 @@ tracebench frontier-harness-discover-import examples/frontier-harness/run-summar
 tracebench sanityharness-discover-import examples/sanityharness/summary-sketch.json --json-out /tmp/sanityharness-discover.json
 tracebench rsi-eval-discover-import examples/rsi-eval/run-summary-sketch.json --json-out /tmp/rsi-eval-discover.json
 tracebench dab-discover-import examples/dab/summary-sketch.json --json-out /tmp/dab-discover.json
+tracebench browsecomp-discover-import examples/browsecomp/summary-sketch.json --json-out /tmp/browsecomp-discover.json
 tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch.json --json-out /tmp/skillevaluator-discover.json
 tracebench verdict-discover-import examples/verdict/summary-sketch.json --json-out /tmp/verdict-discover.json
 tracebench abstain-discover-import examples/abstain/summary-sketch.json --json-out /tmp/abstain-discover.json
