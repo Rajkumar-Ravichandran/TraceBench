@@ -60,7 +60,7 @@ tracebench sanityharness-discover-import examples/sanityharness/summary-sketch.j
 tracebench rsi-eval-discover-import examples/rsi-eval/run-summary-sketch.json --json-out /tmp/rsi-eval-discover.json
 tracebench dab-discover-import examples/dab/summary-sketch.json --json-out /tmp/dab-discover.json
 tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch.json --json-out /tmp/skillevaluator-discover.json
-# unittest: tests.test_portfolio_discover_smoke (all discover sketches)
+# unittest: tests.test_portfolio_discover_smoke (all discover sketches; index: examples/portable-discover/README.md)
 ```
 
 **Cross-repo abstain compose:** ds-decision + ChartScope `abstain_portfolio_export` + `evidence-ledger-score` share `false_successes` gates — tracker `github-portfolio/ABSTAIN_GATE_COMPOSE.md`.

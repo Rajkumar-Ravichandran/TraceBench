@@ -1,0 +1,27 @@
+# Portable discover import sketches
+
+CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes in TraceBench CI). Full stack: [`integrations/PORTFOLIO_EVALS.md`](../../integrations/PORTFOLIO_EVALS.md). Local mirror: `github-portfolio/PORTFOLIO_SMOKE.md`.
+
+| Sketch | CLI | Integration doc |
+|--------|-----|-----------------|
+| [`../autofa/discover-sketch.json`](../autofa/discover-sketch.json) | `autofa-discover-import` | [AUTOFA.md](../../integrations/AUTOFA.md) |
+| [`../agent-crop/events-sketch.jsonl`](../agent-crop/events-sketch.jsonl) | `agent-crop-discover-import` | [AGENT_CROP.md](../../integrations/AGENT_CROP.md) |
+| [`../tinman-openclaw/report-sketch.json`](../tinman-openclaw/report-sketch.json) | `tinman-openclaw-discover-import` | [TINMAN_OPENCLAW.md](../../integrations/TINMAN_OPENCLAW.md) |
+| [`../mcpmark/report-sketch.json`](../mcpmark/report-sketch.json) | `mcpmark-discover-import` | [MCPMARK.md](../../integrations/MCPMARK.md) |
+| [`../evalview/diff-sketch.json`](../evalview/diff-sketch.json) | `evalview-discover-import` | [EVALVIEW.md](../../integrations/EVALVIEW.md) |
+| [`../agent-skills-eval/report-sketch.json`](../agent-skills-eval/report-sketch.json) | `agent-skills-eval-discover-import` | [AGENT_SKILLS_EVAL.md](../../integrations/AGENT_SKILLS_EVAL.md) |
+| [`../skillgrade/summary-sketch.json`](../skillgrade/summary-sketch.json) | `skillgrade-discover-import` | [SKILLGRADE.md](../../integrations/SKILLGRADE.md) |
+| [`../skillevaluator/summary-sketch.json`](../skillevaluator/summary-sketch.json) | `skillevaluator-discover-import` | [SKILLEVALUATOR_DISCOVER.md](../../integrations/SKILLEVALUATOR_DISCOVER.md) |
+| [`../harbor/run-summary-sketch.json`](../harbor/run-summary-sketch.json) | `harbor-run-discover-import` | [HARBOR_RUN_DISCOVER.md](../../integrations/HARBOR_RUN_DISCOVER.md) |
+| [`../tau2/run-summary-sketch.json`](../tau2/run-summary-sketch.json) | `tau2-discover-import` | [TAU2_BENCH.md](../../integrations/TAU2_BENCH.md) |
+| [`../claw-eval/pass3-summary-sketch.json`](../claw-eval/pass3-summary-sketch.json) | `claw-eval-discover-import` | [CLAW_EVAL.md](../../integrations/CLAW_EVAL.md) |
+| [`../frontier-harness/run-summary-sketch.json`](../frontier-harness/run-summary-sketch.json) | `frontier-harness-discover-import` | [FRONTIER_HARNESS.md](../../integrations/FRONTIER_HARNESS.md) |
+| [`../sanityharness/summary-sketch.json`](../sanityharness/summary-sketch.json) | `sanityharness-discover-import` | [SANITYHARNESS.md](../../integrations/SANITYHARNESS.md) |
+| [`../rsi-eval/run-summary-sketch.json`](../rsi-eval/run-summary-sketch.json) | `rsi-eval-discover-import` | [RSI_EVAL.md](../../integrations/RSI_EVAL.md) |
+| [`../dab/summary-sketch.json`](../dab/summary-sketch.json) | `dab-discover-import` | [DAB_DISCOVER.md](../../integrations/DAB_DISCOVER.md) |
+
+Harbor / Terminal-Bench path picker: [`integrations/TERMINAL_BENCH_COMPOSE.md`](../../integrations/TERMINAL_BENCH_COMPOSE.md). Terminal-Bench-only sketches: [`../terminal-bench/README.md`](../terminal-bench/README.md).
+
+```bash
+PYTHONPATH=src python3 -m unittest tests.test_portfolio_discover_smoke -v
+```
