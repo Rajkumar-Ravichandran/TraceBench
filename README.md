@@ -24,6 +24,7 @@ Its focus is **trace evidence**: compare the tool actions and recorded outcomes 
 - **Evidence Ledgers trend** (abstain vs false success on compressed GUI trajectories): deterministic scorer via [integrations/EVIDENCE_LEDGERS.md](integrations/EVIDENCE_LEDGERS.md) and `tracebench evidence-ledger-score`.
 - **Hindsight trend** (isolated memory banks + session feedback): synthetic OTLP recall suites and offline session aggregates — [integrations/HINDSIGHT.md](integrations/HINDSIGHT.md).
 - **Tinman OpenClaw Eval** (security probe JSON): failed attack rows → RELAI discover — [integrations/TINMAN_OPENCLAW.md](integrations/TINMAN_OPENCLAW.md).
+- **Agent Evaluation Platform** (GeneralCase JSONL): `required_answer_facts` → context evidence gates — [integrations/AGENT_EVAL_PLATFORM.md](integrations/AGENT_EVAL_PLATFORM.md).
 
 ## Quick start
 

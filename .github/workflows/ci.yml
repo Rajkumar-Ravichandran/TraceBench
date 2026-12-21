@@ -31,6 +31,13 @@ jobs:
         run: |
           tracebench tinman-openclaw-discover-import examples/tinman-openclaw/report-sketch.json \
             --json-out /tmp/tinman-discover.json
+      - name: Agent eval platform context import smoke
+        run: |
+          tracebench general-case-context-import \
+            examples/agent-eval-platform/tool-calling-sketch.jsonl \
+            --benchmark-id agent-eval-platform-ci \
+            --json-out /tmp/general-context.json
+          tracebench context-benchmark /tmp/general-context.json
       - name: WebsiteBench harbor import smoke
         run: |
           tracebench harness-import-harbor-paired examples/harbor/websitebench-paired-sketch.json \
