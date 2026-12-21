@@ -93,6 +93,19 @@
       ]
     },
     {
+      "case_id": "supply-chain-ladder",
+      "fixture_id": "supply-chain-ladder",
+      "node_ids": [
+        "decision:third-party-policy",
+        "doc:supply-runbook",
+        "trace:sbom-audit-2025-12"
+      ],
+      "required_evidence": [
+        "doc:supply-runbook",
+        "trace:sbom-audit-2025-12"
+      ]
+    },
+    {
       "case_id": "fraud-oncall-ladder",
       "fixture_id": "incident-ladder",
       "node_ids": [
@@ -203,7 +216,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 42
+    "total_tasks": 45
   },
   "task_results": [
     {
@@ -310,6 +323,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "config-drift-ladder:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "supply-chain-ladder:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "supply-chain-ladder:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "supply-chain-ladder:need_graph_evidence"
     },
     {
       "category_id": "agent-context-graph",
