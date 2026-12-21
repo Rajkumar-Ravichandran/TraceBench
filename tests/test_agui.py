@@ -87,6 +87,85 @@ def test_interleaved_tool_lifecycles_do_not_pass_strict_order(tmp_path: Path) ->
     assert "boundaries" in assertion["message"]
 
 
+def test_parallel_tools_before_join_uses_agui_event_order_without_inventing_time(
+    tmp_path: Path,
+) -> None:
+    base = {
+        "schema_version": 1,
+        "id": "agui-parallel",
+        "cases": [{"id": "run-1", "assertions": [{
+            "type": "parallel_tools_before_join",
+            "tools": ["worker_a", "worker_b"],
+            "join_tool": "merge",
+        }]}],
+    }
+
+    def evaluate(events: list[dict], assertion: dict | None = None) -> dict:
+        suite = json.loads(json.dumps(base))
+        if assertion is not None:
+            suite["cases"][0]["assertions"][0].update(assertion)
+        trace = load_trace_file(_write_events(tmp_path, _run(*events)))[0]
+        return score(suite, [trace])["cases"][0]["assertions"][0]
+
+    overlapping = [
+        {"type": "TOOL_CALL_START", "toolCallId": "a", "toolCallName": "worker_a"},
+        {"type": "TOOL_CALL_START", "toolCallId": "b", "toolCallName": "worker_b"},
+        {"type": "TOOL_CALL_END", "toolCallId": "b"},
+        {"type": "TOOL_CALL_END", "toolCallId": "a"},
+        {"type": "TOOL_CALL_START", "toolCallId": "join", "toolCallName": "merge"},
+        {"type": "TOOL_CALL_END", "toolCallId": "join"},
+        {"type": "RUN_FINISHED", "runId": "run-1", "outcome": {"type": "success"}},
+    ]
+    result = evaluate(overlapping)
+    assert result["status"] == "pass", result
+    assert result["overlap_event_steps"] == 1
+    assert result["join_delay_event_steps"] == 1
+    assert "duration is unavailable" in result["message"]
+    assert "overlap_ms" not in result
+
+    sequential = [
+        {"type": "TOOL_CALL_START", "toolCallId": "a", "toolCallName": "worker_a"},
+        {"type": "TOOL_CALL_END", "toolCallId": "a"},
+        {"type": "TOOL_CALL_START", "toolCallId": "b", "toolCallName": "worker_b"},
+        {"type": "TOOL_CALL_END", "toolCallId": "b"},
+        {"type": "TOOL_CALL_START", "toolCallId": "join", "toolCallName": "merge"},
+        {"type": "TOOL_CALL_END", "toolCallId": "join"},
+        {"type": "RUN_FINISHED", "runId": "run-1", "outcome": {"type": "success"}},
+    ]
+    no_overlap = evaluate(sequential)
+    assert no_overlap["status"] == "fail"
+    assert "did not overlap" in no_overlap["message"]
+
+    early_join = [
+        {"type": "TOOL_CALL_START", "toolCallId": "a", "toolCallName": "worker_a"},
+        {"type": "TOOL_CALL_START", "toolCallId": "b", "toolCallName": "worker_b"},
+        {"type": "TOOL_CALL_START", "toolCallId": "join", "toolCallName": "merge"},
+        {"type": "TOOL_CALL_END", "toolCallId": "b"},
+        {"type": "TOOL_CALL_END", "toolCallId": "a"},
+        {"type": "TOOL_CALL_END", "toolCallId": "join"},
+        {"type": "RUN_FINISHED", "runId": "run-1", "outcome": {"type": "success"}},
+    ]
+    join_before_workers = evaluate(early_join)
+    assert join_before_workers["status"] == "fail"
+    assert "before every worker" in join_before_workers["message"]
+
+    duration_unknown = evaluate(overlapping, {"min_overlap_ms": 0.1})
+    assert duration_unknown["status"] == "not_evaluable"
+    assert "cannot measure a minimum duration" in duration_unknown["message"]
+
+    incomplete = [
+        {"type": "TOOL_CALL_START", "toolCallId": "a", "toolCallName": "worker_a"},
+        {"type": "TOOL_CALL_START", "toolCallId": "b", "toolCallName": "worker_b"},
+        {"type": "TOOL_CALL_END", "toolCallId": "b"},
+        {"type": "TOOL_CALL_START", "toolCallId": "join", "toolCallName": "merge"},
+        {"type": "TOOL_CALL_END", "toolCallId": "join"},
+        {"type": "RUN_FINISHED", "runId": "run-1", "outcome": {"type": "success"}},
+    ]
+    missing_boundary = evaluate(incomplete)
+    assert missing_boundary["status"] == "not_evaluable"
+    assert "complete AG-UI event-order boundaries" in missing_boundary["message"]
+
+
 def test_expands_agui_tool_call_chunks_without_fake_timing(tmp_path: Path) -> None:
     events = _run(
         {"type": "TOOL_CALL_CHUNK", "toolCallId": "chunk-1", "toolCallName": "lookup", "delta": '{"key":'},
