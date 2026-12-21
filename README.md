@@ -185,6 +185,8 @@ The fixture is synthetic. It does not start an A2A client or prove that remote a
 
 An evaluation suite is a versioned JSON file. Each case ID must match a trace attribute named `tracebench.case_id` or `test.case_id`. Each case contains deterministic assertions:
 
+Cases can also include optional string `dimensions`, such as `{"runtime":"local","task":"retrieval"}`. The JSON score summary groups assertion counts and pass rates by each dimension value. It reports cases without a value as `unlabelled_cases`; those cases do not enter that dimension's groups. Rates use assertions as the denominator, and `not_evaluable` assertions remain visible and do not count as passes. Dimensions describe benchmark cases. They do not infer labels from trace content.
+
 | Assertion | What it proves |
 | --- | --- |
 | `required_tool` | A named tool span occurred. |

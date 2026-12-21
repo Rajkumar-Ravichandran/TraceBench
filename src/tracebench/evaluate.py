@@ -205,6 +205,17 @@ def load_suite(path: str | Path) -> dict[str, Any]:
             raise InputError(f"duplicate evaluation case id: {case_id}")
         seen_cases.add(case_id)
         case["id"] = case_id
+        dimensions = case.get("dimensions", {})
+        if not isinstance(dimensions, dict) or any(
+            not isinstance(key, str) or not key.strip()
+            or not isinstance(value, str) or not value.strip()
+            for key, value in dimensions.items()
+        ):
+            raise InputError(f"case {case_id} dimensions must map non-empty strings to non-empty strings")
+        normalized_dimensions = {key.strip(): value.strip() for key, value in dimensions.items()}
+        if len(normalized_dimensions) != len(dimensions):
+            raise InputError(f"case {case_id} has duplicate dimensions after whitespace normalization")
+        case["dimensions"] = normalized_dimensions
         assertions = case.get("assertions")
         if not isinstance(assertions, list) or not assertions:
             raise InputError(f"case {case_id} must contain a non-empty assertions array")
@@ -1224,6 +1235,7 @@ def score(
             results = [_score_assertion(trace, assertion, i, redact_keys) for i, assertion in enumerate(case["assertions"], 1)]
         case_result = {
             "id": case_id,
+            "dimensions": case.get("dimensions", {}),
             "trace_id": trace_id,
             "orphan_span_ids": orphan_span_ids,
             "assertions": results,
@@ -1256,6 +1268,35 @@ def score(
     passed = sum(result["status"] == "pass" for result in flattened)
     failed = sum(result["status"] == "fail" for result in flattened)
     not_evaluable = sum(result["status"] == "not_evaluable" for result in flattened)
+    dimension_summary = {}
+    for dimension in sorted({key for case in suite["cases"] for key in case.get("dimensions", {})}):
+        groups: dict[str, list[dict[str, Any]]] = {}
+        unlabelled_cases = 0
+        for case_spec, case_result in zip(suite["cases"], cases_out, strict=True):
+            value = case_spec.get("dimensions", {}).get(dimension)
+            if value is None:
+                unlabelled_cases += 1
+                continue
+            groups.setdefault(value, []).extend(case_result["assertions"])
+        dimension_summary[dimension] = {
+            "unlabelled_cases": unlabelled_cases,
+            "groups": {
+                value: {
+                    "cases": sum(
+                        case_spec.get("dimensions", {}).get(dimension) == value
+                        for case_spec in suite["cases"]
+                    ),
+                    "assertions": len(results),
+                    "passed": sum(item["status"] == "pass" for item in results),
+                    "failed": sum(item["status"] == "fail" for item in results),
+                    "not_evaluable": sum(item["status"] == "not_evaluable" for item in results),
+                    "pass_rate": round(
+                        sum(item["status"] == "pass" for item in results) / len(results), 6
+                    ) if results else 0.0,
+                }
+                for value, results in sorted(groups.items())
+            },
+        }
     report = {
         "schema_version": 1,
         "suite_id": suite["id"],
@@ -1270,6 +1311,7 @@ def score(
             "extra_case_ids": extra_case_ids,
             "pass_rate": round(passed / len(flattened), 6) if flattened else 0.0,
             "status": "fail" if failed or not_evaluable or extra_case_ids else "pass",
+            **({"dimensions": dimension_summary} if dimension_summary else {}),
         },
         "cases": cases_out,
     }
