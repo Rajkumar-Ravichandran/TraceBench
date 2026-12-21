@@ -23,6 +23,7 @@ Its focus is **trace evidence**: compare the tool actions and recorded outcomes 
 - **Roller trend** (harness collect + bench-report): paired harness stats via [integrations/ROLLER.md](integrations/ROLLER.md) and existing `harness-import-harbor-paired`.
 - **Evidence Ledgers trend** (abstain vs false success on compressed GUI trajectories): deterministic scorer via [integrations/EVIDENCE_LEDGERS.md](integrations/EVIDENCE_LEDGERS.md) and `tracebench evidence-ledger-score`.
 - **Hindsight trend** (isolated memory banks + session feedback): synthetic OTLP recall suites and offline session aggregates — [integrations/HINDSIGHT.md](integrations/HINDSIGHT.md).
+- **Tinman OpenClaw Eval** (security probe JSON): failed attack rows → RELAI discover — [integrations/TINMAN_OPENCLAW.md](integrations/TINMAN_OPENCLAW.md).
 
 ## Quick start
 

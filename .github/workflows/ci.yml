@@ -27,6 +27,10 @@ jobs:
         run: |
           tracebench context-relai-export examples/kga-sql-context-smoke.json \
             --json-out /tmp/relai-audit.json --bootstrap 100
+      - name: Tinman OpenClaw discover import smoke
+        run: |
+          tracebench tinman-openclaw-discover-import examples/tinman-openclaw/report-sketch.json \
+            --json-out /tmp/tinman-discover.json
       - name: WebsiteBench harbor import smoke
         run: |
           tracebench harness-import-harbor-paired examples/harbor/websitebench-paired-sketch.json \

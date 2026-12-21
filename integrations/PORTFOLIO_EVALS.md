@@ -20,6 +20,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | Need graphs (no judge) | [PROACTIVE_INQUIRER.md](PROACTIVE_INQUIRER.md) | optional `evidence_need_graph` on cases |
 | Discover audits | [AGENT_EVAL_LOOP.md](AGENT_EVAL_LOOP.md), [PORTFOLIO_RELAI_STACK.md](PORTFOLIO_RELAI_STACK.md) | `context-relai-export`, Alerts-compatible JSON |
 | AutoFA / agent-crop cards | [AUTOFA.md](AUTOFA.md), [AGENT_CROP.md](AGENT_CROP.md) | `autofa-discover-import`, `agent-crop-discover-import` |
+| OpenClaw security reports | [TINMAN_OPENCLAW.md](TINMAN_OPENCLAW.md), [CLAW_EVAL.md](CLAW_EVAL.md) | `tinman-openclaw-discover-import` + Pass^3 harness |
 | Ledger abstain (GUI) | [EVIDENCE_LEDGERS.md](EVIDENCE_LEDGERS.md) | `evidence-ledger-baseline`, `evidence-ledger-score` |
 | Harness A/B | [WEBSITE_BENCH.md](WEBSITE_BENCH.md), [ROLLER.md](ROLLER.md), [CLAW_EVAL.md](CLAW_EVAL.md) | `harness-import-harbor-paired`, `harness-benchmark` |
 | Session pairing | [AGENT_TRACE.md](AGENT_TRACE.md) | paste `context-pr-evidence` with agent-strace |
