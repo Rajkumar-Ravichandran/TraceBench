@@ -68,12 +68,12 @@ def _validate_output_paths(
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="tracebench", description="Evaluate saved OTLP or ATIF agent traces offline."
+        prog="tracebench", description="Evaluate saved OTLP, ATIF, or AG-UI agent traces offline."
     )
     parser.add_argument("--version", action="version", version=f"tracebench {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    validate = commands.add_parser("validate", help="validate an OTLP JSON or ATIF v2 export")
+    validate = commands.add_parser("validate", help="validate an OTLP, ATIF v2, or AG-UI event export")
     validate.add_argument("traces", type=Path)
 
     commands.add_parser(
@@ -270,6 +270,7 @@ def main(argv: list[str] | None = None) -> int:
                 "cases": sorted(trace.case_id for trace in traces if trace.case_id),
                 "format": traces[0].source_format if traces else "unknown",
                 "trajectories": len(traces) if traces and traces[0].source_format == "atif-v2" else 0,
+                "runs": len(traces) if traces and traces[0].source_format == "ag-ui-v1" else 0,
                 "sessions": len({trace.session_id for trace in traces if trace.session_id}),
             }, sort_keys=True))
             return 0

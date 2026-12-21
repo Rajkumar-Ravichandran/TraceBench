@@ -100,6 +100,12 @@ tracebench score --suite examples/atif-compaction-suite.json \
 ```
 
 The reader checks populated manifest fields, trajectory-before-step ordering, and ascending step IDs. Timing checks return `not_evaluable` when ATIF omits a step or action start or end time. TraceBench does not infer timing or download external output blobs. This adapter maps the ATIF fields used by TraceBench; it is not a full ATIF conformance validator.
+
+### AG-UI 1.0 event input
+
+TraceBench reads saved [AG-UI 1.0 event streams](https://docs.ag-ui.com/concepts/events) in a JSON event array, JSONL, or SSE `data:` lines. It groups runs by `RUN_STARTED` and a terminal event. It maps each `runId` to a suite case ID, then maps tool calls, argument deltas and chunks, tool results, and completed assistant text into the normal assertion model. It does not validate full AG-UI conformance.
+
+AG-UI event order is not elapsed time. The adapter keeps event positions separate from timestamps. `ordered_tools` can pass only when complete tool start and end events prove strict order. Latency, overlap, and async timing checks are not evaluable. `no_tool_errors` and `approval_before_tool` are not evaluable because AG-UI does not define common tool error or approval outcome fields. A run error or incomplete message cannot produce a normal final-response match.
 Step IDs accept JSON integers and decimal-string integers. Other string forms, booleans, and non-positive values are invalid.
 
 ### Agent trace archive economics

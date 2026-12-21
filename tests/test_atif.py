@@ -508,6 +508,7 @@ def test_reads_and_consolidates_official_atif_event_log(
         "status": "valid",
         "traces": 1,
         "trajectories": 1,
+        "runs": 0,
     }
 
 
