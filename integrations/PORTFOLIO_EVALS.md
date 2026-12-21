@@ -38,6 +38,10 @@ tracebench harness-import-harbor-paired examples/roller/wildclaw-paired-sketch.j
 tracebench harness-benchmark /tmp/h.json --bootstrap 100
 tracebench evidence-ledger-baseline --inputs examples/evidence-ledgers/inputs.jsonl --json-out /tmp/evidence-pred.jsonl
 tracebench evidence-ledger-score --inputs examples/evidence-ledgers/inputs.jsonl --labels examples/evidence-ledgers/labels.jsonl /tmp/evidence-pred.jsonl --json-out /tmp/evidence-report.json
+tracebench general-case-context-import examples/agent-eval-platform/tool-calling-sketch.jsonl --benchmark-id smoke --json-out /tmp/general-context.json
+tracebench mcpmark-discover-import examples/mcpmark/report-sketch.json --json-out /tmp/mcpmark-discover.json
+tracebench evalview-discover-import examples/evalview/diff-sketch.json --json-out /tmp/evalview-discover.json
+# unittest: tests.test_portfolio_discover_smoke (all discover sketches)
 ```
 
 **Cross-repo abstain compose:** ds-decision + ChartScope `abstain_portfolio_export` + `evidence-ledger-score` share `false_successes` gates — tracker `github-portfolio/ABSTAIN_GATE_COMPOSE.md`.
