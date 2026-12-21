@@ -46,6 +46,12 @@ def load_harness_benchmark(path: str | Path) -> dict[str, Any]:
     return value
 
 
+def validate_harness_benchmark(value: dict[str, Any]) -> dict[str, Any]:
+    """Validate an in-memory harness benchmark document."""
+    _validate(value)
+    return value
+
+
 def _text(value: Any) -> bool:
     if not isinstance(value, str) or not value.strip():
         return False
