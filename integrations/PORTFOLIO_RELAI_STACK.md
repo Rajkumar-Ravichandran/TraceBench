@@ -24,6 +24,7 @@ flowchart LR
   TINMAN["tinman-openclaw-discover-import"] --> DISC
   MCPMARK["mcpmark-discover-import"] --> DISC
   EVALVIEW["evalview-discover-import"] --> DISC
+  SKILLSEVAL["agent-skills-eval-discover-import"] --> DISC
 ```
 
 Optional offline discover: [AutoFA](AUTOFA.md) failure cards and [agent-crop](AGENT_CROP.md) local `events.jsonl` friction map into the same audit JSON as pinned `context-relai-export`.
@@ -60,7 +61,7 @@ node scripts/feed_health_gates.mjs --report /tmp/source-health.json \
 | Gate status | `gate_status` | `gate_status` |
 | Findings | `findings[]` with `excerpts[].redacted_text` | same |
 | Producer | `tracebench.context-relai-export` | `alerts.feed-health-relai-export` |
-| Offline discover cards | `tracebench.autofa-discover-import`, `tracebench.agent-crop-discover-import`, `tracebench.tinman-openclaw-discover-import`, `tracebench.mcpmark-discover-import`, `tracebench.evalview-discover-import` | — |
+| Offline discover cards | `tracebench.autofa-discover-import`, `tracebench.agent-crop-discover-import`, `tracebench.tinman-openclaw-discover-import`, `tracebench.mcpmark-discover-import`, `tracebench.evalview-discover-import`, `tracebench.agent-skills-eval-discover-import` | — |
 
 Neither bundle replaces Harbor frozen evals ([AGENT_EVAL_LOOP.md](AGENT_EVAL_LOOP.md)). They give discover workflows **redacted, deterministic** evidence to cite when drafting scenarios.
 

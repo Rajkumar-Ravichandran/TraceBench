@@ -1,0 +1,28 @@
+{
+  "run_id": "agent-skills-eval-sketch-v1",
+  "skill_slug": "agent-qa-evidence",
+  "summary": {
+    "with_skill_failed_evals": 1,
+    "without_skill_failed_evals": 0,
+    "delta_pass_rate": -0.08
+  },
+  "evals": [
+    {
+      "eval_slug": "case-01",
+      "mode": "with_skill",
+      "grading_summary": {"passed": 2, "failed": 1, "total": 3},
+      "failed_assertions": [
+        {
+          "text": "Answer cites the retrieved policy paragraph",
+          "evidence": "Model summary had no policy_id or quote span"
+        }
+      ]
+    },
+    {
+      "eval_slug": "case-01",
+      "mode": "without_skill",
+      "grading_summary": {"passed": 3, "failed": 0, "total": 3},
+      "failed_assertions": []
+    }
+  ]
+}

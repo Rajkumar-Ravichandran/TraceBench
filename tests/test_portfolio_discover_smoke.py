@@ -34,6 +34,13 @@ CASES: list[tuple[str, list[str]]] = [
     ),
     ("mcpmark", ["mcpmark-discover-import", str(ROOT / "examples/mcpmark/report-sketch.json")]),
     ("evalview", ["evalview-discover-import", str(ROOT / "examples/evalview/diff-sketch.json")]),
+    (
+        "agent-skills-eval",
+        [
+            "agent-skills-eval-discover-import",
+            str(ROOT / "examples/agent-skills-eval/report-sketch.json"),
+        ],
+    ),
 ]
 
 
