@@ -1,0 +1,58 @@
+# Portfolio RELAI / discover stack
+
+Three repos emit **compatible discover-shaped audit JSON** without calling RELAI Harbor or LLM graders in CI.
+
+```mermaid
+flowchart LR
+  subgraph pinned ["Pinned regression"]
+    TB_CTX["TraceBench context-benchmark"]
+    TB_RELAI["tracebench context-relai-export"]
+    FEED["Alerts feed_health_gates"]
+    FEED_RELAI["--relai-out"]
+  end
+  subgraph discover ["Human / RELAI discover"]
+    DISC["agent-eval-loop discover"]
+  end
+  KGA["KGA export_tracebench_context"] --> TB_CTX
+  TB_CTX --> TB_RELAI
+  TB_RELAI --> DISC
+  SWEEP["source-health.json"] --> FEED
+  FEED --> FEED_RELAI
+  FEED_RELAI --> DISC
+```
+
+## Commands
+
+**Tool-output retention (warehouse / SQL agents):**
+
+```bash
+# From knowledge-graph-data-agent: eval/export_tracebench_context.py → benchmark.json
+tracebench context-benchmark benchmark.json --json-out /tmp/ctx-report.json
+tracebench context-relai-export benchmark.json --json-out /tmp/ctx-relai-audit.json
+```
+
+**Feed sweep metadata (dashboard agents):**
+
+```bash
+# Near-Real-Time-Alerts
+node scripts/analyze_source_history.mjs --memory-dir memory --out /tmp/source-health.json
+node scripts/feed_health_gates.mjs --report /tmp/source-health.json \
+  --gates examples/feed-health-gates.json --relai-out /tmp/feed-relai-audit.json
+```
+
+**Coding-agent PRs (session vs regression):**
+
+- Session: `agent-strace review` ([AGENT_TRACE.md](AGENT_TRACE.md))
+- Regression: paste `tracebench context-pr-evidence` markdown into the PR
+
+## JSON shape (shared ideas)
+
+| Field | TraceBench `context-relai-export` | Alerts `--relai-out` |
+|-------|-------------------------------------|----------------------|
+| Gate status | `gate_status` | `gate_status` |
+| Findings | `findings[]` with `excerpts[].redacted_text` | same |
+| Producer | `tracebench.context-relai-export` | `alerts.feed-health-relai-export` |
+
+Neither bundle replaces Harbor frozen evals ([AGENT_EVAL_LOOP.md](AGENT_EVAL_LOOP.md)). They give discover workflows **redacted, deterministic** evidence to cite when drafting scenarios.
+
+Ledger: `github-portfolio/TREND_LEDGER.jsonl`. Index: `github-portfolio/EVAL_STACK.md`.
