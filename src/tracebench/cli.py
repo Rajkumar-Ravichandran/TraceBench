@@ -8,43 +8,33 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .archive_benchmark import evaluate_archive_benchmark, render_archive_html
-from .context_benchmark import evaluate_benchmark, load_benchmark, render_context_html
-from .evidence_aware_compress import augment_benchmark_with_log_dedupe
-from .pr_evidence import render_context_validation_markdown
-from .agent_crop_discover_import import relai_audit_from_agent_crop_events
-from .autofa_discover_import import relai_audit_from_autofa_discover
-from .tinman_openclaw_discover_import import relai_audit_from_tinman_openclaw_report
-from .general_case_context_import import (
-    general_cases_to_context_benchmark,
-    load_general_case_jsonl,
-)
-from .mcpmark_discover_import import relai_audit_from_mcpmark_report
-from .evalview_discover_import import relai_audit_from_evalview_diff
-from .agent_skills_eval_discover_import import relai_audit_from_agent_skills_eval_report
-from .skillgrade_discover_import import relai_audit_from_skillgrade_summary
-from .harbor_run_discover_import import relai_audit_from_harbor_run_summary
-from .tau2_discover_import import relai_audit_from_tau2_run_summary
-from .claw_eval_discover_import import relai_audit_from_claw_eval_summary
-from .frontier_harness_discover_import import relai_audit_from_frontier_harness_summary
-from .sanityharness_discover_import import relai_audit_from_sanityharness_summary
-from .rsi_eval_discover_import import relai_audit_from_rsi_eval_summary
-from .browsecomp_discover_import import relai_audit_from_browsecomp_summary
-from .dab_discover_import import relai_audit_from_dab_summary
-from .skillevaluator_discover_import import relai_audit_from_skillevaluator_summary
-from .verdict_discover_import import relai_audit_from_verdict_summary
 from .abstain_discover_import import relai_audit_from_abstain_summary
 from .acg_discover_import import relai_audit_from_acg_summary
+from .agent_crop_discover_import import relai_audit_from_agent_crop_events
+from .agent_skills_eval_discover_import import relai_audit_from_agent_skills_eval_report
+from .archive_benchmark import evaluate_archive_benchmark, render_archive_html
+from .autofa_discover_import import relai_audit_from_autofa_discover
+from .browsecomp_discover_import import relai_audit_from_browsecomp_summary
+from .claw_eval_discover_import import relai_audit_from_claw_eval_summary
+from .context_benchmark import evaluate_benchmark, load_benchmark, render_context_html
+from .context_mode_report import evaluate_context_mode_report, render_context_mode_html
+from .dab_discover_import import relai_audit_from_dab_summary
+from .errors import InputError, TraceBenchError
+from .evaluate import capabilities, compare, evaluate_file, load_suite
+from .evalview_discover_import import relai_audit_from_evalview_diff
+from .evidence_aware_compress import augment_benchmark_with_log_dedupe
 from .evidence_ledger import (
     load_jsonl_rows,
     score_evidence_ledger_predictions,
     write_baseline_predictions,
 )
-from .relai_export import export_relai_trace_audit
-from .context_mode_report import evaluate_context_mode_report, render_context_mode_html
-from .errors import InputError, TraceBenchError
-from .evaluate import capabilities, compare, evaluate_file, load_suite
+from .frontier_harness_discover_import import relai_audit_from_frontier_harness_summary
+from .general_case_context_import import (
+    general_cases_to_context_benchmark,
+    load_general_case_jsonl,
+)
 from .harbor_paired_import import harbor_paired_to_harness_benchmark
+from .harbor_run_discover_import import relai_audit_from_harbor_run_summary
 from .harness2_import import (
     harness2_summaries_to_sequence_benchmark,
     load_harness2_summaries,
@@ -55,18 +45,17 @@ from .harness_benchmark import (
     render_harness_html,
     validate_harness_benchmark,
 )
-from .jsonutil import DuplicateJSONKeyError, reject_duplicate_keys
 from .hindsight_session_report import (
     evaluate_hindsight_sessions,
     render_hindsight_html,
 )
-from .sequential_harness_benchmark import (
-    evaluate_sequential_harness_benchmark,
-    load_sequential_harness_benchmark,
-    render_sequential_harness_html,
-)
+from .jsonutil import DuplicateJSONKeyError, reject_duplicate_keys
+from .mcpmark_discover_import import relai_audit_from_mcpmark_report
+from .noca_import import noca_to_atif
 from .otel import load_trace_file
 from .otel_evaluations import summarize_evaluation_events
+from .pr_evidence import render_context_validation_markdown
+from .relai_export import export_relai_trace_audit
 from .report import write_atomic, write_html, write_json, write_junit
 from .report_diff import diff_score_reports, load_score_report
 from .retrieval_benchmark import (
@@ -75,12 +64,19 @@ from .retrieval_benchmark import (
     load_retrieval_results,
     render_retrieval_html,
 )
+from .rsi_eval_discover_import import relai_audit_from_rsi_eval_summary
+from .sanityharness_discover_import import relai_audit_from_sanityharness_summary
 from .sequential_harness_benchmark import (
     evaluate_sequential_harness_benchmark,
     load_sequential_harness_benchmark,
     render_sequential_harness_html,
 )
+from .skillevaluator_discover_import import relai_audit_from_skillevaluator_summary
+from .skillgrade_discover_import import relai_audit_from_skillgrade_summary
+from .tau2_discover_import import relai_audit_from_tau2_run_summary
+from .tinman_openclaw_discover_import import relai_audit_from_tinman_openclaw_report
 from .triage import render_triage_html, triage_comparisons
+from .verdict_discover_import import relai_audit_from_verdict_summary
 from .worktree_audit import audit_worktrees
 
 
@@ -130,6 +126,15 @@ def _parser() -> argparse.ArgumentParser:
 
     validate = commands.add_parser("validate", help="validate an OTLP, ATIF v2, or AG-UI event export")
     validate.add_argument("traces", type=Path)
+
+    noca_import = commands.add_parser(
+        "noca-import",
+        help="convert NOCA task events to privacy-minimized ATIF v2 trajectories",
+    )
+    noca_import.add_argument("events", type=Path)
+    noca_import.add_argument("--case-id", required=True)
+    noca_import.add_argument("--task-id", help="check the task ID in the NOCA CLI envelope")
+    noca_import.add_argument("--atif-out", type=Path, required=True)
 
     evaluation_events = commands.add_parser(
         "evaluation-events",
@@ -559,6 +564,24 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "capabilities":
             print(json.dumps(capabilities(), sort_keys=True, separators=(",", ":")))
+            return 0
+        if args.command == "noca-import":
+            if _same_path(args.events, args.atif_out):
+                raise InputError("ATIF output must not overwrite the NOCA event input")
+            payload = noca_to_atif(args.events, case_id=args.case_id, task_id=args.task_id)
+            try:
+                args.atif_out.parent.mkdir(parents=True, exist_ok=True)
+                if args.atif_out.is_dir():
+                    raise InputError(f"cannot write ATIF output {args.atif_out}: Is a directory")
+                write_atomic(args.atif_out, payload)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(f"cannot write ATIF output {args.atif_out}: {reason}") from exc
+            print(json.dumps({
+                "status": "ok",
+                "case_id": args.case_id,
+                "out": str(args.atif_out),
+            }, sort_keys=True))
             return 0
         if args.command == "worktree-audit":
             report = audit_worktrees(args.manifest, args.repo)
