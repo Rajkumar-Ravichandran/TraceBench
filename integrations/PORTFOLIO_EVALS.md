@@ -25,6 +25,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | Golden tool snapshots | [EVALVIEW.md](EVALVIEW.md) | `evalview-discover-import` (portable golden diff JSON) |
 | Agent Skills rubrics | [AGENT_SKILLS_EVAL.md](AGENT_SKILLS_EVAL.md) | `agent-skills-eval-discover-import` (portable grading summary JSON) |
 | Skill eval.yaml harness | [SKILLGRADE.md](SKILLGRADE.md) | `skillgrade-discover-import` (portable task pass_rate summary) |
+| Terminal-Bench / Harbor ecosystem | [TERMINAL_BENCH_COMPOSE.md](TERMINAL_BENCH_COMPOSE.md) | import path picker (Harbor run vs RSI Eval vs paired WebsiteBench) |
 | Harbor run failures | [HARBOR_RUN_DISCOVER.md](HARBOR_RUN_DISCOVER.md) | `harbor-run-discover-import` (portable per-task success summary) |
 | τ-bench tool–user tasks | [TAU2_BENCH.md](TAU2_BENCH.md) | `tau2-discover-import` (portable simulation summary by domain/language) |
 | FrontierHarness CLI configs | [FRONTIER_HARNESS.md](FRONTIER_HARNESS.md) | `frontier-harness-discover-import` (portable per-task pass/fail summary) |
