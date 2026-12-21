@@ -236,6 +236,19 @@
       ]
     },
     {
+      "case_id": "encryption-key-ladder",
+      "fixture_id": "encryption-key-ladder",
+      "node_ids": [
+        "decision:encryption-key-policy",
+        "doc:encryption-runbook",
+        "trace:key-rotation-audit-2025-12"
+      ],
+      "required_evidence": [
+        "doc:encryption-runbook",
+        "trace:key-rotation-audit-2025-12"
+      ]
+    },
+    {
       "case_id": "fraud-oncall-ladder",
       "fixture_id": "incident-ladder",
       "node_ids": [
@@ -424,7 +437,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 93
+    "total_tasks": 96
   },
   "task_results": [
     {
@@ -696,6 +709,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "data-retention-ladder:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "encryption-key-ladder:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "encryption-key-ladder:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "encryption-key-ladder:need_graph_evidence"
     },
     {
       "category_id": "agent-context-graph",
