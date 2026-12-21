@@ -132,6 +132,19 @@
       ]
     },
     {
+      "case_id": "slo-burn-ladder",
+      "fixture_id": "slo-burn-ladder",
+      "node_ids": [
+        "decision:error-budget-policy",
+        "doc:slo-runbook",
+        "trace:slo-burn-review-2025-12"
+      ],
+      "required_evidence": [
+        "doc:slo-runbook",
+        "trace:slo-burn-review-2025-12"
+      ]
+    },
+    {
       "case_id": "fraud-oncall-ladder",
       "fixture_id": "incident-ladder",
       "node_ids": [
@@ -255,7 +268,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 54
+    "total_tasks": 57
   },
   "task_results": [
     {
@@ -407,6 +420,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "dr-drill-ladder:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "slo-burn-ladder:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "slo-burn-ladder:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "slo-burn-ladder:need_graph_evidence"
     },
     {
       "category_id": "agent-context-graph",
