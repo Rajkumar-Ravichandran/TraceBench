@@ -12,6 +12,7 @@ from .archive_benchmark import evaluate_archive_benchmark, render_archive_html
 from .context_benchmark import evaluate_benchmark, load_benchmark, render_context_html
 from .evidence_aware_compress import augment_benchmark_with_log_dedupe
 from .pr_evidence import render_context_validation_markdown
+from .agent_crop_discover_import import relai_audit_from_agent_crop_events
 from .autofa_discover_import import relai_audit_from_autofa_discover
 from .relai_export import export_relai_trace_audit
 from .context_mode_report import evaluate_context_mode_report, render_context_mode_html
@@ -169,6 +170,14 @@ def _parser() -> argparse.ArgumentParser:
     )
     autofa_discover_import.add_argument("export", type=Path)
     autofa_discover_import.add_argument("--json-out", type=Path, required=True)
+
+    agent_crop_discover_import = commands.add_parser(
+        "agent-crop-discover-import",
+        help="convert local agent-crop JSONL friction into RELAI discover audit shape",
+    )
+    agent_crop_discover_import.add_argument("events", type=Path)
+    agent_crop_discover_import.add_argument("--export-id", required=True)
+    agent_crop_discover_import.add_argument("--json-out", type=Path, required=True)
 
     harness_import_harbor = commands.add_parser(
         "harness-import-harbor-paired",
@@ -490,6 +499,31 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
                 raise InputError(f"cannot read autofa discover export {args.export}: {exc}") from exc
             audit = relai_audit_from_autofa_discover(raw)
+            payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(
+                    f"cannot write relai audit {args.json_out}: {reason}"
+                ) from exc
+            print(json.dumps({
+                "status": "ok",
+                "gate_status": audit["gate_status"],
+                "findings": len(audit["findings"]),
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
+        if args.command == "agent-crop-discover-import":
+            _validate_output_paths(args.json_out, None, None, {"--events": args.events})
+            try:
+                payload_text = args.events.read_text(encoding="utf-8")
+            except (OSError, UnicodeError) as exc:
+                raise InputError(f"cannot read agent-crop events {args.events}: {exc}") from exc
+            audit = relai_audit_from_agent_crop_events(
+                payload_text,
+                export_id=args.export_id,
+            )
             payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
             try:
                 write_atomic(args.json_out, payload)

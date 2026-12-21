@@ -1,0 +1,2 @@
+{"ev":"probe_report","t":1700000001000,"host":"claude-code","sid":"s1","phase":"blocked","task_id":"kga-sql-export","category":"no-evidence","cause":"Shipped answer without retaining mandatory metric substrings from warehouse tool output.","summary":"Blocked on missing evidence"}
+{"ev":"tool_churn","t":1700000002000,"host":"claude-code","sid":"s1","tool":"grep","count":6,"failures":0}
