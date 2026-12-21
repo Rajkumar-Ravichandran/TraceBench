@@ -11,7 +11,7 @@ tracebench mcpmark-discover-import examples/mcpmark/report-sketch.json \
   --json-out /tmp/mcpmark-discover.json
 ```
 
-Portable schema (sketch): `run_id`, `summary.{total,successful,failed}_tasks`, `task_results[]` with `task_name`, `success`, `category_id`, optional `verification_error`. Build it from `save_model_summary` plus exported failures after a local MCPMark run.
+Portable schema (sketch): `run_id`, `summary.{total,successful,failed}_tasks`, `task_results[]` with `task_name`, `success`, `category_id`, optional `verification_error`. Set **`mcpmark_verified`: `true`** when the run used the default MCPMark Verified task set (Dec 2025); `false` emits a non-comparable discover finding. Build summaries from `save_model_summary` plus exported failures after a local MCPMark run.
 
 | MCPMark | TraceBench |
 |---------|------------|

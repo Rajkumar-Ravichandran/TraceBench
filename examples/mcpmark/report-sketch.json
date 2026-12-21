@@ -1,6 +1,7 @@
 {
   "run_id": "mcpmark-portable-sketch-v1",
   "model_name": "sketch-model",
+  "mcpmark_verified": true,
   "summary": {
     "total_tasks": 4,
     "successful_tasks": 2,

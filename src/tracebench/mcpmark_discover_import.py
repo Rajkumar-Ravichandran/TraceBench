@@ -57,9 +57,13 @@ def load_mcpmark_portable_report(value: Any) -> dict[str, Any]:
             "category_id": category_id,
             "verification_error": verification_error,
         })
+    mcpmark_verified = value.get("mcpmark_verified")
+    if mcpmark_verified is not None and type(mcpmark_verified) is not bool:
+        raise InputError("mcpmark portable report mcpmark_verified must be a boolean when provided")
     return {
         "run_id": run_id,
         "model_name": value.get("model_name", "unknown"),
+        "mcpmark_verified": mcpmark_verified,
         "summary": summary,
         "task_results": normalized,
     }
@@ -68,7 +72,26 @@ def load_mcpmark_portable_report(value: Any) -> dict[str, Any]:
 def relai_audit_from_mcpmark_report(report: dict[str, Any]) -> dict[str, Any]:
     validated = load_mcpmark_portable_report(report)
     failures = [row for row in validated["task_results"] if not row["success"]]
-    findings = []
+    findings: list[dict[str, Any]] = []
+    if validated.get("mcpmark_verified") is False:
+        findings.append({
+            "id": "mcpmark_deprecated_task_set",
+            "kind": "risk",
+            "pattern": "mcpmark:non_verified_task_set",
+            "confidence": "medium",
+            "mechanism": (
+                "MCPMark Verified (Dec 2025) deprecates pre-Verified task versions; "
+                "portable summaries must set mcpmark_verified=true for comparable discover cards."
+            ),
+            "excerpts": [{
+                "role": "failure_evidence",
+                "redacted_text": (
+                    f"run_id={validated['run_id']}; mcpmark_verified=false; "
+                    "scores not comparable to MCPMark Verified leaderboard"
+                ),
+            }],
+            "source": "tracebench.mcpmark-discover-import",
+        })
     for row in failures[:_MAX_FINDINGS]:
         task_name = row["task_name"]
         category = row["category_id"]
@@ -88,7 +111,7 @@ def relai_audit_from_mcpmark_report(report: dict[str, Any]) -> dict[str, Any]:
             "source": "tracebench.mcpmark-discover-import",
         })
     failed = validated["summary"]["failed_tasks"]
-    gate_status = "pass" if failed == 0 else "fail"
+    gate_status = "pass" if failed == 0 and not findings else "fail"
     return {
         "schema_version": 1,
         "producer": "tracebench.mcpmark-discover-import",

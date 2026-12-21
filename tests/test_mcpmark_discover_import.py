@@ -28,6 +28,19 @@ class McpmarkDiscoverImportTests(unittest.TestCase):
         patterns = {item["pattern"] for item in audit["findings"]}
         self.assertIn("mcpmark-task:github", patterns)
 
+    def test_non_verified_task_set_finding(self) -> None:
+        raw = json.loads(SKETCH.read_text(encoding="utf-8"))
+        raw["mcpmark_verified"] = False
+        raw["summary"] = {
+            "total_tasks": 1,
+            "successful_tasks": 1,
+            "failed_tasks": 0,
+        }
+        raw["task_results"] = [raw["task_results"][0]]
+        audit = relai_audit_from_mcpmark_report(raw)
+        self.assertEqual(audit["gate_status"], "fail")
+        self.assertTrue(any(f["pattern"] == "mcpmark:non_verified_task_set" for f in audit["findings"]))
+
     def test_cli(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "audit.json"
