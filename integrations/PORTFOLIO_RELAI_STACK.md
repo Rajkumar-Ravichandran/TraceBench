@@ -20,9 +20,10 @@ flowchart LR
   FEED --> FEED_RELAI
   FEED_RELAI --> DISC
   AUTOFA["autofa-discover-import"] --> DISC
+  CROP["agent-crop-discover-import"] --> DISC
 ```
 
-Optional: import [AutoFA](AUTOFA.md)-shaped failure cards (offline discover) into the same audit JSON as pinned `context-relai-export`.
+Optional offline discover: [AutoFA](AUTOFA.md) failure cards and [agent-crop](AGENT_CROP.md) local `events.jsonl` friction map into the same audit JSON as pinned `context-relai-export`.
 
 ## Commands
 
@@ -46,7 +47,8 @@ node scripts/feed_health_gates.mjs --report /tmp/source-health.json \
 **Coding-agent PRs (session vs regression):**
 
 - Session: `agent-strace review` ([AGENT_TRACE.md](AGENT_TRACE.md))
-- Regression: paste `tracebench context-pr-evidence` markdown into the PR
+- Optional friction: `tracebench agent-crop-discover-import` on local `~/.agentcrop/data/events.jsonl` when drafting new benchmark cases ([AGENT_CROP.md](AGENT_CROP.md))
+- Regression: paste `tracebench context-pr-evidence` markdown into the PR; optional `evidence_need_graph` on exports ([PROACTIVE_INQUIRER.md](PROACTIVE_INQUIRER.md))
 
 ## JSON shape (shared ideas)
 
@@ -55,7 +57,7 @@ node scripts/feed_health_gates.mjs --report /tmp/source-health.json \
 | Gate status | `gate_status` | `gate_status` |
 | Findings | `findings[]` with `excerpts[].redacted_text` | same |
 | Producer | `tracebench.context-relai-export` | `alerts.feed-health-relai-export` |
-| Offline discover cards | `tracebench.autofa-discover-import` (gate `unknown`) | — |
+| Offline discover cards | `tracebench.autofa-discover-import`, `tracebench.agent-crop-discover-import` (gate `unknown`) | — |
 
 Neither bundle replaces Harbor frozen evals ([AGENT_EVAL_LOOP.md](AGENT_EVAL_LOOP.md)). They give discover workflows **redacted, deterministic** evidence to cite when drafting scenarios.
 
