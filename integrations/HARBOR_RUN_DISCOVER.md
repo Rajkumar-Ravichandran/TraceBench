@@ -1,6 +1,6 @@
 # Harbor run summaries (discover)
 
-[harbor-framework/harbor](https://github.com/harbor-framework/harbor) (~8k stars, fast-moving agent eval framework) runs datasets such as Terminal-Bench and browser rebuild tasks via sandboxes + verifiers.
+[harbor-framework/harbor](https://github.com/harbor-framework/harbor) (~8k stars, fast-moving agent eval framework) runs datasets such as Terminal-Bench and browser rebuild tasks via sandboxes + verifiers. Ecosystem map: [TERMINAL_BENCH_COMPOSE.md](TERMINAL_BENCH_COMPOSE.md).
 
 ## Portfolio twist: failed tasks → offline discover audits
 
