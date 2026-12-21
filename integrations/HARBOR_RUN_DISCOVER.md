@@ -6,6 +6,8 @@
 
 TraceBench does **not** call `harbor run` in CI. It imports a **portable run summary** JSON (task-level `success`, optional `failure_reason`, optional ATIF trajectory status) and emits RELAI-shaped discover audits via `harbor-run-discover-import`.
 
+For summaries exported via [RSI Eval](https://github.com/Danielxu0208/rsi_eval) `collect_result` (benchmark catalog + target entrypoint metadata), use [`RSI_EVAL.md`](RSI_EVAL.md) / `rsi-eval-discover-import` instead.
+
 | Harbor / WebsiteBench | TraceBench |
 |-----------------------|------------|
 | Per-task verifier pass/fail | `success` boolean per `task_id` |

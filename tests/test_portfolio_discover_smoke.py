@@ -71,6 +71,13 @@ CASES: list[tuple[str, list[str]]] = [
             str(ROOT / "examples/sanityharness/summary-sketch.json"),
         ],
     ),
+    (
+        "rsi-eval",
+        [
+            "rsi-eval-discover-import",
+            str(ROOT / "examples/rsi-eval/run-summary-sketch.json"),
+        ],
+    ),
 ]
 
 
