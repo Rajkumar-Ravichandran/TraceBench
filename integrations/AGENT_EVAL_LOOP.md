@@ -38,4 +38,4 @@ Feed the file to the plugin’s discover / trace-ingest workflow, or attach it a
 4. **Gate CI** with `context-benchmark`, `context-pr-evidence`, and optionally [Promptfoo](PROMPTFOO.md).
 5. **Harness failures** — Terminal-Bench / Harbor via [TERMINAL_BENCH_COMPOSE.md](TERMINAL_BENCH_COMPOSE.md) (`harbor-run-discover-import`, `rsi-eval-discover-import`); enterprise SQL agents via [DAB_DISCOVER.md](DAB_DISCOVER.md) (`dab-discover-import` after local `validate.py` aggregation).
 
-Ledger: `github-portfolio/TREND_LEDGER.jsonl`. Composes with [AGENT_TRACE.md](AGENT_TRACE.md) and [KGA_TOOL_OUTPUT.md](KGA_TOOL_OUTPUT.md).
+Portable import sketches (CI mirror): [examples/portable-discover/README.md](../examples/portable-discover/README.md). Ledger: `github-portfolio/TREND_LEDGER.jsonl`. Composes with [AGENT_TRACE.md](AGENT_TRACE.md) and [KGA_TOOL_OUTPUT.md](KGA_TOOL_OUTPUT.md).
