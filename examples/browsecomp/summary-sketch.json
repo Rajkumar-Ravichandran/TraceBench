@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "run_id": "browsecomp-plus-portable-sketch-v1",
+  "benchmark_name": "BrowseComp-Plus",
+  "agent_label": "portfolio-sketch/agent",
+  "retriever_label": "bm25/sketch-index",
+  "judge_mode": "offline_aggregate",
+  "summary": {
+    "total_tasks": 3,
+    "successful_tasks": 2,
+    "failed_tasks": 1
+  },
+  "task_results": [
+    {
+      "task_id": "bc/query-12",
+      "query_id": "12",
+      "success": true,
+      "status": "completed",
+      "retrieved_doc_count": 14,
+      "tool_call_total": 6
+    },
+    {
+      "task_id": "bc/query-47",
+      "query_id": "47",
+      "success": false,
+      "status": "completed",
+      "retrieved_doc_count": 9,
+      "failure_reason": "judge_correct=no; extracted answer semantically mismatched gold"
+    },
+    {
+      "task_id": "bc/query-91",
+      "query_id": "91",
+      "success": true,
+      "status": "completed",
+      "retrieved_doc_count": 0,
+      "tool_call_total": 0
+    }
+  ]
+}

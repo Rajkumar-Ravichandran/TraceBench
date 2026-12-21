@@ -36,6 +36,6 @@ Feed the file to the plugin’s discover / trace-ingest workflow, or attach it a
 2. **Freeze** a scenario that reproduces the failure mode.
 3. **Pin** a TraceBench context benchmark that encodes required evidence and forbidden leakage.
 4. **Gate CI** with `context-benchmark`, `context-pr-evidence`, and optionally [Promptfoo](PROMPTFOO.md).
-5. **Harness failures** — Terminal-Bench / Harbor via [TERMINAL_BENCH_COMPOSE.md](TERMINAL_BENCH_COMPOSE.md) (`harbor-run-discover-import`, `rsi-eval-discover-import`); enterprise SQL agents via [DAB_DISCOVER.md](DAB_DISCOVER.md) (`dab-discover-import` after local `validate.py` aggregation).
+5. **Harness failures** — Terminal-Bench / Harbor via [TERMINAL_BENCH_COMPOSE.md](TERMINAL_BENCH_COMPOSE.md) (`harbor-run-discover-import`, `rsi-eval-discover-import`); enterprise SQL via [DAB_DISCOVER.md](DAB_DISCOVER.md); fixed-corpus deep research via [BROWSECOMP_DISCOVER.md](BROWSECOMP_DISCOVER.md) (`browsecomp-discover-import` after offline `evaluate_run.py` aggregation).
 
 Portable import sketches (CI mirror): [examples/portable-discover/README.md](../examples/portable-discover/README.md). Ledger: `github-portfolio/TREND_LEDGER.jsonl`. Composes with [AGENT_TRACE.md](AGENT_TRACE.md) and [KGA_TOOL_OUTPUT.md](KGA_TOOL_OUTPUT.md).

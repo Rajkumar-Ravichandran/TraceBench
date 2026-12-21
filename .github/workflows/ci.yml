@@ -82,6 +82,10 @@ jobs:
         run: |
           tracebench dab-discover-import examples/dab/summary-sketch.json \
             --json-out /tmp/dab-discover.json
+      - name: BrowseComp-Plus discover import smoke
+        run: |
+          tracebench browsecomp-discover-import examples/browsecomp/summary-sketch.json \
+            --json-out /tmp/browsecomp-discover.json
       - name: SkillEvaluator discover import smoke
         run: |
           tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch.json \
