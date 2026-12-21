@@ -1,0 +1,24 @@
+# MCPMark (portable MCP task report → discover)
+
+[eval-sys/mcpmark](https://github.com/eval-sys/mcpmark) (~480★, MCPMark Verified Dec 2025) stress-tests agents across **Notion / GitHub / Filesystem / Postgres / Playwright** MCP environments with automated verifiers per task.
+
+## Portfolio twist: offline failed-task discover (no MCP in CI)
+
+TraceBench does **not** run MCPMark sandboxes or credentials in CI. Import a **portable task summary** JSON (counts + per-task `success`) so discover workflows see which MCP categories regressed.
+
+```bash
+tracebench mcpmark-discover-import examples/mcpmark/report-sketch.json \
+  --json-out /tmp/mcpmark-discover.json
+```
+
+Portable schema (sketch): `run_id`, `summary.{total,successful,failed}_tasks`, `task_results[]` with `task_name`, `success`, `category_id`, optional `verification_error`. Build it from `save_model_summary` plus exported failures after a local MCPMark run.
+
+| MCPMark | TraceBench |
+|---------|------------|
+| Isolated MCP env per task | Sketch JSON only in CI |
+| Verifier scripts per task | `mcpmark-task:{category_id}` findings |
+| Pass@1 / avg@k aggregation | `gate_status` from `failed_tasks` |
+
+Pair with [AGENT_EVAL_PLATFORM.md](AGENT_EVAL_PLATFORM.md) answer-fact gates and [TINMAN_OPENCLAW.md](TINMAN_OPENCLAW.md) security probes.
+
+Ledger: `github-portfolio/TREND_LEDGER.jsonl`.

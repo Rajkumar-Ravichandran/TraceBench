@@ -19,6 +19,7 @@ from .general_case_context_import import (
     general_cases_to_context_benchmark,
     load_general_case_jsonl,
 )
+from .mcpmark_discover_import import relai_audit_from_mcpmark_report
 from .evidence_ledger import (
     load_jsonl_rows,
     score_evidence_ledger_predictions,
@@ -203,6 +204,13 @@ def _parser() -> argparse.ArgumentParser:
     general_case_import.add_argument("dataset", type=Path)
     general_case_import.add_argument("--benchmark-id", required=True)
     general_case_import.add_argument("--json-out", type=Path, required=True)
+
+    mcpmark_discover = commands.add_parser(
+        "mcpmark-discover-import",
+        help="convert portable MCPMark task summary JSON into RELAI discover audit shape",
+    )
+    mcpmark_discover.add_argument("report", type=Path)
+    mcpmark_discover.add_argument("--json-out", type=Path, required=True)
 
     evidence_ledger_baseline = commands.add_parser(
         "evidence-ledger-baseline",
@@ -624,6 +632,31 @@ def main(argv: list[str] | None = None) -> int:
                 "status": "ok",
                 "cases": len(cases),
                 "benchmark_id": args.benchmark_id,
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
+        if args.command == "mcpmark-discover-import":
+            _validate_output_paths(args.json_out, None, None, {"report": args.report})
+            try:
+                raw = json.loads(
+                    args.report.read_text(encoding="utf-8"),
+                    object_pairs_hook=reject_duplicate_keys,
+                )
+            except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
+                raise InputError(f"cannot read mcpmark report {args.report}: {exc}") from exc
+            audit = relai_audit_from_mcpmark_report(raw)
+            payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(
+                    f"cannot write relai audit {args.json_out}: {reason}"
+                ) from exc
+            print(json.dumps({
+                "status": "ok",
+                "gate_status": audit["gate_status"],
+                "findings": len(audit["findings"]),
                 "out": str(args.json_out),
             }, sort_keys=True))
             return 0

@@ -38,6 +38,10 @@ jobs:
             --benchmark-id agent-eval-platform-ci \
             --json-out /tmp/general-context.json
           tracebench context-benchmark /tmp/general-context.json
+      - name: MCPMark discover import smoke
+        run: |
+          tracebench mcpmark-discover-import examples/mcpmark/report-sketch.json \
+            --json-out /tmp/mcpmark-discover.json
       - name: WebsiteBench harbor import smoke
         run: |
           tracebench harness-import-harbor-paired examples/harbor/websitebench-paired-sketch.json \
