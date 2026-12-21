@@ -27,4 +27,8 @@ tracebench evidence-ledger-score \
 
 **Decision simulators:** [ds-decision-agents `ABSTAIN_COMPOSE`](https://github.com/Rajkumar-Ravichandran/ds-decision-agents/blob/main/docs/integrations/ABSTAIN_COMPOSE.md) exports the same `false_successes` gate when causal runs answer instead of abstaining on non-identifiable scenarios.
 
+**Chart vision:** [ChartScope `ABSTAIN_COMPOSE`](https://github.com/Rajkumar-Ravichandran/gemma-chart-reliability-benchmark/blob/main/docs/integrations/ABSTAIN_COMPOSE.md) applies the gate on unanswerable synthetic chart rows.
+
+Portfolio hub: `github-portfolio/ABSTAIN_GATE_COMPOSE.md`.
+
 Ledger: `github-portfolio/TREND_LEDGER.jsonl`.
