@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "run_id": "harbor-portable-run-sketch-v1",
+  "benchmark_id": "terminal-bench-2",
+  "model": "sketch-agent",
+  "summary": {
+    "total_tasks": 3,
+    "successful_tasks": 1,
+    "failed_tasks": 2
+  },
+  "task_results": [
+    {
+      "task_id": "tb2__compile-from-scratch",
+      "success": true,
+      "dataset": "terminal-bench-2"
+    },
+    {
+      "task_id": "tb2__missing-dep-install",
+      "success": false,
+      "dataset": "terminal-bench-2",
+      "failure_reason": "exit code 1 during pip install",
+      "atif_trajectory_status": "completed"
+    },
+    {
+      "task_id": "websitebench__rebuild-header",
+      "success": false,
+      "dataset": "websitebench-lite",
+      "failure_reason": "hidden dom snapshot mismatch",
+      "atif_trajectory_status": "failed"
+    }
+  ]
+}

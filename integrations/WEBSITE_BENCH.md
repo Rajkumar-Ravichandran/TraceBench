@@ -28,6 +28,7 @@ tracebench harness-benchmark /tmp/harness.json --json-out /tmp/harness-report.js
 ```
 
 4. Keep **context retention** gates on tool/output benchmarks (`context-benchmark`) separate from harness success rates.
+5. For discover drafts from single-run task failures (not paired A/B), use [HARBOR_RUN_DISCOVER.md](HARBOR_RUN_DISCOVER.md) (`harbor-run-discover-import`).
 
 ## Portable export shape
 
