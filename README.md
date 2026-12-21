@@ -9,6 +9,8 @@ Its focus is **trace evidence**: compare the tool actions and recorded outcomes 
 - **[rag-eval-bench](https://github.com/Rajkumar-Ravichandran/rag-eval-bench)** — evaluate retrieval coverage and answer citations against a fixed corpus and gold set.
 - **[context-sandbox-lab](https://github.com/Rajkumar-Ravichandran/context-sandbox-lab)** — test local tool-output retrieval with SQLite FTS5 and inspect evidence and output-size trade-offs. See the [TraceBench integration](integrations/CONTEXT_SANDBOX.md).
 - **Trend integration:** evidence-gated `log-dedupe` context strategy (vs naive compression). See [integrations/HEADROOM.md](integrations/HEADROOM.md).
+- **[knowledge-graph-data-agent](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent)** — export SQL/tool dumps to context benchmarks. See [integrations/KGA_TOOL_OUTPUT.md](integrations/KGA_TOOL_OUTPUT.md).
+- **OTel observability trend** (Langfuse/OpenLit): how live traces relate to pinned regression. See [integrations/OTEL_OBSERVABILITY.md](integrations/OTEL_OBSERVABILITY.md).
 
 ## Quick start
 

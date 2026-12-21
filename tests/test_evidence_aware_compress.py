@@ -41,6 +41,12 @@ class EvidenceAwareCompressTests(unittest.TestCase):
         self.assertEqual(report["gate"]["status"], "pass")
         self.assertIn("log-dedupe", report["strategies"])
 
+    def test_kga_export_smoke_fixture_passes(self) -> None:
+        path = Path(__file__).resolve().parents[1] / "examples" / "kga-sql-context-smoke.json"
+        report = evaluate_benchmark(load_benchmark(path))
+        self.assertEqual(report["gate"]["status"], "pass")
+        self.assertEqual(report["benchmark_id"], "kga-sql-context-smoke-v1")
+
 
 if __name__ == "__main__":
     unittest.main()
