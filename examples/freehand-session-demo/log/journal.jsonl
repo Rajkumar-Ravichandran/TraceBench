@@ -1,0 +1,8 @@
+{"ts":1766271000.0,"turn":1,"kind":"user","text":"Never-export-phrase. Create a small file."}
+{"ts":1766271000.1,"turn":1,"kind":"model_call","input_tokens":900,"output_tokens":120,"cost_usd":0.004}
+{"ts":1766271000.9,"turn":1,"kind":"model_call","input_tokens":0,"output_tokens":0,"cost_usd":0.0}
+{"ts":1766271001.0,"turn":1,"kind":"tool_call","tool":"bash","args":"{\"command\":\"echo Never-export-phrase > private.txt\"}"}
+{"ts":1766271001.5,"turn":1,"kind":"tool_result","tool":"bash","exit_code":0,"duration_s":0.4,"output":"/Users/example/private.txt"}
+{"ts":1766271002.0,"turn":1,"kind":"assistant","text":"Never-export-phrase was written."}
+{"ts":1766271002.1,"turn":1,"kind":"turn_end","status":"done","summary":"Never-export-phrase was written."}
+{"ts":1766271002.2,"turn":1,"kind":"finish","status":"done","summary":"Never-export-phrase was written."}

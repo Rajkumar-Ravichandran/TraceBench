@@ -698,6 +698,24 @@ tracebench hindsight-benchmark-report examples/hindsight-benchmark-results.json 
 
 The report keeps each model variant and operation separate. It shows the supplied pass, cost, call, token, and category counts. It does not combine different task sets into one score or rerun the benchmark. Missing operations stay missing. The report omits failed case names. Treat source exports as publisher-reported data.
 
+## FreeHand session budget report
+
+Run `freehand-session-report` on a local [FreeHand](https://github.com/microsoft/FreeHand) session to summarize reported usage and check optional token, cost, elapsed-time, and tool-call limits:
+
+```bash
+tracebench freehand-session-report /path/to/freehand-session \
+  --max-input-tokens 50000 \
+  --max-cost-usd 1.00 \
+  --max-elapsed-seconds 600 \
+  --json-out output/freehand-session.json \
+  --html-out output/freehand-session.html
+# Or use the synthetic example offline:
+tracebench freehand-session-report examples/freehand-session-demo \
+  --max-input-tokens 1000 --max-cost-usd 0.01 --max-elapsed-seconds 30
+```
+
+The report reads only FreeHand's local `meta.json` and journal event kinds. It omits prompts, replies, shell arguments, tool outputs, file paths, and session IDs. It checks reported resource use. It does not prove task correctness or safety. Unknown costs stay unknown. See [the FreeHand integration guide](integrations/FREEHAND.md).
+
 ## Scope and limits
 
 The first release evaluates captured OTLP JSON; it does not instrument, replay, or execute agents and tools. It does not infer missing data or use a language model as a judge. It counts tool spans only when it can identify their names. Tool-count limits are regression checks, not runtime controls or cost measures. Cost assertions are intentionally absent: a cost check should be added only when a source runtime provides a documented, interpretable cost attribute. Provider-specific formats need explicit adapters or mappings rather than guessed field names.
