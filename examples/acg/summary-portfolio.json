@@ -80,6 +80,19 @@
       ]
     },
     {
+      "case_id": "config-drift-ladder",
+      "fixture_id": "config-drift-ladder",
+      "node_ids": [
+        "decision:flag-governance",
+        "doc:config-runbook",
+        "trace:config-drift-2025-12"
+      ],
+      "required_evidence": [
+        "doc:config-runbook",
+        "trace:config-drift-2025-12"
+      ]
+    },
+    {
       "case_id": "fraud-oncall-ladder",
       "fixture_id": "incident-ladder",
       "node_ids": [
@@ -190,7 +203,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 39
+    "total_tasks": 42
   },
   "task_results": [
     {
@@ -282,6 +295,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "access-audit-ladder:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "config-drift-ladder:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "config-drift-ladder:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "config-drift-ladder:need_graph_evidence"
     },
     {
       "category_id": "agent-context-graph",
