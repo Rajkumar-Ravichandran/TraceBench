@@ -1,0 +1,114 @@
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from tracebench.cli import main
+from tracebench.errors import InputError
+from tracebench.worktree_audit import audit_worktrees
+
+
+def _git(cwd: Path, *args: str) -> str:
+    result = subprocess.run(["git", "-C", str(cwd), *args], check=True, capture_output=True, text=True)
+    return result.stdout.strip()
+
+
+def _fixture(tmp_path: Path) -> tuple[Path, Path, str, str]:
+    repo = tmp_path / "repository with spaces"
+    repo.mkdir()
+    _git(repo, "init", "-b", "main")
+    _git(repo, "config", "user.name", "TraceBench test")
+    _git(repo, "config", "user.email", "tracebench@example.invalid")
+    (repo / "file.txt").write_text("base\n", encoding="utf-8")
+    _git(repo, "add", "file.txt")
+    _git(repo, "commit", "-m", "base")
+    base = _git(repo, "rev-parse", "HEAD")
+    worker_path = tmp_path / "worker space"
+    _git(repo, "worktree", "add", "-b", "worker-a", str(worker_path))
+    (worker_path / "file.txt").write_text("worker\n", encoding="utf-8")
+    _git(worker_path, "commit", "-am", "worker update")
+    head = _git(worker_path, "rev-parse", "HEAD")
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({
+        "schema_version": 1,
+        "repository": str(repo),
+        "workers": [{
+            "id": "worker-a", "path": str(worker_path), "branch": "worker-a",
+            "base_commit": base, "head_commit": head,
+        }],
+    }), encoding="utf-8")
+    return repo, manifest, base, head
+
+
+def test_matches_registered_worktree_and_checks_base_ancestry(tmp_path: Path) -> None:
+    _, manifest, _, _ = _fixture(tmp_path)
+    result = audit_worktrees(manifest)
+    assert result["status"] == "pass"
+    assert result["workers"][0]["checks"] == {
+        "registered": True, "branch_matches": True, "head_matches": True,
+        "base_is_ancestor": True,
+    }
+    assert "does not prove process or OS isolation" in result["evidence_limit"]
+
+
+def test_cli_writes_report_and_returns_failure_for_wrong_head(tmp_path: Path, capsys) -> None:
+    _, manifest, _, _ = _fixture(tmp_path)
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    payload["workers"][0]["head_commit"] = "0" * 40
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+    report_path = tmp_path / "out.json"
+    assert main(["worktree-audit", str(manifest), "--json-out", str(report_path)]) == 1
+    assert json.loads(report_path.read_text(encoding="utf-8"))["status"] == "fail"
+    assert json.loads(capsys.readouterr().out)["workers"][0]["checks"]["head_matches"] is False
+
+
+@pytest.mark.parametrize("change", ["duplicate_id", "duplicate_path", "duplicate_branch", "short_oid"])
+def test_rejects_invalid_or_ambiguous_manifest(tmp_path: Path, change: str) -> None:
+    _, manifest, _, _ = _fixture(tmp_path)
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    if change == "short_oid":
+        payload["workers"][0]["head_commit"] = "abc1234"
+    else:
+        duplicate = dict(payload["workers"][0])
+        duplicate["id"] = "worker-b" if change != "duplicate_id" else "worker-a"
+        if change == "duplicate_branch":
+            duplicate["branch"] = payload["workers"][0]["branch"]
+        if change == "duplicate_path":
+            duplicate["path"] = payload["workers"][0]["path"]
+            duplicate["branch"] = "worker-b"
+        payload["workers"].append(duplicate)
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(InputError):
+        audit_worktrees(manifest)
+
+
+def test_rejects_duplicate_json_keys(tmp_path: Path) -> None:
+    manifest = tmp_path / "bad.json"
+    manifest.write_text('{"schema_version":1,"schema_version":1,"workers":[]}', encoding="utf-8")
+    with pytest.raises(InputError, match="duplicate"):
+        audit_worktrees(manifest)
+
+
+def test_unregistered_worktree_is_reported_as_failure(tmp_path: Path) -> None:
+    _, manifest, _, _ = _fixture(tmp_path)
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    payload["workers"][0]["path"] = str(tmp_path / "missing")
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+    result = audit_worktrees(manifest)
+    assert result["status"] == "fail"
+    assert result["workers"][0]["checks"]["registered"] is False
+
+
+def test_reports_branch_and_base_mismatches(tmp_path: Path) -> None:
+    _, manifest, _, _ = _fixture(tmp_path)
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    payload["workers"][0]["branch"] = "unexpected-branch"
+    payload["workers"][0]["base_commit"] = "0" * 40
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+    worker = audit_worktrees(manifest)["workers"][0]
+    assert worker["status"] == "fail"
+    assert worker["checks"]["branch_matches"] is False
+    assert worker["checks"]["base_is_ancestor"] is False

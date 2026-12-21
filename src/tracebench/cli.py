@@ -80,6 +80,7 @@ from .sequential_harness_benchmark import (
     render_sequential_harness_html,
 )
 from .triage import render_triage_html, triage_comparisons
+from .worktree_audit import audit_worktrees
 
 
 def _same_path(first: Path, second: Path) -> bool:
@@ -140,6 +141,14 @@ def _parser() -> argparse.ArgumentParser:
         "capabilities",
         help="print machine-readable suite assertion types, fields, and evidence limits",
     )
+
+    worktree_audit = commands.add_parser(
+        "worktree-audit",
+        help="compare a worker manifest with registered Git worktrees",
+    )
+    worktree_audit.add_argument("manifest", type=Path)
+    worktree_audit.add_argument("--repo", type=Path, help="repository path override")
+    worktree_audit.add_argument("--json-out", type=Path)
 
     validate_suite = commands.add_parser("validate-suite", help="validate an evaluation suite")
     validate_suite.add_argument("suite", type=Path)
@@ -543,6 +552,18 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "capabilities":
             print(json.dumps(capabilities(), sort_keys=True, separators=(",", ":")))
             return 0
+        if args.command == "worktree-audit":
+            report = audit_worktrees(args.manifest, args.repo)
+            if args.json_out:
+                if _same_path(args.json_out, args.manifest):
+                    raise InputError("JSON report path must not replace the manifest")
+                try:
+                    write_json(report, args.json_out)
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(f"cannot write worktree audit report: {reason}") from exc
+            print(json.dumps(report, sort_keys=True))
+            return 0 if report["status"] == "pass" else 1
         if args.command == "triage":
             _validate_output_paths(
                 args.json_out,

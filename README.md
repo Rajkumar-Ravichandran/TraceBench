@@ -211,6 +211,28 @@ Cases can also include optional string `dimensions`, such as `{"runtime":"local"
 
 See [examples/suite.json](examples/suite.json) for a complete suite. Missing evidence is reported as `not_evaluable` and fails the gate by default; it is never silently counted as a pass. A missing required action is a failure. The importer reports partial parent topology so reviewers can see orphan spans without discarding otherwise useful trace evidence.
 
+### Check recorded worker worktrees
+
+`tracebench worktree-audit workers.json` compares each manifest entry with Git's registered worktree list. The manifest uses `schema_version: 1`, a repository path, and a non-empty `workers` array. Each worker has a unique `id`, `path`, `branch`, and full `head_commit` object ID. An optional full `base_commit` object ID must be an ancestor of the registered worktree `HEAD`. Relative repository and worktree paths resolve from the manifest directory.
+
+```json
+{
+  "schema_version": 1,
+  "repository": "/path/to/repository",
+  "workers": [
+    {
+      "id": "analyst-a",
+      "path": "/path/to/worktree-a",
+      "branch": "agents/analyst-a",
+      "base_commit": "<full Git object ID>",
+      "head_commit": "<full Git object ID>"
+    }
+  ]
+}
+```
+
+The command returns a non-zero status for a mismatch. It checks Git registration and the manifest's branch and commit values. It does not prove process or OS isolation, worker identity, exclusive file access, or correct work. The manifest is supplied evidence and can be stale or inaccurate.
+
 The `cross_span_value_not_contains` assertion supports deterministic privacy regression checks across recorded channels. For example, select `memory.store` and `record.value` as the source, then select `logger.*` and `log.message` as the target:
 
 ```json
