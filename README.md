@@ -11,6 +11,7 @@ Its focus is **trace evidence**: compare the tool actions and recorded outcomes 
 - **Trend integration:** evidence-gated `log-dedupe` context strategy (vs naive compression). See [integrations/HEADROOM.md](integrations/HEADROOM.md).
 - **[knowledge-graph-data-agent](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent)** — export SQL/tool dumps to context benchmarks. See [integrations/KGA_TOOL_OUTPUT.md](integrations/KGA_TOOL_OUTPUT.md).
 - **OTel observability trend** (Langfuse/OpenLit): how live traces relate to pinned regression. See [integrations/OTEL_OBSERVABILITY.md](integrations/OTEL_OBSERVABILITY.md).
+- **agent-trace trend** (session validation before merge): pair with `context-pr-evidence`. See [integrations/AGENT_TRACE.md](integrations/AGENT_TRACE.md).
 
 ## Quick start
 

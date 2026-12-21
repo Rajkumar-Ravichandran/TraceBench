@@ -11,6 +11,7 @@ from . import __version__
 from .archive_benchmark import evaluate_archive_benchmark, render_archive_html
 from .context_benchmark import evaluate_benchmark, load_benchmark, render_context_html
 from .evidence_aware_compress import augment_benchmark_with_log_dedupe
+from .pr_evidence import render_context_validation_markdown
 from .context_mode_report import evaluate_context_mode_report, render_context_mode_html
 from .errors import InputError, TraceBenchError
 from .evaluate import capabilities, compare, evaluate_file, load_suite
@@ -120,6 +121,24 @@ def _parser() -> argparse.ArgumentParser:
     )
     context_augment.add_argument("benchmark", type=Path)
     context_augment.add_argument("out", type=Path)
+
+    context_pr_evidence = commands.add_parser(
+        "context-pr-evidence",
+        help="emit a PR markdown block for context-benchmark gates (agent-strace validation pairing)",
+    )
+    context_pr_evidence.add_argument("benchmark", type=Path)
+    context_pr_evidence.add_argument("--markdown-out", type=Path)
+    context_pr_evidence.add_argument(
+        "--tokenizer",
+        help="count output text with a local tiktoken encoding instead of the byte proxy",
+    )
+    context_pr_evidence.add_argument(
+        "--bootstrap", type=int, default=2_000,
+        help="paired case bootstrap draws for uncertainty intervals (minimum 100)",
+    )
+    context_pr_evidence.add_argument(
+        "--seed", type=int, default=42, help="seed for paired case bootstrap sampling"
+    )
 
     harness_benchmark = commands.add_parser(
         "harness-benchmark",
@@ -380,6 +399,25 @@ def main(argv: list[str] | None = None) -> int:
                 "out": str(args.out),
             }, sort_keys=True))
             return 0
+        if args.command == "context-pr-evidence":
+            _validate_output_paths(None, None, None, {"--benchmark": args.benchmark})
+            report = evaluate_benchmark(
+                load_benchmark(args.benchmark),
+                tokenizer=args.tokenizer,
+                bootstrap_draws=args.bootstrap,
+                seed=args.seed,
+            )
+            markdown = render_context_validation_markdown(report)
+            if args.markdown_out:
+                try:
+                    write_atomic(args.markdown_out, markdown + "\n")
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(
+                        f"cannot write markdown report {args.markdown_out}: {reason}"
+                    ) from exc
+            print(markdown)
+            return 0 if report["gate"]["status"] == "pass" else 1
         if args.command == "harness-benchmark":
             _validate_output_paths(
                 args.json_out, args.html_out, None,
