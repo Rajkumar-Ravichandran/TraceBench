@@ -10,6 +10,7 @@ from pathlib import Path
 from . import __version__
 from .archive_benchmark import evaluate_archive_benchmark, render_archive_html
 from .context_benchmark import evaluate_benchmark, load_benchmark, render_context_html
+from .evidence_aware_compress import augment_benchmark_with_log_dedupe
 from .context_mode_report import evaluate_context_mode_report, render_context_mode_html
 from .errors import InputError, TraceBenchError
 from .evaluate import capabilities, compare, evaluate_file, load_suite
@@ -112,6 +113,13 @@ def _parser() -> argparse.ArgumentParser:
     context_benchmark.add_argument(
         "--seed", type=int, default=42, help="seed for paired case bootstrap sampling"
     )
+
+    context_augment = commands.add_parser(
+        "context-augment-log-dedupe",
+        help="write a benchmark JSON with an added log-dedupe strategy (evidence-aware compression)",
+    )
+    context_augment.add_argument("benchmark", type=Path)
+    context_augment.add_argument("out", type=Path)
 
     harness_benchmark = commands.add_parser(
         "harness-benchmark",
@@ -354,6 +362,24 @@ def main(argv: list[str] | None = None) -> int:
                 "gate": report["gate"],
             }, sort_keys=True))
             return 0 if report["gate"]["status"] == "pass" else 1
+        if args.command == "context-augment-log-dedupe":
+            _validate_output_paths(None, None, None, {"--benchmark": args.benchmark})
+            if _same_path(args.benchmark, args.out):
+                raise InputError("output path must differ from input benchmark")
+            source = load_benchmark(args.benchmark)
+            augmented = augment_benchmark_with_log_dedupe(source)
+            try:
+                write_json(augmented, args.out)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(f"cannot write augmented benchmark {args.out}: {reason}") from exc
+            print(json.dumps({
+                "status": "ok",
+                "cases": len(augmented["cases"]),
+                "strategies": sorted(next(iter(augmented["cases"]))["strategies"]),
+                "out": str(args.out),
+            }, sort_keys=True))
+            return 0
         if args.command == "harness-benchmark":
             _validate_output_paths(
                 args.json_out, args.html_out, None,
