@@ -106,6 +106,19 @@
       ]
     },
     {
+      "case_id": "privacy-audit-ladder",
+      "fixture_id": "privacy-audit-ladder",
+      "node_ids": [
+        "decision:retention-policy",
+        "doc:privacy-runbook",
+        "trace:dsar-audit-2025-12"
+      ],
+      "required_evidence": [
+        "doc:privacy-runbook",
+        "trace:dsar-audit-2025-12"
+      ]
+    },
+    {
       "case_id": "fraud-oncall-ladder",
       "fixture_id": "incident-ladder",
       "node_ids": [
@@ -216,7 +229,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 45
+    "total_tasks": 48
   },
   "task_results": [
     {
@@ -338,6 +351,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "supply-chain-ladder:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "privacy-audit-ladder:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "privacy-audit-ladder:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "privacy-audit-ladder:need_graph_evidence"
     },
     {
       "category_id": "agent-context-graph",
