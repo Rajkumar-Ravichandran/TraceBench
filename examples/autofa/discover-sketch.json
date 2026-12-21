@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "export_id": "autofa-discover-sketch-v1",
+  "cards": [
+    {
+      "id": "tool-loop-without-check",
+      "pattern": "repeated_tool_call",
+      "confidence": "high",
+      "excerpts": [
+        {
+          "role": "failure_evidence",
+          "redacted_text": "Agent issued the same warehouse query four times without applying the brief's mandatory filter."
+        }
+      ]
+    },
+    {
+      "id": "context-drop-metric",
+      "pattern": "evidence_loss",
+      "confidence": "medium",
+      "excerpts": [
+        {
+          "role": "failure_evidence",
+          "redacted_text": "Final answer cited FCR but tool trace no longer contained channel breakdown required by the gate."
+        }
+      ]
+    }
+  ]
+}

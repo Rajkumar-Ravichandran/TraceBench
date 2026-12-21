@@ -12,6 +12,7 @@ from .archive_benchmark import evaluate_archive_benchmark, render_archive_html
 from .context_benchmark import evaluate_benchmark, load_benchmark, render_context_html
 from .evidence_aware_compress import augment_benchmark_with_log_dedupe
 from .pr_evidence import render_context_validation_markdown
+from .autofa_discover_import import relai_audit_from_autofa_discover
 from .relai_export import export_relai_trace_audit
 from .context_mode_report import evaluate_context_mode_report, render_context_mode_html
 from .errors import InputError, TraceBenchError
@@ -161,6 +162,13 @@ def _parser() -> argparse.ArgumentParser:
     context_relai_export.add_argument(
         "--seed", type=int, default=42, help="seed for paired case bootstrap sampling"
     )
+
+    autofa_discover_import = commands.add_parser(
+        "autofa-discover-import",
+        help="convert portable failure-card JSON into RELAI discover audit shape",
+    )
+    autofa_discover_import.add_argument("export", type=Path)
+    autofa_discover_import.add_argument("--json-out", type=Path, required=True)
 
     harness_import_harbor = commands.add_parser(
         "harness-import-harbor-paired",
@@ -457,6 +465,31 @@ def main(argv: list[str] | None = None) -> int:
                 seed=args.seed,
             )
             audit = export_relai_trace_audit(report, benchmark)
+            payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(
+                    f"cannot write relai audit {args.json_out}: {reason}"
+                ) from exc
+            print(json.dumps({
+                "status": "ok",
+                "gate_status": audit["gate_status"],
+                "findings": len(audit["findings"]),
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
+        if args.command == "autofa-discover-import":
+            _validate_output_paths(args.json_out, None, None, {"--export": args.export})
+            try:
+                raw = json.loads(
+                    args.export.read_text(encoding="utf-8"),
+                    object_pairs_hook=reject_duplicate_keys,
+                )
+            except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
+                raise InputError(f"cannot read autofa discover export {args.export}: {exc}") from exc
+            audit = relai_audit_from_autofa_discover(raw)
             payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
             try:
                 write_atomic(args.json_out, payload)

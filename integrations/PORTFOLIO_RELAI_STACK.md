@@ -19,7 +19,10 @@ flowchart LR
   SWEEP["source-health.json"] --> FEED
   FEED --> FEED_RELAI
   FEED_RELAI --> DISC
+  AUTOFA["autofa-discover-import"] --> DISC
 ```
+
+Optional: import [AutoFA](AUTOFA.md)-shaped failure cards (offline discover) into the same audit JSON as pinned `context-relai-export`.
 
 ## Commands
 
@@ -52,6 +55,7 @@ node scripts/feed_health_gates.mjs --report /tmp/source-health.json \
 | Gate status | `gate_status` | `gate_status` |
 | Findings | `findings[]` with `excerpts[].redacted_text` | same |
 | Producer | `tracebench.context-relai-export` | `alerts.feed-health-relai-export` |
+| Offline discover cards | `tracebench.autofa-discover-import` (gate `unknown`) | — |
 
 Neither bundle replaces Harbor frozen evals ([AGENT_EVAL_LOOP.md](AGENT_EVAL_LOOP.md)). They give discover workflows **redacted, deterministic** evidence to cite when drafting scenarios.
 
