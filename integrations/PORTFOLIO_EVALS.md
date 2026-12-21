@@ -39,4 +39,6 @@ tracebench evidence-ledger-baseline --inputs examples/evidence-ledgers/inputs.js
 tracebench evidence-ledger-score --inputs examples/evidence-ledgers/inputs.jsonl --labels examples/evidence-ledgers/labels.jsonl /tmp/evidence-pred.jsonl --json-out /tmp/evidence-report.json
 ```
 
+**Cross-repo abstain compose:** ds-decision + ChartScope `abstain_portfolio_export` + `evidence-ledger-score` share `false_successes` gates — tracker `github-portfolio/ABSTAIN_GATE_COMPOSE.md`.
+
 Trend intake: improvement workspace `github-portfolio/TREND_LEDGER.jsonl` and `WEEKLY_TREND_SCAN.md`.
