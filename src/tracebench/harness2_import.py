@@ -156,6 +156,9 @@ def harness2_summaries_to_sequence_benchmark(
         modes = summary.get("modes")
         if not isinstance(modes, dict) or baseline not in modes or candidate not in modes:
             raise InputError(f"Harness² {where} must contain both requested modes")
+        selections = summary.get("selections")
+        if not isinstance(selections, dict):
+            raise InputError(f"Harness² {where} selections must be an object")
         measurements = summary.get("measurements")
         if not isinstance(measurements, dict):
             raise InputError(f"Harness² {where} needs measurements keyed by selected run label")
@@ -165,7 +168,7 @@ def harness2_summaries_to_sequence_benchmark(
             record = modes[mode]
             if not isinstance(record, dict) or record.get("ok") is not True:
                 raise InputError(f"Harness² {where} mode {mode!r} did not complete")
-            selection = (summary.get("selections") or {}).get(mode)
+            selection = selections.get(mode)
             if not isinstance(selection, dict) or selection.get("ok") is not True:
                 raise InputError(f"Harness² {where} mode {mode!r} has no successful selection")
             run_label = _lineage_identifier(selection.get("chosen_label"), f"{where} {mode} chosen_label")
