@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "run_id": "tau2-portable-sketch-v1",
+  "benchmark": "text-v1",
+  "language": "en",
+  "mode": "text",
+  "agent_model": "sketch-agent",
+  "summary": {
+    "total_tasks": 3,
+    "successful_tasks": 1,
+    "failed_tasks": 2
+  },
+  "task_results": [
+    {
+      "task_id": "airline__rebook_with_voucher",
+      "domain": "airline",
+      "success": true
+    },
+    {
+      "task_id": "retail__return_outside_window",
+      "domain": "retail",
+      "success": false,
+      "failure_reason": "NL assertion: refund policy not cited"
+    },
+    {
+      "task_id": "telecom__plan_downgrade",
+      "domain": "telecom",
+      "success": false,
+      "failure_reason": "tool call missing account lookup"
+    }
+  ]
+}
