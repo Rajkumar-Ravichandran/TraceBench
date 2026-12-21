@@ -1,0 +1,33 @@
+{
+  "run_id": "mcpmark-portable-sketch-v1",
+  "model_name": "sketch-model",
+  "summary": {
+    "total_tasks": 4,
+    "successful_tasks": 2,
+    "failed_tasks": 2
+  },
+  "task_results": [
+    {
+      "task_name": "filesystem__music_report",
+      "success": true,
+      "category_id": "filesystem"
+    },
+    {
+      "task_name": "github__triage_missing_tool_result",
+      "success": false,
+      "category_id": "github",
+      "verification_error": "expected issue label not applied"
+    },
+    {
+      "task_name": "postgres__employee_demographics_report",
+      "success": true,
+      "category_id": "postgres"
+    },
+    {
+      "task_name": "notion__hyperfocus_analysis_report",
+      "success": false,
+      "category_id": "notion",
+      "verification_error": "page block count mismatch"
+    }
+  ]
+}
