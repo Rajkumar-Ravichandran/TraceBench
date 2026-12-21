@@ -153,6 +153,7 @@ def _summary_fields(summary: dict[str, Any]) -> list[tuple[str, str]]:
             ("Candidate pass rate", summary.get("candidate_pass_rate")),
             ("Regressed", summary.get("regressed")),
             ("Improved", summary.get("improved")),
+            ("Changed", summary.get("changed")),
             ("Unchanged", summary.get("unchanged")),
             ("Added", summary.get("added")),
             ("Missing", summary.get("missing")),
@@ -214,6 +215,26 @@ def write_html(report: dict[str, Any], path: str | Path) -> None:
         ) + "</tr>"
 
     for case in report.get("cases", []):
+        if "assertion_changes" in case:
+            if not case["assertion_changes"]:
+                rows.append(row([
+                    ("Case", _cell(case.get("case_id"))),
+                    ("Assertion", "case coverage"),
+                    ("Result", _cell(case.get("change"))),
+                    ("Finding", "No assertion results were recorded for this case."),
+                    ("Span evidence", "Not included in this report diff."),
+                ]))
+            for change in case["assertion_changes"]:
+                before = change.get("baseline_status") or "—"
+                after = change.get("candidate_status") or "—"
+                rows.append(row([
+                    ("Case", _cell(case.get("case_id"))),
+                    ("Assertion", _cell(change.get("assertion_id"))),
+                    ("Result", _cell(change.get("change"))),
+                    ("Finding", _cell(f"{before} → {after}")),
+                    ("Span evidence", "Not included in this report diff."),
+                ]))
+            continue
         if "assertions" in case:
             if case.get("unexpected"):
                 rows.append(row([

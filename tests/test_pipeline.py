@@ -1183,6 +1183,77 @@ class TracePipelineTests(unittest.TestCase):
             self.assertEqual(json.loads(baseline_json.read_text())["summary"]["status"], "pass")
             self.assertEqual(json.loads(candidate_json.read_text())["summary"]["status"], "fail")
 
+    def test_cli_diff_reports_compares_saved_scores_and_writes_artifacts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            baseline = root / "before.json"
+            candidate = root / "after.json"
+            report = root / "diff.json"
+            html = root / "diff.html"
+            junit = root / "diff.xml"
+            command = [
+                sys.executable,
+                "-m",
+                "tracebench",
+                "score",
+                "--suite",
+                str(EXAMPLES / "suite.json"),
+            ]
+            before_run = subprocess.run(
+                command + [
+                    "--traces",
+                    str(EXAMPLES / "baseline.otlp.json"),
+                    "--json-out",
+                    str(baseline),
+                ],
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            after_run = subprocess.run(
+                command + [
+                    "--traces",
+                    str(EXAMPLES / "candidate.otlp.json"),
+                    "--json-out",
+                    str(candidate),
+                ],
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(before_run.returncode, 0, before_run.stderr)
+            self.assertEqual(after_run.returncode, 1, after_run.stderr)
+
+            diff_run = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "tracebench",
+                    "diff-reports",
+                    str(baseline),
+                    str(candidate),
+                    "--json-out",
+                    str(report),
+                    "--html-out",
+                    str(html),
+                    "--junit-out",
+                    str(junit),
+                ],
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+            self.assertEqual(diff_run.returncode, 1, diff_run.stderr)
+            result = json.loads(report.read_text(encoding="utf-8"))
+            self.assertEqual(result["report_type"], "score_report_diff")
+            self.assertGreater(result["summary"]["regressed"], 0)
+            self.assertTrue(html.is_file())
+            self.assertGreater(int(ET.parse(junit).getroot().attrib["failures"]), 0)
+
     def test_cli_validates_suite_without_trace_input_and_reports_case_counts(self):
         result = subprocess.run(
             [sys.executable, "-m", "tracebench", "validate-suite", str(EXAMPLES / "suite.json")],
