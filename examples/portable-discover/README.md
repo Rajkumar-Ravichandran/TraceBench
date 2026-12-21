@@ -19,6 +19,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../sanityharness/summary-sketch.json`](../sanityharness/summary-sketch.json) | `sanityharness-discover-import` | [SANITYHARNESS.md](../../integrations/SANITYHARNESS.md) |
 | [`../rsi-eval/run-summary-sketch.json`](../rsi-eval/run-summary-sketch.json) | `rsi-eval-discover-import` | [RSI_EVAL.md](../../integrations/RSI_EVAL.md) |
 | [`../dab/summary-sketch.json`](../dab/summary-sketch.json) | `dab-discover-import` | [DAB_DISCOVER.md](../../integrations/DAB_DISCOVER.md) |
+| [`../verdict/summary-sketch.json`](../verdict/summary-sketch.json) | `verdict-discover-import` | [VERDICT.md](../../integrations/VERDICT.md) |
 
 Harbor / Terminal-Bench path picker: [`integrations/TERMINAL_BENCH_COMPOSE.md`](../../integrations/TERMINAL_BENCH_COMPOSE.md). Terminal-Bench-only sketches: [`../terminal-bench/README.md`](../terminal-bench/README.md).
 

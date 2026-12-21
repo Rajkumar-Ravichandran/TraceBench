@@ -36,6 +36,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | Harness A/B | [WEBSITE_BENCH.md](WEBSITE_BENCH.md), [ROLLER.md](ROLLER.md), [CLAW_EVAL.md](CLAW_EVAL.md) | `harness-import-harbor-paired`, `harness-benchmark`, `claw-eval-discover-import` (Pass^3 portable summary) |
 | Session pairing | [AGENT_TRACE.md](AGENT_TRACE.md) | paste `context-pr-evidence` with agent-strace |
 | Skill static gates | [SKILL_EVALUATOR.md](SKILL_EVALUATOR.md), [SKILLEVALUATOR_DISCOVER.md](SKILLEVALUATOR_DISCOVER.md) | `skillevaluator-discover-import` (portable tier-1 failure rollup) |
+| QA agent findings | [VERDICT.md](VERDICT.md) | `verdict-discover-import` (portable Verdict open-finding rollup) |
 
 ## Local smoke (CI mirror)
 
@@ -60,6 +61,7 @@ tracebench sanityharness-discover-import examples/sanityharness/summary-sketch.j
 tracebench rsi-eval-discover-import examples/rsi-eval/run-summary-sketch.json --json-out /tmp/rsi-eval-discover.json
 tracebench dab-discover-import examples/dab/summary-sketch.json --json-out /tmp/dab-discover.json
 tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch.json --json-out /tmp/skillevaluator-discover.json
+tracebench verdict-discover-import examples/verdict/summary-sketch.json --json-out /tmp/verdict-discover.json
 # unittest: tests.test_portfolio_discover_smoke (all discover sketches; index: examples/portable-discover/README.md)
 ```
 
