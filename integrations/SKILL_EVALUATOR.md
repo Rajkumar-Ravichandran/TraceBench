@@ -23,4 +23,6 @@ Tier 1 avoids LLM keys. Use `skillevaluator ci init` in the target repo when you
 
 SkillEvaluator scores **skill folders**. TraceBench scores **runtime traces and tool-output retention**. Use both: skills pass static gates, traces pass regression gates.
 
+Portable tier-1 failure rollups → RELAI discover: [`SKILLEVALUATOR_DISCOVER.md`](SKILLEVALUATOR_DISCOVER.md) (`skillevaluator-discover-import`).
+
 Ledger: [`github-portfolio/TREND_LEDGER.jsonl`](../../github-portfolio/TREND_LEDGER.jsonl).

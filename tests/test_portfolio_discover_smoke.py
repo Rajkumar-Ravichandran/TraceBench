@@ -85,6 +85,13 @@ CASES: list[tuple[str, list[str]]] = [
             str(ROOT / "examples/dab/summary-sketch.json"),
         ],
     ),
+    (
+        "skillevaluator",
+        [
+            "skillevaluator-discover-import",
+            str(ROOT / "examples/skillevaluator/summary-sketch.json"),
+        ],
+    ),
 ]
 
 

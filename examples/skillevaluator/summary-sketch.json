@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "run_id": "skillevaluator-portable-sketch-v1",
+  "evaluator_version": "1.5.0",
+  "summary": {
+    "total_skills": 3,
+    "successful_skills": 1,
+    "failed_skills": 2
+  },
+  "skill_results": [
+    {
+      "skill_id": "sql",
+      "success": true,
+      "tier": 1
+    },
+    {
+      "skill_id": "kg-resolver",
+      "success": false,
+      "tier": 1,
+      "severity": "high",
+      "finding_id": "harness.description_budget",
+      "failure_reason": "Claude Code skill description exceeds harness byte budget"
+    },
+    {
+      "skill_id": "warehouse-export",
+      "success": false,
+      "tier": 1,
+      "severity": "critical",
+      "finding_id": "security.semgrep",
+      "failure_reason": "blocked pattern in scripts/validate.sh"
+    }
+  ]
+}
