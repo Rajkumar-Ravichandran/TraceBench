@@ -54,6 +54,10 @@ from .hindsight_session_report import (
     evaluate_hindsight_sessions,
     render_hindsight_html,
 )
+from .hindsight_benchmark_report import (
+    evaluate_hindsight_benchmark,
+    render_hindsight_benchmark_html,
+)
 from .jsonutil import DuplicateJSONKeyError, reject_duplicate_keys
 from .mcpmark_discover_import import relai_audit_from_mcpmark_report
 from .noca_import import noca_to_atif
@@ -504,6 +508,13 @@ def _parser() -> argparse.ArgumentParser:
     hindsight_report.add_argument(
         "--seed", type=int, default=42, help="seed for session-cluster bootstrap sampling"
     )
+    hindsight_benchmark = commands.add_parser(
+        "hindsight-benchmark-report",
+        help="summarize an offline Hindsight benchmark results snapshot",
+    )
+    hindsight_benchmark.add_argument("results", type=Path)
+    hindsight_benchmark.add_argument("--json-out", type=Path)
+    hindsight_benchmark.add_argument("--html-out", type=Path)
     context_mode_report = commands.add_parser(
         "context-mode-report",
         help="summarize or compare Context Mode offline benchmark exports",
@@ -1589,6 +1600,27 @@ def main(argv: list[str] | None = None) -> int:
                 "summary": report["summary"],
                 "session_cluster_bootstrap": report["session_cluster_bootstrap"],
                 "outcome_counts": report["outcome_counts"],
+            }, sort_keys=True))
+            return 0
+        if args.command == "hindsight-benchmark-report":
+            inputs = {"Hindsight benchmark results": args.results}
+            _validate_output_paths(args.json_out, args.html_out, None, inputs)
+            report = evaluate_hindsight_benchmark(args.results)
+            if args.json_out:
+                try:
+                    write_json(report, args.json_out)
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(f"cannot write JSON report {args.json_out}: {reason}") from exc
+            if args.html_out:
+                try:
+                    write_atomic(args.html_out, render_hindsight_benchmark_html(report))
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(f"cannot write HTML report {args.html_out}: {reason}") from exc
+            print(json.dumps({
+                "models": report["models"],
+                "operation_names": report["operation_names"],
             }, sort_keys=True))
             return 0
         if args.command == "context-mode-report":

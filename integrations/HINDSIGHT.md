@@ -1,10 +1,10 @@
-# Hindsight trend (memory bank OTLP + session feedback)
+# Hindsight memory and benchmark exports
 
-[hindsightai/hindsight](https://github.com/hindsightai/hindsight) (~rising agent-memory stack, Dec 2025) isolates memory banks, exposes recall over HTTP, and documents OpenTelemetry spans (`hindsight.recall`, `hindsight.bank_id`) plus session APIs with agent-reported thought feedback (used / known / outdated).
+[hindsightai/hindsight](https://github.com/hindsightai/hindsight) is an open-source agent memory system. It exposes recall operations, documents OpenTelemetry spans (`hindsight.recall`, `hindsight.bank_id`), and provides session feedback exports. Its benchmark project publishes operation-level results for model and decision-model variants.
 
 ## Portfolio twist: deterministic recall regression without the server in CI
 
-TraceBench does **not** run Hindsight containers in CI. It ships **synthetic OTLP** and **session detail JSON** fixtures so regressions catch narrow, high-impact faults before you wire a live memory service.
+TraceBench does **not** run Hindsight or call a model provider. It ships **synthetic OTLP**, **session detail JSON**, and **benchmark-results JSON** fixtures for deterministic offline checks.
 
 ### Bank isolation (OTLP)
 
@@ -34,10 +34,33 @@ tracebench hindsight-session-report examples/hindsight-session-demo.json \
 
 Reports group verdict rates and count missing token fields; they do not claim memory caused an outcome.
 
+### Published system benchmark results
+
+Read the public Hindsight benchmark snapshot and write a local JSON or HTML report:
+
+```bash
+curl -fsSL \
+  https://raw.githubusercontent.com/hindsightai/hindsight-benchmarks/main/visualizer/lib/results.json \
+  -o /tmp/hindsight-benchmark-results.json
+tracebench hindsight-benchmark-report /tmp/hindsight-benchmark-results.json \
+  --json-out output/hindsight-benchmark.json \
+  --html-out output/hindsight-benchmark.html
+```
+
+The report keeps model variants and operations separate. It shows the reported pass count, cost, call count, token counts, and category totals. Missing operations remain missing. The report does not combine unlike task sets into one score or reproduce the model runs. It omits failed case names. Cost and token values remain publisher-reported values.
+
+For deterministic offline checks, use the synthetic snapshot:
+
+```bash
+tracebench hindsight-benchmark-report examples/hindsight-benchmark-results.json \
+  --json-out output/hindsight-benchmark-demo.json \
+  --html-out output/hindsight-benchmark-demo.html
+```
+
 | Hindsight | TraceBench |
 |-----------|------------|
 | Live banks + recall API | Synthetic OTLP + session JSON only |
-| OTEL span hierarchy docs | `evaluate` + `hindsight-session-report` gates |
+| OTEL spans, session exports, and benchmark snapshots | `evaluate`, `hindsight-session-report`, and `hindsight-benchmark-report` |
 | Product memory UX | Complements `context-benchmark` evidence gates and [EVIDENCE_LEDGERS.md](EVIDENCE_LEDGERS.md) abstain checks |
 
 Pair memory recall checks with warehouse context exports ([KGA_TOOL_OUTPUT.md](KGA_TOOL_OUTPUT.md)) when agents mix SQL tool output and long-term memory.

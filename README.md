@@ -679,6 +679,25 @@ The report omits session and document IDs, thought text, memory text, questions,
 
 Verdicts come from the agent's own [feedback field](https://github.com/hindsightai/hindsight/blob/main/hindsight-clients/python/hindsight_client_api/models/thought_feedback.py). A used verdict means the agent reported that the thought changed its work. It is not an independent correctness label. Grouped rates are descriptive and do not show that memory caused an outcome. Missing token measurements are counted as missing; the report does not estimate token use. The bundled session export is synthetic.
 
+## Hindsight system benchmark snapshot
+
+Summarize the public [Hindsight benchmark results](https://github.com/hindsightai/hindsight-benchmarks) without rerunning model calls:
+
+```bash
+curl -fsSL \
+  https://raw.githubusercontent.com/hindsightai/hindsight-benchmarks/main/visualizer/lib/results.json \
+  -o /tmp/hindsight-benchmark-results.json
+tracebench hindsight-benchmark-report /tmp/hindsight-benchmark-results.json \
+  --json-out output/hindsight-benchmark.json \
+  --html-out output/hindsight-benchmark.html
+# Or use the bundled synthetic fixture without network access:
+tracebench hindsight-benchmark-report examples/hindsight-benchmark-results.json \
+  --json-out output/hindsight-benchmark-demo.json \
+  --html-out output/hindsight-benchmark-demo.html
+```
+
+The report keeps each model variant and operation separate. It shows the supplied pass, cost, call, token, and category counts. It does not combine different task sets into one score or rerun the benchmark. Missing operations stay missing. The report omits failed case names. Treat source exports as publisher-reported data.
+
 ## Scope and limits
 
 The first release evaluates captured OTLP JSON; it does not instrument, replay, or execute agents and tools. It does not infer missing data or use a language model as a judge. It counts tool spans only when it can identify their names. Tool-count limits are regression checks, not runtime controls or cost measures. Cost assertions are intentionally absent: a cost check should be added only when a source runtime provides a documented, interpretable cost attribute. Provider-specific formats need explicit adapters or mappings rather than guessed field names.
