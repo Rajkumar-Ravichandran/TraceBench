@@ -607,7 +607,7 @@ The first release evaluates captured OTLP JSON; it does not instrument, replay, 
 ## Development
 
 ```bash
-python3.13 -m pip install -e .
+python3.13 -m pip install -e '.[test]'
 python3.13 -m unittest discover -s tests -v
 python3.13 scripts/demo.py --output /tmp/tracebench-demo
 ```
