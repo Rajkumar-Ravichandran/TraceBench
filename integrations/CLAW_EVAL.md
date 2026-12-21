@@ -16,4 +16,13 @@ tracebench harness-benchmark examples/harness-benchmark.json --json-out /tmp/rep
 # inspect report["pass_cubed"]
 ```
 
+**Discover drafts:** map tasks that missed Pass^3 to RELAI audits (offline portable JSON, no claw-eval runner in CI):
+
+```bash
+tracebench claw-eval-discover-import examples/claw-eval/pass3-summary-sketch.json \
+  --json-out /tmp/claw-eval-discover.json
+```
+
+Sketch shape: per-task `pass_cubed`, `trial_successes`, optional `failure_reason` (`examples/claw-eval/pass3-summary-sketch.json`).
+
 Ledger: `github-portfolio/TREND_LEDGER.jsonl`. Related: [WEBSITE_BENCH.md](WEBSITE_BENCH.md) Harbor imports.
