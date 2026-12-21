@@ -22,6 +22,11 @@ from .hindsight_session_report import (
     evaluate_hindsight_sessions,
     render_hindsight_html,
 )
+from .sequential_harness_benchmark import (
+    evaluate_sequential_harness_benchmark,
+    load_sequential_harness_benchmark,
+    render_sequential_harness_html,
+)
 from .otel import load_trace_file
 from .report import write_atomic, write_html, write_json, write_junit
 from .retrieval_benchmark import (
@@ -114,6 +119,21 @@ def _parser() -> argparse.ArgumentParser:
         help="hierarchical paired bootstrap draws (minimum 100)",
     )
     harness_benchmark.add_argument(
+        "--seed", type=int, default=42, help="seed for paired bootstrap sampling"
+    )
+
+    sequential_benchmark = commands.add_parser(
+        "harness-sequence-benchmark",
+        help="compare paired adaptive harness runs over ordered task sequences",
+    )
+    sequential_benchmark.add_argument("benchmark", type=Path)
+    sequential_benchmark.add_argument("--json-out", type=Path)
+    sequential_benchmark.add_argument("--html-out", type=Path)
+    sequential_benchmark.add_argument(
+        "--bootstrap", type=int, default=2_000,
+        help="repository-cluster bootstrap draws (minimum 100)",
+    )
+    sequential_benchmark.add_argument(
         "--seed", type=int, default=42, help="seed for paired bootstrap sampling"
     )
 
@@ -348,6 +368,43 @@ def main(argv: list[str] | None = None) -> int:
                 "paired_effects": report["paired_effects"],
             }, sort_keys=True))
             return 0
+        if args.command == "harness-sequence-benchmark":
+            _validate_output_paths(
+                args.json_out,
+                args.html_out,
+                None,
+                {"--benchmark": args.benchmark},
+            )
+            report = evaluate_sequential_harness_benchmark(
+                load_sequential_harness_benchmark(args.benchmark),
+                bootstrap_draws=args.bootstrap,
+                seed=args.seed,
+            )
+            if args.json_out:
+                try:
+                    write_json(report, args.json_out)
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(
+                        f"cannot write JSON report {args.json_out}: {reason}"
+                    ) from exc
+            if args.html_out:
+                try:
+                    write_atomic(
+                        args.html_out, render_sequential_harness_html(report)
+                    )
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(
+                        f"cannot write HTML report {args.html_out}: {reason}"
+                    ) from exc
+            print(json.dumps({
+                "benchmark_id": report["benchmark_id"],
+                "counts": report["counts"],
+                "overall": report["overall"],
+                "guardrails": report["guardrails"],
+            }, sort_keys=True))
+            return 0 if report["guardrails"]["success_non_inferiority"]["status"] == "pass" else 1
         if args.command == "retrieval-benchmark":
             input_paths = {"--benchmark": args.benchmark}
             if args.results_json:

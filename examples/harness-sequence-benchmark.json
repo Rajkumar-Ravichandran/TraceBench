@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "id": "offline-sequential-harness-demo",
+  "benchmark": "Synthetic ordered repository maintenance tasks",
+  "model": "offline-example-model",
+  "baseline": "static-harness",
+  "candidate": "adaptive-harness",
+  "max_success_loss_pp": 0,
+  "sequences": [
+    {
+      "id": "repo-a-seed-1",
+      "repository_id": "repo-a",
+      "seed": 1,
+      "tasks": [
+        {"id": "inspect", "static-harness": {"success": true, "cost_usd": 0.50, "duration_seconds": 12}, "adaptive-harness": {"success": true, "cost_usd": 0.50, "duration_seconds": 12}},
+        {"id": "implement", "static-harness": {"success": true, "cost_usd": 1.00, "duration_seconds": 30}, "adaptive-harness": {"success": true, "cost_usd": 0.80, "duration_seconds": 26}},
+        {"id": "verify", "static-harness": {"success": false, "cost_usd": 0.75, "duration_seconds": 22}, "adaptive-harness": {"success": false, "cost_usd": 0.50, "duration_seconds": 18}}
+      ]
+    },
+    {
+      "id": "repo-b-seed-1",
+      "repository_id": "repo-b",
+      "seed": 1,
+      "tasks": [
+        {"id": "inspect", "static-harness": {"success": true, "cost_usd": 0.50, "duration_seconds": 12}, "adaptive-harness": {"success": true, "cost_usd": 0.50, "duration_seconds": 12}},
+        {"id": "implement", "static-harness": {"success": true, "cost_usd": 1.00, "duration_seconds": 30}, "adaptive-harness": {"success": true, "cost_usd": 0.80, "duration_seconds": 26}},
+        {"id": "verify", "static-harness": {"success": false, "cost_usd": 0.75, "duration_seconds": 22}, "adaptive-harness": {"success": false, "cost_usd": 0.50, "duration_seconds": 18}}
+      ]
+    },
+    {
+      "id": "repo-c-seed-1",
+      "repository_id": "repo-c",
+      "seed": 1,
+      "tasks": [
+        {"id": "inspect", "static-harness": {"success": true, "cost_usd": 0.50, "duration_seconds": 12}, "adaptive-harness": {"success": true, "cost_usd": 0.50, "duration_seconds": 12}},
+        {"id": "implement", "static-harness": {"success": true, "cost_usd": 1.00, "duration_seconds": 30}, "adaptive-harness": {"success": true, "cost_usd": 0.80, "duration_seconds": 26}},
+        {"id": "verify", "static-harness": {"success": false, "cost_usd": 0.75, "duration_seconds": 22}, "adaptive-harness": {"success": false, "cost_usd": 0.50, "duration_seconds": 18}}
+      ]
+    }
+  ]
+}
