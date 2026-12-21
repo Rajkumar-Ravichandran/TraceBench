@@ -28,6 +28,10 @@ from .evidence_ledger import (
     score_evidence_ledger_predictions,
     write_baseline_predictions,
 )
+from .freehand_session_report import (
+    evaluate_freehand_session,
+    render_freehand_session_html,
+)
 from .frontier_harness_discover_import import relai_audit_from_frontier_harness_summary
 from .gcpu_branch_benchmark import (
     evaluate_gcpu_branch_results,
@@ -515,6 +519,20 @@ def _parser() -> argparse.ArgumentParser:
     hindsight_benchmark.add_argument("results", type=Path)
     hindsight_benchmark.add_argument("--json-out", type=Path)
     hindsight_benchmark.add_argument("--html-out", type=Path)
+    freehand_report = commands.add_parser(
+        "freehand-session-report",
+        help="summarize local FreeHand usage and check reported session budgets",
+    )
+    freehand_report.add_argument(
+        "session", type=Path, help="local FreeHand session directory"
+    )
+    freehand_report.add_argument("--max-input-tokens", type=int)
+    freehand_report.add_argument("--max-output-tokens", type=int)
+    freehand_report.add_argument("--max-cost-usd", type=float)
+    freehand_report.add_argument("--max-elapsed-seconds", type=float)
+    freehand_report.add_argument("--max-tool-calls", type=int)
+    freehand_report.add_argument("--json-out", type=Path)
+    freehand_report.add_argument("--html-out", type=Path)
     context_mode_report = commands.add_parser(
         "context-mode-report",
         help="summarize or compare Context Mode offline benchmark exports",
@@ -1623,6 +1641,48 @@ def main(argv: list[str] | None = None) -> int:
                 "operation_names": report["operation_names"],
             }, sort_keys=True))
             return 0
+        if args.command == "freehand-session-report":
+            inputs = {
+                "FreeHand metadata": args.session / ".state" / "meta.json",
+                "FreeHand journal": args.session / "log" / "journal.jsonl",
+            }
+            _validate_output_paths(args.json_out, args.html_out, None, inputs)
+            report = evaluate_freehand_session(
+                args.session,
+                max_input_tokens=args.max_input_tokens,
+                max_output_tokens=args.max_output_tokens,
+                max_cost_usd=args.max_cost_usd,
+                max_elapsed_seconds=args.max_elapsed_seconds,
+                max_tool_calls=args.max_tool_calls,
+            )
+            if args.json_out:
+                try:
+                    write_json(report, args.json_out)
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(
+                        f"cannot write JSON report {args.json_out}: {reason}"
+                    ) from exc
+            if args.html_out:
+                try:
+                    write_atomic(args.html_out, render_freehand_session_html(report))
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(
+                        f"cannot write HTML report {args.html_out}: {reason}"
+                    ) from exc
+            print(
+                json.dumps(
+                    {
+                        "status": report["status"],
+                        "gate_status": report["gate_status"],
+                        "budget_checks": report["budget_checks"],
+                        "warnings": report["warnings"],
+                    },
+                    sort_keys=True,
+                )
+            )
+            return 0 if report["gate_status"] in {"not_requested", "pass"} else 1
         if args.command == "context-mode-report":
             inputs = {"baseline benchmark": args.baseline}
             if args.candidate:
