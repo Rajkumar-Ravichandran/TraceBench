@@ -16,6 +16,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 |-------|-----|----------------|
 | OTLP trace regression | README | `tracebench evaluate` |
 | Context + evidence gates | [HEADROOM.md](HEADROOM.md), [KGA_TOOL_OUTPUT.md](KGA_TOOL_OUTPUT.md) | `context-benchmark`, `context-pr-evidence` |
+| Memory bank recall | [HINDSIGHT.md](HINDSIGHT.md) | `evaluate` (OTLP suites), `hindsight-session-report` |
 | Need graphs (no judge) | [PROACTIVE_INQUIRER.md](PROACTIVE_INQUIRER.md) | optional `evidence_need_graph` on cases |
 | Discover audits | [AGENT_EVAL_LOOP.md](AGENT_EVAL_LOOP.md), [PORTFOLIO_RELAI_STACK.md](PORTFOLIO_RELAI_STACK.md) | `context-relai-export`, Alerts-compatible JSON |
 | AutoFA / agent-crop cards | [AUTOFA.md](AUTOFA.md), [AGENT_CROP.md](AGENT_CROP.md) | `autofa-discover-import`, `agent-crop-discover-import` |
