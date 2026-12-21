@@ -11,6 +11,9 @@ from tracebench.cli import main
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# Keep in sync with examples/portable-discover/README.md sketch table.
+EXPECTED_DISCOVER_IMPORTERS = 18
+
 CASES: list[tuple[str, list[str]]] = [
     (
         "autofa",
@@ -117,6 +120,9 @@ CASES: list[tuple[str, list[str]]] = [
 
 
 class PortfolioDiscoverSmokeTests(unittest.TestCase):
+    def test_discover_importer_count_matches_index(self) -> None:
+        self.assertEqual(len(CASES), EXPECTED_DISCOVER_IMPORTERS)
+
     def test_all_discover_import_sketches(self) -> None:
         for name, base_argv in CASES:
             with self.subTest(importer=name):
