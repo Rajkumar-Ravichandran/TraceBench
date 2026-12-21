@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "kga-sql-context-smoke-v1",
+  "cases": [
+    {
+      "id": "fcr-vendor-sample",
+      "baseline": "full-output",
+      "required_evidence": [
+        "fcr_rate",
+        "channel: chat"
+      ],
+      "minimum_evidence_recall": {
+        "log-dedupe": 1.0
+      },
+      "strategies": {
+        "full-output": {
+          "calls": [
+            "DEBUG batch=1\nfcr_rate: 0.42 for PartnerB\nDEBUG batch=1\nchannel: chat\n"
+          ]
+        },
+        "log-dedupe": {
+          "calls": [
+            "fcr_rate: 0.42 for PartnerB",
+            "DEBUG batch=1",
+            "channel: chat"
+          ]
+        }
+      }
+    }
+  ]
+}
