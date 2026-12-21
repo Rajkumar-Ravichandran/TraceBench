@@ -99,6 +99,13 @@ CASES: list[tuple[str, list[str]]] = [
             str(ROOT / "examples/verdict/summary-sketch.json"),
         ],
     ),
+    (
+        "abstain",
+        [
+            "abstain-discover-import",
+            str(ROOT / "examples" / "abstain" / "summary-sketch.json"),
+        ],
+    ),
 ]
 
 

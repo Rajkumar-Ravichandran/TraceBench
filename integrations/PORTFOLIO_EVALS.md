@@ -37,6 +37,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | Session pairing | [AGENT_TRACE.md](AGENT_TRACE.md) | paste `context-pr-evidence` with agent-strace |
 | Skill static gates | [SKILL_EVALUATOR.md](SKILL_EVALUATOR.md), [SKILLEVALUATOR_DISCOVER.md](SKILLEVALUATOR_DISCOVER.md) | `skillevaluator-discover-import` (portable tier-1 failure rollup) |
 | QA agent findings | [VERDICT.md](VERDICT.md) | `verdict-discover-import` (portable Verdict open-finding rollup) |
+| Abstain / false success | [ABSTAIN_DISCOVER.md](ABSTAIN_DISCOVER.md) | `abstain-discover-import` (ds-decision causal abstain rollup) |
 
 ## Local smoke (CI mirror)
 
@@ -62,6 +63,7 @@ tracebench rsi-eval-discover-import examples/rsi-eval/run-summary-sketch.json --
 tracebench dab-discover-import examples/dab/summary-sketch.json --json-out /tmp/dab-discover.json
 tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch.json --json-out /tmp/skillevaluator-discover.json
 tracebench verdict-discover-import examples/verdict/summary-sketch.json --json-out /tmp/verdict-discover.json
+tracebench abstain-discover-import examples/abstain/summary-sketch.json --json-out /tmp/abstain-discover.json
 # unittest: tests.test_portfolio_discover_smoke (all discover sketches; index: examples/portable-discover/README.md)
 ```
 

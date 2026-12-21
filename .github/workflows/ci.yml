@@ -90,6 +90,10 @@ jobs:
         run: |
           tracebench verdict-discover-import examples/verdict/summary-sketch.json \
             --json-out /tmp/verdict-discover.json
+      - name: Abstain discover import smoke
+        run: |
+          tracebench abstain-discover-import examples/abstain/summary-sketch.json \
+            --json-out /tmp/abstain-discover.json
       - name: Portable discover import sketches (aggregate)
         run: python -m unittest tests.test_portfolio_discover_smoke -v
       - name: WebsiteBench harbor import smoke
