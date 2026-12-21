@@ -1,0 +1,20 @@
+{
+  "run_id": "skillgrade-summary-sketch-v1",
+  "eval_name": "superlint-smoke",
+  "pass_rate_threshold": 0.8,
+  "tasks": [
+    {
+      "task": "fix-unused-imports",
+      "pass_rate": 0.92,
+      "pass_pow_k": 0.85,
+      "metadata": {"category": "lint"}
+    },
+    {
+      "task": "enforce-barrel-exports",
+      "pass_rate": 0.55,
+      "pass_pow_k": 0.12,
+      "metadata": {"category": "lint"},
+      "detail": "2/5 smoke trials below reward threshold"
+    }
+  ]
+}
