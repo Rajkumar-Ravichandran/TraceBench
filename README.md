@@ -16,7 +16,7 @@ Its focus is **trace evidence**: compare the tool actions and recorded outcomes 
 - **agent-eval-loop trend** (trace → frozen evals): redacted discover bundles via [integrations/AGENT_EVAL_LOOP.md](integrations/AGENT_EVAL_LOOP.md) and `tracebench context-relai-export`.
 - **WebsiteBench trend** (Harbor browser rebuild evals): paired trial import via [integrations/WEBSITE_BENCH.md](integrations/WEBSITE_BENCH.md) and `tracebench harness-import-harbor-paired`.
 - **claw-eval trend** (Pass^3 robustness): [integrations/CLAW_EVAL.md](integrations/CLAW_EVAL.md) on `harness-benchmark` reports with 3+ trials per task.
-- **Portfolio compose:** [integrations/PORTFOLIO_RELAI_STACK.md](integrations/PORTFOLIO_RELAI_STACK.md) (TraceBench + Alerts RELAI exports + agent-strace).
+- **Portfolio compose:** [integrations/PORTFOLIO_EVALS.md](integrations/PORTFOLIO_EVALS.md) (eval layer index) · [integrations/PORTFOLIO_RELAI_STACK.md](integrations/PORTFOLIO_RELAI_STACK.md) (discover exports + agent-strace).
 - **AutoFA trend** (failure discovery from agent traces): portable card import via [integrations/AUTOFA.md](integrations/AUTOFA.md) and `tracebench autofa-discover-import`.
 - **ProactiveInquirer trend** (need-graph proactivity, no LLM judge): optional `evidence_need_graph` on context benchmarks — [integrations/PROACTIVE_INQUIRER.md](integrations/PROACTIVE_INQUIRER.md).
 - **agent-crop trend** (local coding-agent friction JSONL): [integrations/AGENT_CROP.md](integrations/AGENT_CROP.md) and `tracebench agent-crop-discover-import`.

@@ -1,0 +1,36 @@
+# Portfolio eval stack (TraceBench)
+
+TraceBench is the **deterministic regression hub** for agent traces, tool-output context, and harness A/B stats. Sibling repos cover warehouse SQL, decisions, charts, and live feeds.
+
+| Repo | Role |
+|------|------|
+| [knowledge-graph-data-agent](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent) | Export `context-benchmark` JSON from warehouse tool output; SkillEvaluator tier-1 on skills. |
+| [ds-decision-agents](https://github.com/Rajkumar-Ravichandran/ds-decision-agents) | Simulator truth for ship/hold; DeepEval/Giskard-shaped exports offline. |
+| [gemma-chart-reliability-benchmark](https://github.com/Rajkumar-Ravichandran/gemma-chart-reliability-benchmark) | Synthetic chart gold when the failure mode is vision, not OTLP order. |
+| [Near-Real-Time-Alerts](https://github.com/Rajkumar-Ravichandran/Near-Real-Time-Alerts) | Feed-health gates + RELAI discover export for dashboard agents. |
+| [Credit-Card-Tracker-App](https://github.com/Rajkumar-Ravichandran/Credit-Card-Tracker-App) | Frontend CI + agent-strace session pairing ([AGENT_TRACE.md](https://github.com/Rajkumar-Ravichandran/Credit-Card-Tracker-App/blob/main/docs/integrations/AGENT_TRACE.md)). |
+
+## Layers in this repo
+
+| Layer | Doc | CLI / artifact |
+|-------|-----|----------------|
+| OTLP trace regression | README | `tracebench evaluate` |
+| Context + evidence gates | [HEADROOM.md](HEADROOM.md), [KGA_TOOL_OUTPUT.md](KGA_TOOL_OUTPUT.md) | `context-benchmark`, `context-pr-evidence` |
+| Need graphs (no judge) | [PROACTIVE_INQUIRER.md](PROACTIVE_INQUIRER.md) | optional `evidence_need_graph` on cases |
+| Discover audits | [AGENT_EVAL_LOOP.md](AGENT_EVAL_LOOP.md), [PORTFOLIO_RELAI_STACK.md](PORTFOLIO_RELAI_STACK.md) | `context-relai-export`, Alerts-compatible JSON |
+| AutoFA / agent-crop cards | [AUTOFA.md](AUTOFA.md), [AGENT_CROP.md](AGENT_CROP.md) | `autofa-discover-import`, `agent-crop-discover-import` |
+| Harness A/B | [WEBSITE_BENCH.md](WEBSITE_BENCH.md), [ROLLER.md](ROLLER.md), [CLAW_EVAL.md](CLAW_EVAL.md) | `harness-import-harbor-paired`, `harness-benchmark` |
+| Session pairing | [AGENT_TRACE.md](AGENT_TRACE.md) | paste `context-pr-evidence` with agent-strace |
+| Skill static gates | [SKILL_EVALUATOR.md](SKILL_EVALUATOR.md) | complements KGA CI |
+
+## Local smoke (CI mirror)
+
+```bash
+pip install -e .
+tracebench context-benchmark examples/context-benchmark.json
+tracebench context-pr-evidence examples/kga-sql-context-smoke.json
+tracebench harness-import-harbor-paired examples/roller/wildclaw-paired-sketch.json --json-out /tmp/h.json
+tracebench harness-benchmark /tmp/h.json --bootstrap 100
+```
+
+Trend intake: improvement workspace `github-portfolio/TREND_LEDGER.jsonl` and `WEEKLY_TREND_SCAN.md`.
