@@ -36,5 +36,6 @@ Feed the file to the plugin’s discover / trace-ingest workflow, or attach it a
 2. **Freeze** a scenario that reproduces the failure mode.
 3. **Pin** a TraceBench context benchmark that encodes required evidence and forbidden leakage.
 4. **Gate CI** with `context-benchmark`, `context-pr-evidence`, and optionally [Promptfoo](PROMPTFOO.md).
+5. **Harbor / Terminal-Bench failures** — after frozen runs, import portable summaries via [TERMINAL_BENCH_COMPOSE.md](TERMINAL_BENCH_COMPOSE.md) (`harbor-run-discover-import`, `rsi-eval-discover-import`).
 
 Ledger: `github-portfolio/TREND_LEDGER.jsonl`. Composes with [AGENT_TRACE.md](AGENT_TRACE.md) and [KGA_TOOL_OUTPUT.md](KGA_TOOL_OUTPUT.md).
