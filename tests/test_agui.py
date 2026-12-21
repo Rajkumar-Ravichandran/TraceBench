@@ -186,6 +186,69 @@ def test_rejects_invalid_run_finished_outcomes(tmp_path: Path, outcome: object) 
         load_trace_file(_write_events(tmp_path, events))
 
 
+@pytest.mark.parametrize(
+    "interrupt",
+    [
+        None,
+        {"reason": "approval required"},
+        {"id": "approval", "reason": 1},
+        {"id": "approval", "reason": "approval required", "message": None},
+        {"id": "approval", "reason": "approval required", "responseSchema": []},
+        {"id": "approval", "reason": "approval required", "metadata": None},
+        {"id": "approval", "reason": "approval required", "unknown": True},
+    ],
+)
+def test_rejects_malformed_interrupt_entries(tmp_path: Path, interrupt: object) -> None:
+    outcome = {"type": "interrupt", "interrupts": [interrupt]}
+    events = _run({"type": "RUN_FINISHED", "runId": "run-1", "outcome": outcome})
+    with pytest.raises(InputError, match="interrupt"):
+        load_trace_file(_write_events(tmp_path, events))
+
+
+@pytest.mark.parametrize(
+    "outcome",
+    [
+        {
+            "type": "interrupt",
+            "interrupts": [{"id": "approval", "reason": "approve"}],
+            "extra": True,
+        },
+        {"type": "success", "pendingToolCallIds": None},
+        {"type": "success", "pendingToolCallIds": ["call-1", None]},
+        {"type": "success", "extra": True},
+        {"type": "cancelled", "extra": True},
+    ],
+)
+def test_rejects_malformed_run_finished_outcome_fields(
+    tmp_path: Path, outcome: object
+) -> None:
+    events = _run({"type": "RUN_FINISHED", "runId": "run-1", "outcome": outcome})
+    with pytest.raises(InputError, match="outcome"):
+        load_trace_file(_write_events(tmp_path, events))
+
+
+def test_accepts_valid_interrupt_metadata_and_response_schema(tmp_path: Path) -> None:
+    interrupt = {
+        "id": "approval",
+        "reason": "approval required",
+        "message": "Approve this action?",
+        "toolCallId": "call-1",
+        "responseSchema": {
+            "type": "object",
+            "properties": {"approved": {"type": "boolean"}},
+        },
+        "metadata": {"payload": {"scope": "read-only"}},
+    }
+    events = _run({
+        "type": "RUN_FINISHED",
+        "runId": "run-1",
+        "outcome": {"type": "interrupt", "interrupts": [interrupt]},
+    })
+    trace = load_trace_file(_write_events(tmp_path, events))[0]
+
+    assert trace.trajectory_status == "interrupted"
+
+
 def test_groups_multiple_runs_without_mixing_events(tmp_path: Path) -> None:
     events = [
         {"type": "RUN_STARTED", "runId": "run-a"},

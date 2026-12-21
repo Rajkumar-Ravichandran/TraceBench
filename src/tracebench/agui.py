@@ -92,13 +92,52 @@ def _run_finished_status(event: dict[str, Any]) -> str:
         raise InputError("AG-UI RUN_FINISHED outcome must be an object")
     outcome_type = outcome.get("type")
     if outcome_type == "success":
+        if set(outcome) - {"type", "pendingToolCallIds"}:
+            raise InputError("AG-UI success outcome contains unsupported fields")
+        if "pendingToolCallIds" in outcome:
+            pending = outcome["pendingToolCallIds"]
+            if not isinstance(pending, list) or any(
+                not isinstance(call_id, str) for call_id in pending
+            ):
+                raise InputError(
+                    "AG-UI success outcome pendingToolCallIds must be an array of strings"
+                )
         return "completed"
     if outcome_type == "cancelled":
+        if set(outcome) != {"type"}:
+            raise InputError("AG-UI cancelled outcome contains unsupported fields")
         return "cancelled"
     if outcome_type == "interrupt":
+        if set(outcome) - {"type", "interrupts"}:
+            raise InputError("AG-UI interrupt outcome contains unsupported fields")
         interrupts = outcome.get("interrupts")
         if not isinstance(interrupts, list) or not interrupts:
             raise InputError("AG-UI interrupt outcome needs a non-empty interrupts array")
+        allowed_interrupt_fields = {
+            "subagentRunId",
+            "id",
+            "reason",
+            "message",
+            "toolCallId",
+            "responseSchema",
+            "expiresAt",
+            "metadata",
+        }
+        for index, interrupt in enumerate(interrupts, start=1):
+            where = f"AG-UI interrupt {index}"
+            if not isinstance(interrupt, dict):
+                raise InputError(f"{where} must be an object")
+            if set(interrupt) - allowed_interrupt_fields:
+                raise InputError(f"{where} contains unsupported fields")
+            for field in ("id", "reason"):
+                if not isinstance(interrupt.get(field), str):
+                    raise InputError(f"{where} needs a string {field}")
+            for field in ("subagentRunId", "message", "toolCallId", "expiresAt"):
+                if field in interrupt and not isinstance(interrupt[field], str):
+                    raise InputError(f"{where} {field} must be a string")
+            for field in ("responseSchema", "metadata"):
+                if field in interrupt and not isinstance(interrupt[field], dict):
+                    raise InputError(f"{where} {field} must be an object")
         return "interrupted"
     raise InputError("AG-UI RUN_FINISHED outcome type is not supported")
 
