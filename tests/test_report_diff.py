@@ -69,6 +69,45 @@ def test_status_changes(old, new, change):
     assert diff_score_reports(b, c)["cases"][0]["change"] == change
 
 
+def test_unexpected_flag_change_is_reported_when_case_stays_failed():
+    failed = [
+        {"id": "case", "assertions": [{"id": "a", "type": "check", "status": "fail"}]}
+    ]
+    baseline = report(failed)
+    candidate = report(
+        [
+            {
+                "id": "case",
+                "unexpected": True,
+                "assertions": [{"id": "a", "type": "check", "status": "fail"}],
+            }
+        ]
+    )
+
+    result = diff_score_reports(baseline, candidate)
+
+    assert result["cases"][0]["change"] == "changed"
+    assert result["summary"]["changed"] == 1
+
+
+def test_new_unexpected_flag_is_a_regression_even_when_assertions_pass():
+    baseline = report()
+    candidate = report(
+        [
+            {
+                "id": "case",
+                "unexpected": True,
+                "assertions": [{"id": "a", "type": "check", "status": "pass"}],
+            }
+        ]
+    )
+
+    result = diff_score_reports(baseline, candidate)
+
+    assert result["cases"][0]["change"] == "regressed"
+    assert result["summary"]["status"] == "fail"
+
+
 def test_added_missing_cases_and_assertions():
     b = report()
     c = report(
@@ -131,6 +170,14 @@ def test_candidate_report_failure_fails_diff_gate():
         {"id": "case", "assertions": [{"id": "a", "type": "check", "status": "fail"}]}
     ]
     baseline, candidate = report(failed), report(failed)
+
+    assert diff_score_reports(baseline, candidate)["summary"]["status"] == "fail"
+
+
+@pytest.mark.parametrize("cases", [[{"id": "empty", "assertions": []}], []])
+def test_candidate_without_evaluable_cases_fails_diff_gate(cases):
+    baseline = report()
+    candidate = report(cases)
 
     assert diff_score_reports(baseline, candidate)["summary"]["status"] == "fail"
 
