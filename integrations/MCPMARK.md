@@ -19,6 +19,8 @@ Portable schema (sketch): `run_id`, `summary.{total,successful,failed}_tasks`, `
 | Verifier scripts per task | `mcpmark-task:{category_id}` findings |
 | Pass@1 / avg@k aggregation | `gate_status` from `failed_tasks` |
 
+Row builder (postgres/filesystem MCP task rows): KGA [`eval/build_mcpmark_discover_summary.py`](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent/blob/main/eval/build_mcpmark_discover_summary.py) + [`examples/mcpmark/task-results-sketch.json`](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent/blob/main/examples/mcpmark/task-results-sketch.json).
+
 Pair with [AGENT_EVAL_PLATFORM.md](AGENT_EVAL_PLATFORM.md) answer-fact gates and [TINMAN_OPENCLAW.md](TINMAN_OPENCLAW.md) security probes.
 
 Ledger: `github-portfolio/TREND_LEDGER.jsonl`.
