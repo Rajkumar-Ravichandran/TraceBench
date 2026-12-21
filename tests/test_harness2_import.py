@@ -75,6 +75,59 @@ class Harness2ImportTests(unittest.TestCase):
         self.assertEqual(by_repo["repo-b"]["tasks"][0]["id"], "inspect")
         self.assertEqual(result["sequences"][0]["tasks"][0]["id"], "inspect")
 
+    def test_stage_lineage_omits_free_text_notes_and_errors(self) -> None:
+        private_note = "synthetic-private-note@example.invalid"
+        raw_error = "ValueError: prompt contained synthetic-private-payload"
+        rows = valid_rows()
+        rows[0]["modes"]["agg"]["stages"] = [
+            {
+                "label": "INV",
+                "dim": "invariant",
+                "fell_back": True,
+                "kept_base": False,
+                "execution_failed": True,
+                "attempts": 2,
+                "usd": 0.25,
+                "cached": False,
+                "notes": private_note,
+                "error": raw_error,
+                "unexpected_output": "must not be copied",
+            }
+        ]
+        rows[0]["modes"]["agg"]["fell_back"] = ["INV"]
+
+        result = convert(rows)
+        serialized = json.dumps(result)
+        stage = result["source"]["lineage"][0]["modes"]["agg"]["stages"][0]
+
+        self.assertNotIn(private_note, serialized)
+        self.assertNotIn(raw_error, serialized)
+        self.assertNotIn("must not be copied", serialized)
+        self.assertEqual(
+            stage,
+            {
+                "label": "INV",
+                "dim": "invariant",
+                "fell_back": True,
+                "kept_base": False,
+                "execution_failed": True,
+                "attempts": 2,
+                "usd": 0.25,
+                "cached": False,
+            },
+        )
+        self.assertEqual(result["source"]["lineage"][0]["modes"]["agg"]["fell_back"], ["INV"])
+
+    def test_rejects_malformed_stage_metadata_and_fallback_mismatch(self) -> None:
+        malformed_stage = summary("inspect")
+        malformed_stage["modes"]["seq"]["stages"] = [{"label": "bad stage"}]
+        mismatched_fallback = summary("inspect")
+        mismatched_fallback["modes"]["seq"]["stages"] = [{"label": "DOM", "fell_back": True}]
+        mismatched_fallback["modes"]["seq"]["fell_back"] = []
+        for row in (malformed_stage, mismatched_fallback):
+            with self.subTest(row=row), self.assertRaises(InputError):
+                convert([row, summary("change"), *valid_rows()[2:]])
+
     def test_rejects_partial_or_unpaired_mode_data(self) -> None:
         partial = summary("inspect")
         partial["status"] = "partial"
