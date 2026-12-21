@@ -1326,6 +1326,37 @@ class TracePipelineTests(unittest.TestCase):
         self.assertEqual(overwrite_input.returncode, 2)
         self.assertIn("would overwrite input --suite", overwrite_input.stderr)
 
+    def test_cli_refuses_symlink_report_output_without_changing_target(self):
+        command = [
+            sys.executable,
+            "-m",
+            "tracebench",
+            "score",
+            "--suite",
+            str(EXAMPLES / "suite.json"),
+            "--traces",
+            str(EXAMPLES / "baseline.otlp.json"),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "keep.txt"
+            target.write_text("keep", encoding="utf-8")
+            output = root / "report.json"
+            output.symlink_to(target)
+
+            result = subprocess.run(
+                command + ["--json-out", str(output)],
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("JSON report output must not be a symlink", result.stderr)
+            self.assertTrue(output.is_symlink())
+            self.assertEqual(target.read_text(encoding="utf-8"), "keep")
+
     def test_junit_comparison_fails_for_missing_and_unexpected_cases(self):
         report = {
             "suite_id": "comparison",
