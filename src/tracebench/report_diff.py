@@ -197,7 +197,8 @@ def _case_change(
         return "regressed"
     if old_status != "pass" and new_status == "pass":
         return "improved"
-    if old_status != new_status or any(
+    unexpected_changed = bool(before.get("unexpected")) != bool(after.get("unexpected"))
+    if old_status != new_status or unexpected_changed or any(
         item["change"] != "unchanged" for item in assertion_changes
     ):
         return "changed"
@@ -245,7 +246,10 @@ def diff_score_reports(
         "suite_id": baseline["suite_id"],
         "summary": {
             "status": "fail"
-            if candidate["summary"]["status"] != "pass" or counts["missing"]
+            if candidate["summary"]["status"] != "pass"
+            or counts["missing"]
+            or not candidate["cases"]
+            or any(_case_status(case) != "pass" for case in candidate["cases"])
             else "pass",
             "baseline_pass_rate": baseline["summary"]["pass_rate"],
             "candidate_pass_rate": candidate["summary"]["pass_rate"],
