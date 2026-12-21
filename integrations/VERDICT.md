@@ -13,7 +13,7 @@ After a delta run, map open release blockers into:
 - `summary`: `total_findings`, `open_findings` (count of rows with `success: false`)
 - `finding_results[]`: `finding_id`, `success`, optional `status` (`open` | `resolved` | `still_open`), `severity`, `priority`, `failure_classification`, `title`, `verification_test`, `failure_reason`
 
-Sketch: [`examples/verdict/summary-sketch.json`](../examples/verdict/summary-sketch.json).
+Sketch: [`examples/verdict/summary-sketch.json`](../examples/verdict/summary-sketch.json). Row builder (Credit-Card SWE slice): [`build_verdict_discover_summary.py`](https://github.com/Rajkumar-Ravichandran/Credit-Card-Tracker-App/blob/main/scripts/build_verdict_discover_summary.py) + [`examples/verdict/finding-rows-sketch.json`](https://github.com/Rajkumar-Ravichandran/Credit-Card-Tracker-App/blob/main/examples/verdict/finding-rows-sketch.json).
 
 ## CLI
 
