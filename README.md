@@ -18,6 +18,7 @@ Its focus is **trace evidence**: compare the tool actions and recorded outcomes 
 - **claw-eval trend** (Pass^3 robustness): [integrations/CLAW_EVAL.md](integrations/CLAW_EVAL.md) on `harness-benchmark` reports with 3+ trials per task.
 - **Portfolio compose:** [integrations/PORTFOLIO_RELAI_STACK.md](integrations/PORTFOLIO_RELAI_STACK.md) (TraceBench + Alerts RELAI exports + agent-strace).
 - **AutoFA trend** (failure discovery from agent traces): portable card import via [integrations/AUTOFA.md](integrations/AUTOFA.md) and `tracebench autofa-discover-import`.
+- **ProactiveInquirer trend** (need-graph proactivity, no LLM judge): optional `evidence_need_graph` on context benchmarks — [integrations/PROACTIVE_INQUIRER.md](integrations/PROACTIVE_INQUIRER.md).
 
 ## Quick start
 

@@ -12,6 +12,29 @@
       "minimum_evidence_recall": {
         "log-dedupe": 1.0
       },
+      "evidence_need_graph": {
+        "schema_version": 1,
+        "nodes": [
+          {
+            "id": "vendor-context",
+            "requires": [],
+            "markers": ["PartnerB"]
+          },
+          {
+            "id": "fcr-metric",
+            "requires": ["vendor-context"],
+            "markers": ["fcr_rate"]
+          },
+          {
+            "id": "channel-slice",
+            "requires": ["vendor-context"],
+            "markers": ["channel: chat"]
+          }
+        ]
+      },
+      "minimum_need_graph_recall": {
+        "log-dedupe": 1.0
+      },
       "strategies": {
         "full-output": {
           "calls": [

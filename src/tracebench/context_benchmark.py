@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from .errors import InputError
+from .need_graph import load_evidence_need_graph, score_need_graph_coverage
 from .jsonutil import (
     DuplicateJSONKeyError,
     JSONNestingError,
@@ -128,6 +129,26 @@ def _validate_benchmark(value: Any) -> None:
                 raise InputError(
                     f"{location} forbidden-content threshold for {name!r} must be a non-negative integer"
                 )
+        need_graph = case.get("evidence_need_graph")
+        if need_graph is not None:
+            load_evidence_need_graph(need_graph, where=f"{location} evidence_need_graph")
+        need_thresholds = case.get("minimum_need_graph_recall", {})
+        if not isinstance(need_thresholds, dict):
+            raise InputError(f"{location} minimum_need_graph_recall must be an object")
+        if need_thresholds and need_graph is None:
+            raise InputError(f"{location} minimum_need_graph_recall requires evidence_need_graph")
+        for name, threshold in need_thresholds.items():
+            if name not in strategies:
+                raise InputError(f"{location} need-graph threshold names unknown strategy {name!r}")
+            if (
+                isinstance(threshold, bool)
+                or not isinstance(threshold, int | float)
+                or not math.isfinite(threshold)
+                or not 0 <= threshold <= 1
+            ):
+                raise InputError(
+                    f"{location} need-graph threshold for {name!r} must be between 0 and 1"
+                )
 
 
 def evaluate_benchmark(
@@ -177,6 +198,9 @@ def evaluate_benchmark(
                 "retained_forbidden_content_count": len(retained_forbidden),
                 "retained_forbidden_content": retained_forbidden,
             }
+            need_graph = case.get("evidence_need_graph")
+            if need_graph is not None:
+                result["need_graph"] = score_need_graph_coverage(need_graph, text)
             case_strategies[name] = result
             aggregate = totals[name]
             aggregate["cases"] += 1
@@ -203,6 +227,7 @@ def evaluate_benchmark(
             "id": case["id"],
             "baseline": baseline_name,
             "minimum_evidence_recall": thresholds,
+            "minimum_need_graph_recall": case.get("minimum_need_graph_recall", {}),
             "maximum_forbidden_content": case.get("maximum_forbidden_content", {}),
             "strategies": case_strategies,
         })
@@ -245,6 +270,9 @@ def evaluate_benchmark(
         "method": {
             "size_estimate": size_estimate,
             "evidence_retention": "exact substring match against benchmark-author required evidence",
+            "need_graph_coverage": (
+                "optional evidence_need_graph: parent needs must be satisfied before child markers count"
+            ),
             "aggregate_evidence_recall": "micro-average over evidence items; macro_case_evidence_recall weights each case equally; worst_case_evidence_recall is the minimum case score",
             "uncertainty": "paired case bootstrap percentile intervals for macro evidence recall difference and size reduction versus the baseline",
             "forbidden_content": "substring match after case-folded NFKC normalization, removal of Unicode format controls, and whitespace collapse",
@@ -284,7 +312,19 @@ def evaluate_benchmark(
         for name, maximum in result["maximum_forbidden_content"].items()
         if result["strategies"][name]["retained_forbidden_content_count"] > maximum
     ]
-    failures = evidence_failures + forbidden_failures
+    need_graph_failures = [
+        {
+            "check": "minimum_need_graph_recall",
+            "case_id": result["id"],
+            "strategy": name,
+            "minimum_need_graph_recall": threshold,
+            "actual": result["strategies"][name]["need_graph"]["need_recall"],
+        }
+        for result in case_results
+        for name, threshold in result["minimum_need_graph_recall"].items()
+        if result["strategies"][name].get("need_graph", {}).get("need_recall", 0) < threshold
+    ]
+    failures = evidence_failures + forbidden_failures + need_graph_failures
     report["gate"] = {
         "status": "pass" if not failures else "fail",
         "failures": failures,
