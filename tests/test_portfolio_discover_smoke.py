@@ -1,0 +1,55 @@
+"""One-shot smoke: every offline discover-import sketch produces RELAI JSON."""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from tracebench.cli import main
+
+ROOT = Path(__file__).resolve().parents[1]
+
+CASES: list[tuple[str, list[str]]] = [
+    (
+        "autofa",
+        [
+            "autofa-discover-import",
+            str(ROOT / "examples/autofa/discover-sketch.json"),
+        ],
+    ),
+    (
+        "agent-crop",
+        [
+            "agent-crop-discover-import",
+            str(ROOT / "examples/agent-crop/events-sketch.jsonl"),
+            "--export-id",
+            "portfolio-discover-smoke",
+        ],
+    ),
+    (
+        "tinman",
+        ["tinman-openclaw-discover-import", str(ROOT / "examples/tinman-openclaw/report-sketch.json")],
+    ),
+    ("mcpmark", ["mcpmark-discover-import", str(ROOT / "examples/mcpmark/report-sketch.json")]),
+    ("evalview", ["evalview-discover-import", str(ROOT / "examples/evalview/diff-sketch.json")]),
+]
+
+
+class PortfolioDiscoverSmokeTests(unittest.TestCase):
+    def test_all_discover_import_sketches(self) -> None:
+        for name, base_argv in CASES:
+            with self.subTest(importer=name):
+                with tempfile.TemporaryDirectory() as tmp:
+                    out = Path(tmp) / f"{name}-discover.json"
+                    argv = [*base_argv, "--json-out", str(out)]
+                    self.assertEqual(main(argv), 0, msg=f"{name} CLI failed")
+                    payload = json.loads(out.read_text(encoding="utf-8"))
+                    self.assertEqual(payload["schema_version"], 1)
+                    self.assertIn("findings", payload)
+                    self.assertIn(payload["gate_status"], ("pass", "fail", "unknown"))
+
+
+if __name__ == "__main__":
+    unittest.main()
