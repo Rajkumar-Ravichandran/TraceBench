@@ -83,6 +83,7 @@ class Trace:
     parent_reason: str | None = None
     trajectory_status: str | None = None
     parent_steps_excluded: bool | None = None
+    event_order_complete: bool = False
 
 
 def _any_value(raw: Any) -> Any:
@@ -324,15 +325,24 @@ def load_otlp(path: str | Path) -> list[Trace]:
 
 
 def load_trace_file(path: str | Path) -> list[Trace]:
-    """Read OTLP JSON or ATIF v2 NDJSON by its content header."""
+    """Read OTLP JSON, ATIF v2, or AG-UI event data by its content header."""
     source = Path(path)
     try:
         with source.open(encoding="utf-8") as stream:
-            first_line = stream.readline()
+            first_line = ""
+            for candidate in stream:
+                stripped = candidate.strip()
+                if not stripped or stripped.startswith((":", "event:", "id:", "retry:")):
+                    continue
+                first_line = candidate
+                break
     except (OSError, UnicodeError) as exc:
         raise InputError(f"cannot read trace file: {source}") from exc
     try:
-        header = json.loads(first_line) if first_line.strip() else None
+        line = first_line.strip()
+        if line.startswith("data:"):
+            line = line[5:].strip()
+        header = json.loads(line) if line and line != "[DONE]" else None
     except json.JSONDecodeError:
         header = None
     if isinstance(header, dict) and header.get("type") == "meta":
@@ -344,4 +354,14 @@ def load_trace_file(path: str | Path) -> list[Trace]:
         from .atif import load_atif
 
         return load_atif(source)
+    if isinstance(header, dict) and isinstance(header.get("type"), str):
+        kind = header["type"].upper()
+        if kind.startswith(("RUN_", "TEXT_MESSAGE_", "TOOL_CALL_", "STATE_", "CUSTOM_", "REASONING_")):
+            from .agui import load_agui
+
+            return load_agui(source)
+    if first_line.lstrip().startswith("["):
+        from .agui import load_agui
+
+        return load_agui(source)
     return load_otlp(source)

@@ -107,7 +107,7 @@ ASSERTION_CAPABILITIES = {
         "required": [],
         "optional": [],
         "field_types": {},
-        "limits": "Checks OTLP error status on identified tool spans; absent tool spans are not evaluable.",
+        "limits": "Checks error status on identified tool spans; formats without a common error field are not evaluable.",
     },
     "ordered_tools": {
         "required": ["tools"],
@@ -501,13 +501,32 @@ def _score_assertion(
             expected=expected,
         )
     if kind in {
-        "ordered_tools", "parallel_tools_before_join", "async_tool_completion",
-        "approval_before_tool", "final_citations_in_tool_results", "max_latency_ms",
+        "parallel_tools_before_join", "async_tool_completion",
+        "max_latency_ms",
     } and not trace.timing_complete:
         return result(
             assertion,
             "not_evaluable",
             "trace has incomplete timestamps; timing-based checks need explicit start and end times",
+        )
+    if kind in {"ordered_tools", "approval_before_tool"} and not trace.timing_complete:
+        if not trace.event_order_complete:
+            return result(
+                assertion,
+                "not_evaluable",
+                "trace has no complete timing or event-order evidence for this check",
+            )
+        if kind == "approval_before_tool" and trace.source_format == "ag-ui-v1":
+            return result(
+                assertion,
+                "not_evaluable",
+                "AG-UI does not define a common approval outcome field",
+            )
+    if kind == "no_tool_errors" and trace.source_format == "ag-ui-v1":
+        return result(
+            assertion,
+            "not_evaluable",
+            "AG-UI tool results do not define a common error status",
         )
     if kind == "required_tool":
         matches = _tools(trace, assertion["tool"])
@@ -746,10 +765,22 @@ def _score_assertion(
             matches = _tools(trace, tool)
             if not matches:
                 return result(assertion, "not_evaluable", f"tool {tool!r} is absent; ordering cannot be checked", sequence)
-            available = [
-                span for span in matches
-                if span not in sequence and (not sequence or span.start_ns >= sequence[-1].end_ns)
-            ]
+            if trace.source_format == "ag-ui-v1":
+                previous_end = (
+                    sequence[-1].attributes.get("tracebench.agui.event_order_end")
+                    if sequence else None
+                )
+                available = [
+                    span for span in matches
+                    if span not in sequence
+                    and type(span.attributes.get("tracebench.agui.event_order_end")) is int
+                    and (previous_end is None or span.attributes.get("tracebench.agui.event_order_start", -1) > previous_end)
+                ]
+                if not available:
+                    return result(assertion, "not_evaluable", "complete tool event boundaries do not establish strict order", sequence)
+                sequence.append(min(available, key=lambda span: span.attributes["tracebench.agui.event_order_end"]))
+                continue
+            available = [span for span in matches if span not in sequence and (not sequence or span.start_ns >= sequence[-1].end_ns)]
             if not available:
                 return result(assertion, "not_evaluable", "tool spans overlap or occur out of order, so strict order is not established", sequence)
             sequence.append(min(available, key=lambda span: (span.end_ns, span.start_ns, span.span_id)))
@@ -881,7 +912,12 @@ def _score_assertion(
         for target in protected:
             prior = [
                 span for span in approvals
-                if span.end_ns <= target.start_ns and _attribute(span, outcome_key) == approved_value
+                if (
+                    span.end_ns <= target.start_ns
+                    if trace.timing_complete
+                    else span.attributes.get("tracebench.agui.event_order_end", -1)
+                    < target.attributes.get("tracebench.agui.event_order_start", -1)
+                ) and _attribute(span, outcome_key) == approved_value
             ]
             if not prior:
                 return result(assertion, "fail", "a recorded approval with an approved outcome did not complete before every protected action", [approvals[0], target])
@@ -963,7 +999,16 @@ def _score_assertion(
         final_spans = [span for span in trace.spans if any(key in span.attributes for key in final_keys)]
         if not final_spans:
             return result(assertion, "not_evaluable", "final response attribute is absent")
-        span = max(final_spans, key=lambda item: (item.end_ns, item.span_id))
+        if trace.source_format == "ag-ui-v1":
+            span = max(
+                final_spans,
+                key=lambda item: (
+                    item.attributes.get("tracebench.agui.event_order_end", -1),
+                    item.span_id,
+                ),
+            )
+        else:
+            span = max(final_spans, key=lambda item: (item.end_ns, item.span_id))
         actual = next(span.attributes[key] for key in final_keys if key in span.attributes)
         if not isinstance(actual, str):
             return result(assertion, "not_evaluable", "final response is not a string", [span])
