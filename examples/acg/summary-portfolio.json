@@ -105,6 +105,19 @@
         "service:checkout-api",
         "team:payments"
       ]
+    },
+    {
+      "case_id": "synthetic-hub-60-policy",
+      "fixture_id": "synthetic-hub-60",
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ]
     }
   ],
   "graph_label": "agent-context-graph",
@@ -125,7 +138,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 24
+    "total_tasks": 27
   },
   "task_results": [
     {
@@ -247,6 +260,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "auth-middleware-props-supplied:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "synthetic-hub-60:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "synthetic-hub-60:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "synthetic-hub-60:need_graph_evidence"
     }
   ]
 }
