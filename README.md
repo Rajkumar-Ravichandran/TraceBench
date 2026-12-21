@@ -474,6 +474,21 @@ tracebench harness-sequence-benchmark examples/harness-sequence-benchmark.json \
 
 The bundled [sequence example](examples/harness-sequence-benchmark.json) is synthetic. TraceBench does not run a model, controller, verifier, or repository task. Record success, cost, and duration from the same task order for both harnesses. Randomize or interleave which harness runs first. Review the task verifier and the raw measurements before you trust the result.
 
+#### Import Harness² summaries
+
+`harness-import-harness2` converts TraceBench import records assembled from Harness² output into the sequence benchmark format. Harness² does not define this combined import schema. Each record must include `repository_id`, `seed`, a stable `task_fingerprint`, a shared `experiment` identity (`benchmark`, `model`, `executor`, `subset`, `k`, and `tag`), successful records for both selected modes, and a `measurements` object keyed by each mode's `chosen_label`. Add `success`, `cost_usd`, and `duration_seconds` values to those selected final labels. Each measurement must name a verifier and a unique `artifact://` evidence reference. The importer checks that experiment identity and task fingerprints match. It keeps stage labels, chosen outputs, fallback notes, final labels, and measurement references with each task and in a `source.lineage` field.
+
+```bash
+tracebench harness-import-harness2 runs/repo-a/task-one/tracebench-import.json \
+  runs/repo-a/task-two/tracebench-import.json runs/repo-b/task-one/tracebench-import.json \
+  runs/repo-b/task-two/tracebench-import.json \
+  --id harness2-local --benchmark "Repository maintenance" --model "model-name" \
+  --baseline agg --candidate seq \
+  --json-out output/harness2-sequence.json
+```
+
+The file is input for review and further editing. TraceBench records the evidence reference, but it does not verify the referenced result. Harness² stage evidence does not prove task correctness. Repository clusters must represent independent benchmark units. Review each measurement, verifier, and task pairing before you use the report. The importer rejects partial runs, mismatched experiment settings, task fingerprints, missing selections, and missing measurements.
+
 ### Benchmark indexed retrieval
 
 `retrieval-benchmark` tests SQLite FTS5 BM25 over a fixed local chunk set. Add queries, labeled relevant chunk IDs, and one or more `top_k` cutoffs. The JSON and offline HTML reports show macro precision and recall at each cutoff, retrieval coverage, returned bytes, and a byte-based token estimate. Reports omit query text by default because queries can contain private or proprietary data. Use `--include-query-text` only when the report needs query text and you have reviewed it for disclosure. Source chunk text is never included in reports.

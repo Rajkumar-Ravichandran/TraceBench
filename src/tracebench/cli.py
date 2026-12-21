@@ -44,6 +44,10 @@ from .context_mode_report import evaluate_context_mode_report, render_context_mo
 from .errors import InputError, TraceBenchError
 from .evaluate import capabilities, compare, evaluate_file, load_suite
 from .harbor_paired_import import harbor_paired_to_harness_benchmark
+from .harness2_import import (
+    harness2_summaries_to_sequence_benchmark,
+    load_harness2_summaries,
+)
 from .harness_benchmark import (
     evaluate_harness_benchmark,
     load_harness_benchmark,
@@ -388,6 +392,18 @@ def _parser() -> argparse.ArgumentParser:
     sequential_benchmark.add_argument(
         "--seed", type=int, default=42, help="seed for paired bootstrap sampling"
     )
+
+    harness2_import = commands.add_parser(
+        "harness-import-harness2",
+        help="convert TraceBench import manifests assembled from Harness² runs",
+    )
+    harness2_import.add_argument("summaries", type=Path, nargs="+")
+    harness2_import.add_argument("--id", required=True)
+    harness2_import.add_argument("--benchmark", required=True)
+    harness2_import.add_argument("--model", required=True)
+    harness2_import.add_argument("--baseline", required=True)
+    harness2_import.add_argument("--candidate", required=True)
+    harness2_import.add_argument("--json-out", type=Path, required=True)
 
     retrieval_benchmark = commands.add_parser(
         "retrieval-benchmark", help="measure local retrieval quality and context cost"
@@ -1241,6 +1257,32 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({
                 "status": "ok",
                 "tasks": len(harness["tasks"]),
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
+        if args.command == "harness-import-harness2":
+            _validate_output_paths(
+                args.json_out,
+                None,
+                None,
+                {f"summary {index}": path for index, path in enumerate(args.summaries, 1)},
+            )
+            payload = harness2_summaries_to_sequence_benchmark(
+                load_harness2_summaries(args.summaries),
+                benchmark_id=args.id,
+                benchmark=args.benchmark,
+                model=args.model,
+                baseline=args.baseline,
+                candidate=args.candidate,
+            )
+            try:
+                write_json(payload, args.json_out)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(f"cannot write Harness² import {args.json_out}: {reason}") from exc
+            print(json.dumps({
+                "status": "ok",
+                "tasks": len(payload["source"]["lineage"]),
                 "out": str(args.json_out),
             }, sort_keys=True))
             return 0
