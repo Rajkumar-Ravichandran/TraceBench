@@ -22,6 +22,11 @@ from .hindsight_session_report import (
     evaluate_hindsight_sessions,
     render_hindsight_html,
 )
+from .sequential_harness_benchmark import (
+    evaluate_sequential_harness_benchmark,
+    load_sequential_harness_benchmark,
+    render_sequential_harness_html,
+)
 from .otel import load_trace_file
 from .report import write_atomic, write_html, write_json, write_junit
 from .report_diff import diff_score_reports, load_score_report
