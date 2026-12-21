@@ -20,8 +20,9 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../rsi-eval/run-summary-sketch.json`](../rsi-eval/run-summary-sketch.json) | `rsi-eval-discover-import` | [RSI_EVAL.md](../../integrations/RSI_EVAL.md) |
 | [`../dab/summary-sketch.json`](../dab/summary-sketch.json) | `dab-discover-import` | [DAB_DISCOVER.md](../../integrations/DAB_DISCOVER.md) |
 | [`../verdict/summary-sketch.json`](../verdict/summary-sketch.json) | `verdict-discover-import` | [VERDICT.md](../../integrations/VERDICT.md) |
+| [`../abstain/summary-sketch.json`](../abstain/summary-sketch.json) | `abstain-discover-import` | [ABSTAIN_DISCOVER.md](../../integrations/ABSTAIN_DISCOVER.md) |
 
-**Optional row builders** (compile partial rows → `schema_version` 1 summaries): DAB + SkillEvaluator on [KGA](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent) (`build_dab_discover_summary.py`, `build_skillevaluator_discover_summary.py`); Verdict on [Credit-Card-Tracker-App](https://github.com/Rajkumar-Ravichandran/Credit-Card-Tracker-App) (`build_verdict_discover_summary.py`).
+**Optional row builders** (compile partial rows → `schema_version` 1 summaries): DAB + SkillEvaluator on [KGA](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent); abstain cases on [ds-decision-agents](https://github.com/Rajkumar-Ravichandran/ds-decision-agents) (`build_abstain_discover_summary.py`); Verdict on [Credit-Card-Tracker-App](https://github.com/Rajkumar-Ravichandran/Credit-Card-Tracker-App).
 
 Harbor / Terminal-Bench path picker: [`integrations/TERMINAL_BENCH_COMPOSE.md`](../../integrations/TERMINAL_BENCH_COMPOSE.md). Terminal-Bench-only sketches: [`../terminal-bench/README.md`](../terminal-bench/README.md).
 
