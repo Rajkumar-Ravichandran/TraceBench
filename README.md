@@ -27,6 +27,7 @@ Its focus is **trace evidence**: compare the tool actions and recorded outcomes 
 - **Agent Evaluation Platform** (GeneralCase JSONL): `required_answer_facts` → context evidence gates — [integrations/AGENT_EVAL_PLATFORM.md](integrations/AGENT_EVAL_PLATFORM.md).
 - **MCPMark** (MCP Verified task summaries): failed tasks → RELAI discover — [integrations/MCPMARK.md](integrations/MCPMARK.md).
 - **EvalView** (golden tool-sequence diff): portable TOOLS_CHANGED/REGRESSION → discover — [integrations/EVALVIEW.md](integrations/EVALVIEW.md).
+- **Portable harness discover (offline summaries):** Skillgrade · agent-skills-eval · Harbor run · τ-bench · claw-eval Pass^3 · FrontierHarness · SanityHarness — [integrations/PORTFOLIO_EVALS.md](integrations/PORTFOLIO_EVALS.md) (`*-discover-import` CLIs; no sandboxes or API keys in CI).
 
 ## Quick start
 
