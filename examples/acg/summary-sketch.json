@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "run_id": "acg-portable-sketch-v1",
+  "graph_label": "agent-context-graph",
+  "acg_verified": true,
+  "summary": {
+    "total_tasks": 3,
+    "failed_tasks": 0
+  },
+  "task_results": [
+    {
+      "task_name": "sketch_context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "sketch_context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "need_graph_required_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    }
+  ],
+  "need_graph": {
+    "case_id": "auth-middleware-blast",
+    "required_evidence": [
+      "service:checkout-api",
+      "team:payments"
+    ],
+    "node_ids": [
+      "function:auth-middleware",
+      "service:admin-routes",
+      "service:checkout-api",
+      "team:payments"
+    ]
+  }
+}

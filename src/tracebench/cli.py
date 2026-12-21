@@ -34,6 +34,7 @@ from .dab_discover_import import relai_audit_from_dab_summary
 from .skillevaluator_discover_import import relai_audit_from_skillevaluator_summary
 from .verdict_discover_import import relai_audit_from_verdict_summary
 from .abstain_discover_import import relai_audit_from_abstain_summary
+from .acg_discover_import import relai_audit_from_acg_summary
 from .evidence_ledger import (
     load_jsonl_rows,
     score_evidence_ledger_predictions,
@@ -348,6 +349,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     abstain_discover.add_argument("report", type=Path)
     abstain_discover.add_argument("--json-out", type=Path, required=True)
+
+    acg_discover = commands.add_parser(
+        "acg-discover-import",
+        help="convert portable Agent Context Graph benchmark summary into RELAI discover audit",
+    )
+    acg_discover.add_argument("report", type=Path)
+    acg_discover.add_argument("--json-out", type=Path, required=True)
 
     evidence_ledger_baseline = commands.add_parser(
         "evidence-ledger-baseline",
@@ -1198,6 +1206,33 @@ def main(argv: list[str] | None = None) -> int:
                     f"cannot read abstain summary {args.report}: {exc}"
                 ) from exc
             audit = relai_audit_from_abstain_summary(raw)
+            payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(
+                    f"cannot write relai audit {args.json_out}: {reason}"
+                ) from exc
+            print(json.dumps({
+                "status": "ok",
+                "gate_status": audit["gate_status"],
+                "findings": len(audit["findings"]),
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
+        if args.command == "acg-discover-import":
+            _validate_output_paths(args.json_out, None, None, {"report": args.report})
+            try:
+                raw = json.loads(
+                    args.report.read_text(encoding="utf-8"),
+                    object_pairs_hook=reject_duplicate_keys,
+                )
+            except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
+                raise InputError(
+                    f"cannot read acg summary {args.report}: {exc}"
+                ) from exc
+            audit = relai_audit_from_acg_summary(raw)
             payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
             try:
                 write_atomic(args.json_out, payload)
