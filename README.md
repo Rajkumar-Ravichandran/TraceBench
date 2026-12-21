@@ -13,6 +13,7 @@ Its focus is **trace evidence**: compare the tool actions and recorded outcomes 
 - **OTel observability trend** (Langfuse/OpenLit): how live traces relate to pinned regression. See [integrations/OTEL_OBSERVABILITY.md](integrations/OTEL_OBSERVABILITY.md).
 - **agent-trace trend** (session validation before merge): pair with `context-pr-evidence`. See [integrations/AGENT_TRACE.md](integrations/AGENT_TRACE.md).
 - **Promptfoo trend** (declarative eval CI): offline bridge via [integrations/PROMPTFOO.md](integrations/PROMPTFOO.md) and `examples/promptfoo/deterministic-gates.yaml`.
+- **agent-eval-loop trend** (trace → frozen evals): redacted discover bundles via [integrations/AGENT_EVAL_LOOP.md](integrations/AGENT_EVAL_LOOP.md) and `tracebench context-relai-export`.
 
 ## Quick start
 
