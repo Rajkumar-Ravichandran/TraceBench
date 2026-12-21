@@ -54,6 +54,10 @@ jobs:
         run: |
           tracebench skillgrade-discover-import examples/skillgrade/summary-sketch.json \
             --json-out /tmp/skillgrade-discover.json
+      - name: Harbor run discover import smoke
+        run: |
+          tracebench harbor-run-discover-import examples/harbor/run-summary-sketch.json \
+            --json-out /tmp/harbor-run-discover.json
       - name: WebsiteBench harbor import smoke
         run: |
           tracebench harness-import-harbor-paired examples/harbor/websitebench-paired-sketch.json \
