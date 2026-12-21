@@ -22,6 +22,7 @@ Its focus is **trace evidence**: compare the tool actions and recorded outcomes 
 - **agent-crop trend** (local coding-agent friction JSONL): [integrations/AGENT_CROP.md](integrations/AGENT_CROP.md) and `tracebench agent-crop-discover-import`.
 - **Roller trend** (harness collect + bench-report): paired harness stats via [integrations/ROLLER.md](integrations/ROLLER.md) and existing `harness-import-harbor-paired`.
 - **Evidence Ledgers trend** (abstain vs false success on compressed GUI trajectories): deterministic scorer via [integrations/EVIDENCE_LEDGERS.md](integrations/EVIDENCE_LEDGERS.md) and `tracebench evidence-ledger-score`.
+- **GCPU branch-search trend** (visible selection vs oracle pass@k): offline quality and tool-call analysis via [integrations/GCPU_BRANCH_SEARCH.md](integrations/GCPU_BRANCH_SEARCH.md) and `tracebench branch-search-benchmark`.
 - **Hindsight trend** (isolated memory banks + session feedback): synthetic OTLP recall suites and offline session aggregates — [integrations/HINDSIGHT.md](integrations/HINDSIGHT.md).
 - **Tinman OpenClaw Eval** (security probe JSON): failed attack rows → RELAI discover — [integrations/TINMAN_OPENCLAW.md](integrations/TINMAN_OPENCLAW.md).
 - **Agent Evaluation Platform** (GeneralCase JSONL): `required_answer_facts` → context evidence gates — [integrations/AGENT_EVAL_PLATFORM.md](integrations/AGENT_EVAL_PLATFORM.md).
@@ -514,6 +515,26 @@ tracebench harness-benchmark examples/harness-benchmark.json \
 ```
 
 The evaluator gives each task equal weight, then averages trials within each task. Its hierarchical paired bootstrap resamples tasks and paired trial blocks. It reports candidate-minus-baseline differences for success rate in percentage points, cost in USD, and duration in seconds. The bootstrap interval measures uncertainty for the selected tasks and trial blocks. Small task sets can give unstable intervals. Review task-level results; do not read an interval as proof of general performance. TraceBench does not run a model or verifier, validate prices, or assess answer quality from these records. The bundled [example](examples/harness-benchmark.json) is synthetic and demonstrates the format only. The design addresses the repeated-run comparison problem in recent [agent-harness research](https://arxiv.org/abs/2612.02442); it does not reproduce that paper's results.
+
+### Evaluate parallel branch search
+
+`branch-search-benchmark` analyzes GCPU's visible-mode k-way result JSON. It compares the selected branch with the greedy branch, reports oracle pass@k as an upper bound, and measures added tool calls, wall time, and cancelled branches. It uses a paired bootstrap across tasks for the selected-minus-greedy pass-rate change. The command only reads recorded JSON. It does not need GCPU, an NVIDIA GPU, model weights, or an API key.
+
+The evaluator accepts visible verification mode only. Oracle mode uses hidden-test results to choose a branch and would make the selected result look better than a real visible-test selector can achieve. The oracle pass@k field remains a separate upper bound. Timing and call counts are descriptive. Parallel branches can contend for shared hardware. The interval resamples tasks only; it does not include model or repeated-run variation.
+
+Reproduce the included analysis from a commit-pinned GCPU result:
+
+```bash
+curl -fsSL \
+  https://raw.githubusercontent.com/Generated-Computers/GCPU/f551250d4876407c2a19f9f9a8b5c4f5834f65eb/bench/agentic/results/k4_visible_2026-12-16.json \
+  -o /tmp/gcpu-k4-visible.json
+tracebench branch-search-benchmark /tmp/gcpu-k4-visible.json \
+  --bootstrap 10000 --seed 42 \
+  --json-out output/gcpu-branch-search.json \
+  --html-out output/gcpu-branch-search.html
+```
+
+The [recorded analysis](examples/gcpu-branch-search/README.md) found 74 selected passes versus 65 greedy passes on 100 tasks. It also found 89 oracle passes. The result shows a measured gain and its call and time cost. It does not show that branch search will improve other tasks or hardware.
 
 ### Compare adaptive harnesses across task sequences
 

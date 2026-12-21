@@ -29,6 +29,11 @@ from .evidence_ledger import (
     write_baseline_predictions,
 )
 from .frontier_harness_discover_import import relai_audit_from_frontier_harness_summary
+from .gcpu_branch_benchmark import (
+    evaluate_gcpu_branch_results,
+    load_gcpu_branch_results,
+    render_gcpu_branch_html,
+)
 from .general_case_context_import import (
     general_cases_to_context_benchmark,
     load_general_case_jsonl,
@@ -398,6 +403,21 @@ def _parser() -> argparse.ArgumentParser:
     )
     harness_benchmark.add_argument(
         "--seed", type=int, default=42, help="seed for paired bootstrap sampling"
+    )
+
+    branch_search = commands.add_parser(
+        "branch-search-benchmark",
+        help="measure visible branch-selection quality and cost in GCPU results",
+    )
+    branch_search.add_argument("results", type=Path)
+    branch_search.add_argument("--json-out", type=Path)
+    branch_search.add_argument("--html-out", type=Path)
+    branch_search.add_argument(
+        "--bootstrap", type=int, default=10_000,
+        help="paired task bootstrap draws for the selected-minus-greedy interval (minimum 100)",
+    )
+    branch_search.add_argument(
+        "--seed", type=int, default=42, help="seed for paired task bootstrap sampling"
     )
 
     sequential_benchmark = commands.add_parser(
@@ -1393,6 +1413,40 @@ def main(argv: list[str] | None = None) -> int:
                 "candidate": report["candidate"],
                 "strategies": report["strategies"],
                 "paired_effects": report["paired_effects"],
+            }, sort_keys=True))
+            return 0
+        if args.command == "branch-search-benchmark":
+            _validate_output_paths(
+                args.json_out,
+                args.html_out,
+                None,
+                {"--results": args.results},
+            )
+            report = evaluate_gcpu_branch_results(
+                load_gcpu_branch_results(args.results),
+                bootstrap_draws=args.bootstrap,
+                seed=args.seed,
+            )
+            if args.json_out:
+                try:
+                    write_json(report, args.json_out)
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(f"cannot write JSON report {args.json_out}: {reason}") from exc
+            if args.html_out:
+                try:
+                    write_atomic(args.html_out, render_gcpu_branch_html(report))
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(f"cannot write HTML report {args.html_out}: {reason}") from exc
+            print(json.dumps({
+                "format": report["format"],
+                "task_count": report["task_count"],
+                "k": report["k"],
+                "pass_rates": report["pass_rates"],
+                "paired_effect": report["paired_effect"],
+                "selection": report["selection"],
+                "resource_summary": report["resource_summary"],
             }, sort_keys=True))
             return 0
         if args.command == "harness-sequence-benchmark":
