@@ -66,6 +66,10 @@ jobs:
         run: |
           tracebench claw-eval-discover-import examples/claw-eval/pass3-summary-sketch.json \
             --json-out /tmp/claw-eval-discover.json
+      - name: FrontierHarness discover import smoke
+        run: |
+          tracebench frontier-harness-discover-import examples/frontier-harness/run-summary-sketch.json \
+            --json-out /tmp/frontier-harness-discover.json
       - name: WebsiteBench harbor import smoke
         run: |
           tracebench harness-import-harbor-paired examples/harbor/websitebench-paired-sketch.json \
