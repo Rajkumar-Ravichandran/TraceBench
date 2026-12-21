@@ -25,4 +25,6 @@ tracebench evidence-ledger-score \
 
 **Out of scope:** Running real OSWorld / AppAgent trajectories or training judges. Pair ledger abstain gates with RELAI discover imports ([AGENT_CROP.md](AGENT_CROP.md), [AUTOFA.md](AUTOFA.md)) when friction is “claimed success without visible state.”
 
+**Decision simulators:** [ds-decision-agents `ABSTAIN_COMPOSE`](https://github.com/Rajkumar-Ravichandran/ds-decision-agents/blob/main/docs/integrations/ABSTAIN_COMPOSE.md) exports the same `false_successes` gate when causal runs answer instead of abstaining on non-identifiable scenarios.
+
 Ledger: `github-portfolio/TREND_LEDGER.jsonl`.
