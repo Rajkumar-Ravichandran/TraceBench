@@ -365,9 +365,10 @@ default; tool names and other details can be redacted or gated by exporter setti
 
 TraceBench can summarize OTLP JSON `resourceLogs` that contain the development-status
 `gen_ai.evaluation.result` event. This reads saved results only. It does not call an evaluator or
-agent. The report groups numeric scores and labels by evaluation name and keeps optional trace and
-span links. It omits event bodies and arbitrary attributes. It does not infer test cases or compare
-runs. The event semantic convention is still in development, so producers can change its fields.
+agent. The report groups numeric scores and labels by evaluation name and keeps optional trace,
+span, and response links. It omits event bodies and arbitrary attributes. It does not infer test
+cases or compare runs. The event semantic convention is still in development, so producers can
+change its fields.
 
 ```bash
 tracebench evaluation-events examples/evaluation-events.otlp.json

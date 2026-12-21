@@ -81,6 +81,11 @@ def summarize_evaluation_events(path: str | Path) -> dict[str, Any]:
                 label = attributes.get("gen_ai.evaluation.score.label")
                 if label is not None and not isinstance(label, str):
                     raise InputError("gen_ai.evaluation.score.label must be a string")
+                response_id = attributes.get("gen_ai.response.id")
+                if response_id is not None and (
+                    not isinstance(response_id, str) or not response_id.strip()
+                ):
+                    raise InputError("gen_ai.response.id must be a non-empty string")
                 trace_id = record.get("traceId")
                 span_id = record.get("spanId")
                 if trace_id not in (None, ""):
@@ -98,6 +103,7 @@ def summarize_evaluation_events(path: str | Path) -> dict[str, Any]:
                     "label": label,
                     "trace_id": trace_id,
                     "span_id": span_id,
+                    "response_id": response_id,
                     "time_unix_nano": _timestamp(timestamp, "timeUnixNano") if timestamp not in (None, "") else None,
                 })
 
