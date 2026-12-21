@@ -64,6 +64,13 @@ CASES: list[tuple[str, list[str]]] = [
             str(ROOT / "examples/frontier-harness/run-summary-sketch.json"),
         ],
     ),
+    (
+        "sanityharness",
+        [
+            "sanityharness-discover-import",
+            str(ROOT / "examples/sanityharness/summary-sketch.json"),
+        ],
+    ),
 ]
 
 

@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "run_id": "2026-01-07T052902-gemini-sketch",
+  "harness_version": "v1.8.0-sketch",
+  "agent": "gemini",
+  "model": "sketch-model",
+  "summary": {
+    "total_tasks": 4,
+    "successful_tasks": 2,
+    "failed_tasks": 2
+  },
+  "task_results": [
+    {
+      "task_id": "go/bank-account",
+      "language": "go",
+      "status": "pass",
+      "success": true
+    },
+    {
+      "task_id": "rust/macros",
+      "language": "rust",
+      "status": "partial_pass",
+      "success": true
+    },
+    {
+      "task_id": "zig/comptime-json",
+      "language": "zig",
+      "status": "fail",
+      "success": false,
+      "failure_reason": "validation: hidden tests failed"
+    },
+    {
+      "task_id": "dart/isolate-pool",
+      "language": "dart",
+      "status": "integrity_violation",
+      "success": false,
+      "failure_reason": "protected test file modified"
+    }
+  ]
+}
