@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from tracebench import report_diff
 from tracebench.errors import InputError
 from tracebench.report import write_html
 from tracebench.report_diff import diff_score_reports, load_score_report
@@ -258,4 +259,13 @@ def test_loader_rejects_excessive_nesting(tmp_path):
     path = tmp_path / "deep.json"
     path.write_text("[" * 130 + "0" + "]" * 130, encoding="utf-8")
     with pytest.raises(InputError, match="nesting"):
+        load_score_report(path)
+
+
+def test_loader_rejects_oversized_report_without_reading_it_all(tmp_path, monkeypatch):
+    path = tmp_path / "large-report.json"
+    path.write_bytes(b"{" + b" " * 32 + b"}")
+    monkeypatch.setattr(report_diff, "MAX_INPUT_BYTES", 16)
+
+    with pytest.raises(InputError, match="score report exceeds the 16-byte input limit"):
         load_score_report(path)

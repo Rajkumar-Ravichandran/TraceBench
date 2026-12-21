@@ -9,6 +9,7 @@ from typing import Any
 
 from .errors import InputError
 from .jsonutil import check_json_nesting, reject_duplicate_keys
+from .otel import MAX_INPUT_BYTES
 
 _STATUSES = {"pass", "fail", "not_evaluable"}
 
@@ -102,7 +103,13 @@ def _validate(report: Any) -> dict[str, Any]:
 def load_score_report(path: str | Path) -> dict[str, Any]:
     """Load and validate a score report using TraceBench strict JSON limits."""
     try:
-        text = Path(path).read_text(encoding="utf-8")
+        with Path(path).open("rb") as stream:
+            raw = stream.read(MAX_INPUT_BYTES + 1)
+        if len(raw) > MAX_INPUT_BYTES:
+            raise InputError(
+                f"score report exceeds the {MAX_INPUT_BYTES}-byte input limit"
+            )
+        text = raw.decode("utf-8")
         check_json_nesting(text)
         value = json.loads(text, object_pairs_hook=reject_duplicate_keys)
     except InputError:
