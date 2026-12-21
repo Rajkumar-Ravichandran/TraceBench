@@ -70,6 +70,10 @@ jobs:
         run: |
           tracebench frontier-harness-discover-import examples/frontier-harness/run-summary-sketch.json \
             --json-out /tmp/frontier-harness-discover.json
+      - name: SanityHarness discover import smoke
+        run: |
+          tracebench sanityharness-discover-import examples/sanityharness/summary-sketch.json \
+            --json-out /tmp/sanityharness-discover.json
       - name: WebsiteBench harbor import smoke
         run: |
           tracebench harness-import-harbor-paired examples/harbor/websitebench-paired-sketch.json \
