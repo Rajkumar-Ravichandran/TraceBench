@@ -12,6 +12,7 @@ from .archive_benchmark import evaluate_archive_benchmark, render_archive_html
 from .context_benchmark import evaluate_benchmark, load_benchmark, render_context_html
 from .evidence_aware_compress import augment_benchmark_with_log_dedupe
 from .pr_evidence import render_context_validation_markdown
+from .relai_export import export_relai_trace_audit
 from .context_mode_report import evaluate_context_mode_report, render_context_mode_html
 from .errors import InputError, TraceBenchError
 from .evaluate import capabilities, compare, evaluate_file, load_suite
@@ -137,6 +138,24 @@ def _parser() -> argparse.ArgumentParser:
         help="paired case bootstrap draws for uncertainty intervals (minimum 100)",
     )
     context_pr_evidence.add_argument(
+        "--seed", type=int, default=42, help="seed for paired case bootstrap sampling"
+    )
+
+    context_relai_export = commands.add_parser(
+        "context-relai-export",
+        help="write a redacted trace-audit JSON for RELAI agent-eval-loop discover",
+    )
+    context_relai_export.add_argument("benchmark", type=Path)
+    context_relai_export.add_argument("--json-out", type=Path, required=True)
+    context_relai_export.add_argument(
+        "--tokenizer",
+        help="count output text with a local tiktoken encoding instead of the byte proxy",
+    )
+    context_relai_export.add_argument(
+        "--bootstrap", type=int, default=2_000,
+        help="paired case bootstrap draws for uncertainty intervals (minimum 100)",
+    )
+    context_relai_export.add_argument(
         "--seed", type=int, default=42, help="seed for paired case bootstrap sampling"
     )
 
@@ -418,6 +437,31 @@ def main(argv: list[str] | None = None) -> int:
                     ) from exc
             print(markdown)
             return 0 if report["gate"]["status"] == "pass" else 1
+        if args.command == "context-relai-export":
+            _validate_output_paths(args.json_out, None, None, {"--benchmark": args.benchmark})
+            benchmark = load_benchmark(args.benchmark)
+            report = evaluate_benchmark(
+                benchmark,
+                tokenizer=args.tokenizer,
+                bootstrap_draws=args.bootstrap,
+                seed=args.seed,
+            )
+            audit = export_relai_trace_audit(report, benchmark)
+            payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(
+                    f"cannot write relai audit {args.json_out}: {reason}"
+                ) from exc
+            print(json.dumps({
+                "status": "ok",
+                "gate_status": audit["gate_status"],
+                "findings": len(audit["findings"]),
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
         if args.command == "harness-benchmark":
             _validate_output_paths(
                 args.json_out, args.html_out, None,
