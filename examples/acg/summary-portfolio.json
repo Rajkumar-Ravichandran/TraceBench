@@ -1,1372 +1,1400 @@
 {
+  "schema_version": 1,
+  "run_id": "acg-portfolio-v1",
+  "graph_label": "agent-context-graph",
   "acg_verified": true,
-  "fixture_need_graphs": [
+  "summary": {
+    "total_tasks": 147,
+    "failed_tasks": 0
+  },
+  "task_results": [
     {
-      "case_id": "auth-middleware-blast",
-      "fixture_id": "auth-middleware",
-      "node_ids": [
-        "function:auth-middleware",
-        "service:admin-routes",
-        "service:checkout-api",
-        "team:payments"
-      ],
-      "required_evidence": [
-        "service:checkout-api",
-        "team:payments"
-      ]
+      "task_name": "sketch_context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "rollback-blast",
-      "fixture_id": "decision-chain",
-      "node_ids": [
-        "decision:rollback-threshold",
-        "doc:runbook-oncall",
-        "trace:deploy-2025-12"
-      ],
-      "required_evidence": [
-        "doc:runbook-oncall",
-        "trace:deploy-2025-12"
-      ]
+      "task_name": "sketch_context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "tenant-a-gateway",
-      "fixture_id": "multi-tenant",
-      "node_ids": [
-        "entity:shared-gateway",
-        "function:rate-limit"
-      ],
-      "required_evidence": [
-        "entity:shared-gateway",
-        "function:rate-limit"
-      ]
+      "task_name": "need_graph_required_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "checkout-observability",
-      "fixture_id": "service-mesh",
-      "node_ids": [
-        "decision:checkout-slo",
-        "doc:checkout-observability",
-        "trace:checkout-latency-2025-12"
-      ],
-      "required_evidence": [
-        "doc:checkout-observability",
-        "trace:checkout-latency-2025-12"
-      ]
+      "task_name": "decision-chain:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "canary-release-train",
-      "fixture_id": "release-train",
-      "node_ids": [
-        "decision:canary-gate",
-        "doc:release-runbook",
-        "trace:release-pipeline-2025-12"
-      ],
-      "required_evidence": [
-        "doc:release-runbook",
-        "trace:release-pipeline-2025-12"
-      ]
+      "task_name": "decision-chain:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "access-audit-ladder",
-      "fixture_id": "access-audit-ladder",
-      "node_ids": [
-        "decision:privileged-access-policy",
-        "doc:access-audit-runbook",
-        "trace:access-review-2025-12"
-      ],
-      "required_evidence": [
-        "doc:access-audit-runbook",
-        "trace:access-review-2025-12"
-      ]
+      "task_name": "decision-chain:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "config-drift-ladder",
-      "fixture_id": "config-drift-ladder",
-      "node_ids": [
-        "decision:flag-governance",
-        "doc:config-runbook",
-        "trace:config-drift-2025-12"
-      ],
-      "required_evidence": [
-        "doc:config-runbook",
-        "trace:config-drift-2025-12"
-      ]
+      "task_name": "multi-tenant:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "supply-chain-ladder",
-      "fixture_id": "supply-chain-ladder",
-      "node_ids": [
-        "decision:third-party-policy",
-        "doc:supply-runbook",
-        "trace:sbom-audit-2025-12"
-      ],
-      "required_evidence": [
-        "doc:supply-runbook",
-        "trace:sbom-audit-2025-12"
-      ]
+      "task_name": "multi-tenant:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "privacy-audit-ladder",
-      "fixture_id": "privacy-audit-ladder",
-      "node_ids": [
-        "decision:retention-policy",
-        "doc:privacy-runbook",
-        "trace:dsar-audit-2025-12"
-      ],
-      "required_evidence": [
-        "doc:privacy-runbook",
-        "trace:dsar-audit-2025-12"
-      ]
+      "task_name": "multi-tenant:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "dr-drill-ladder",
-      "fixture_id": "dr-drill-ladder",
-      "node_ids": [
-        "decision:rto-policy",
-        "doc:dr-runbook",
-        "trace:failover-drill-2025-12"
-      ],
-      "required_evidence": [
-        "doc:dr-runbook",
-        "trace:failover-drill-2025-12"
-      ]
+      "task_name": "service-mesh:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "slo-burn-ladder",
-      "fixture_id": "slo-burn-ladder",
-      "node_ids": [
-        "decision:error-budget-policy",
-        "doc:slo-runbook",
-        "trace:slo-burn-review-2025-12"
-      ],
-      "required_evidence": [
-        "doc:slo-runbook",
-        "trace:slo-burn-review-2025-12"
-      ]
+      "task_name": "service-mesh:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "secrets-rotation-ladder",
-      "fixture_id": "secrets-rotation-ladder",
-      "node_ids": [
-        "decision:rotation-policy",
-        "doc:secrets-runbook",
-        "trace:rotation-audit-2025-12"
-      ],
-      "required_evidence": [
-        "doc:secrets-runbook",
-        "trace:rotation-audit-2025-12"
-      ]
+      "task_name": "service-mesh:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "change-freeze-ladder",
-      "fixture_id": "change-freeze-ladder",
-      "node_ids": [
-        "decision:freeze-policy",
-        "doc:change-runbook",
-        "trace:freeze-exception-2025-12"
-      ],
-      "required_evidence": [
-        "doc:change-runbook",
-        "trace:freeze-exception-2025-12"
-      ]
+      "task_name": "release-train:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "vendor-review-ladder",
-      "fixture_id": "vendor-review-ladder",
-      "node_ids": [
-        "decision:vendor-approval-policy",
-        "doc:vendor-runbook",
-        "trace:vendor-review-audit-2025-12"
-      ],
-      "required_evidence": [
-        "doc:vendor-runbook",
-        "trace:vendor-review-audit-2025-12"
-      ]
+      "task_name": "release-train:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "model-governance-ladder",
-      "fixture_id": "model-governance-ladder",
-      "node_ids": [
-        "decision:model-approval-policy",
-        "doc:model-governance-runbook",
-        "trace:model-approval-audit-2025-12"
-      ],
-      "required_evidence": [
-        "doc:model-governance-runbook",
-        "trace:model-approval-audit-2025-12"
-      ]
+      "task_name": "release-train:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "api-deprecation-ladder",
-      "fixture_id": "api-deprecation-ladder",
-      "node_ids": [
-        "decision:api-sunset-policy",
-        "doc:api-deprecation-runbook",
-        "trace:deprecation-audit-2025-12"
-      ],
-      "required_evidence": [
-        "doc:api-deprecation-runbook",
-        "trace:deprecation-audit-2025-12"
-      ]
+      "task_name": "access-audit-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "identity-federation-ladder",
-      "fixture_id": "identity-federation-ladder",
-      "node_ids": [
-        "decision:identity-federation-policy",
-        "doc:federation-runbook",
-        "trace:federation-audit-2025-12"
-      ],
-      "required_evidence": [
-        "doc:federation-runbook",
-        "trace:federation-audit-2025-12"
-      ]
+      "task_name": "access-audit-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "data-retention-ladder",
-      "fixture_id": "data-retention-ladder",
-      "node_ids": [
-        "decision:data-retention-policy",
-        "doc:retention-runbook",
-        "trace:retention-audit-2025-12"
-      ],
-      "required_evidence": [
-        "doc:retention-runbook",
-        "trace:retention-audit-2025-12"
-      ]
+      "task_name": "access-audit-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "encryption-key-ladder",
-      "fixture_id": "encryption-key-ladder",
-      "node_ids": [
-        "decision:encryption-key-policy",
-        "doc:encryption-runbook",
-        "trace:key-rotation-audit-2025-12"
-      ],
-      "required_evidence": [
-        "doc:encryption-runbook",
-        "trace:key-rotation-audit-2025-12"
-      ]
+      "task_name": "config-drift-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "network-segmentation-ladder",
-      "fixture_id": "network-segmentation-ladder",
-      "node_ids": [
-        "decision:network-segmentation-policy",
-        "doc:segmentation-runbook",
-        "trace:segmentation-audit-2025-12"
-      ],
-      "required_evidence": [
-        "doc:segmentation-runbook",
-        "trace:segmentation-audit-2025-12"
-      ]
+      "task_name": "config-drift-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "container-image-ladder",
-      "fixture_id": "container-image-ladder",
-      "node_ids": [
-        "decision:container-image-policy",
-        "doc:container-runbook",
-        "trace:image-audit-2025-12"
-      ],
-      "required_evidence": [
-        "doc:container-runbook",
-        "trace:image-audit-2025-12"
-      ]
+      "task_name": "config-drift-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "finops-budget-ladder",
-      "fixture_id": "finops-budget-ladder",
-      "node_ids": [
-        "decision:finops-budget-policy",
-        "doc:finops-runbook",
-        "trace:budget-audit-2026-01"
-      ],
-      "required_evidence": [
-        "doc:finops-runbook",
-        "trace:budget-audit-2026-01"
-      ]
+      "task_name": "supply-chain-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "certificate-lifecycle-ladder",
-      "fixture_id": "certificate-lifecycle-ladder",
-      "node_ids": [
-        "decision:cert-lifecycle-policy",
-        "doc:cert-runbook",
-        "trace:cert-audit-2026-01"
-      ],
-      "required_evidence": [
-        "doc:cert-runbook",
-        "trace:cert-audit-2026-01"
-      ]
+      "task_name": "supply-chain-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "webhook-signing-ladder",
-      "fixture_id": "webhook-signing-ladder",
-      "node_ids": [
-        "decision:webhook-signing-policy",
-        "doc:webhook-runbook",
-        "trace:webhook-audit-2026-03"
-      ],
-      "required_evidence": [
-        "doc:webhook-runbook",
-        "trace:webhook-audit-2026-03"
-      ]
+      "task_name": "supply-chain-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "break-glass-ladder",
-      "fixture_id": "break-glass-ladder",
-      "node_ids": [
-        "decision:break-glass-policy",
-        "doc:break-glass-runbook",
-        "trace:break-glass-audit-2026-04"
-      ],
-      "required_evidence": [
-        "doc:break-glass-runbook",
-        "trace:break-glass-audit-2026-04"
-      ]
+      "task_name": "privacy-audit-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "sandbox-egress-ladder",
-      "fixture_id": "sandbox-egress-ladder",
-      "node_ids": [
-        "decision:sandbox-egress-policy",
-        "doc:sandbox-runbook",
-        "trace:sandbox-audit-2026-05"
-      ],
-      "required_evidence": [
-        "doc:sandbox-runbook",
-        "trace:sandbox-audit-2026-05"
-      ]
+      "task_name": "privacy-audit-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "audit-export-ladder",
-      "fixture_id": "audit-export-ladder",
-      "node_ids": [
-        "decision:audit-export-policy",
-        "doc:audit-export-runbook",
-        "trace:audit-export-2026-06"
-      ],
-      "required_evidence": [
-        "doc:audit-export-runbook",
-        "trace:audit-export-2026-06"
-      ]
+      "task_name": "privacy-audit-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "fraud-oncall-ladder",
-      "fixture_id": "incident-ladder",
-      "node_ids": [
-        "decision:fraud-threshold",
-        "doc:fraud-oncall-runbook",
-        "trace:fraud-pipeline-2025-12"
-      ],
-      "required_evidence": [
-        "doc:fraud-oncall-runbook",
-        "trace:fraud-pipeline-2025-12"
-      ]
+      "task_name": "dr-drill-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "lineage-stress-ladder",
-      "fixture_id": "data-platform-stress",
-      "node_ids": [
-        "decision:lineage-sla",
-        "doc:lineage-oncall-runbook",
-        "trace:lineage-backfill-2025-12"
-      ],
-      "required_evidence": [
-        "doc:lineage-oncall-runbook",
-        "trace:lineage-backfill-2025-12"
-      ]
+      "task_name": "dr-drill-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "synthetic-hub-policy",
-      "fixture_id": "synthetic-hub-40",
-      "node_ids": [
-        "decision:policy",
-        "doc:runbook",
-        "trace:run-log"
-      ],
-      "required_evidence": [
-        "doc:runbook",
-        "trace:run-log"
-      ]
+      "task_name": "dr-drill-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "auth-middleware-props-blast",
-      "fixture_id": "auth-middleware-props-supplied",
-      "node_ids": [
-        "function:auth-middleware",
-        "service:admin-routes",
-        "service:checkout-api",
-        "team:payments"
-      ],
-      "required_evidence": [
-        "service:checkout-api",
-        "team:payments"
-      ]
+      "task_name": "slo-burn-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "synthetic-hub-60-policy",
-      "fixture_id": "synthetic-hub-60",
-      "node_ids": [
-        "decision:policy",
-        "doc:runbook",
-        "trace:run-log"
-      ],
-      "required_evidence": [
-        "doc:runbook",
-        "trace:run-log"
-      ]
+      "task_name": "slo-burn-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "synthetic-hub-80-policy",
-      "fixture_id": "synthetic-hub-80",
-      "node_ids": [
-        "decision:policy",
-        "doc:runbook",
-        "trace:run-log"
-      ],
-      "required_evidence": [
-        "doc:runbook",
-        "trace:run-log"
-      ]
+      "task_name": "slo-burn-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "synthetic-hub-100-policy",
-      "fixture_id": "synthetic-hub-100",
-      "node_ids": [
-        "decision:policy",
-        "doc:runbook",
-        "trace:run-log"
-      ],
-      "required_evidence": [
-        "doc:runbook",
-        "trace:run-log"
-      ]
+      "task_name": "secrets-rotation-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "synthetic-hub-120-policy",
-      "fixture_id": "synthetic-hub-120",
-      "node_ids": [
-        "decision:policy",
-        "doc:runbook",
-        "trace:run-log"
-      ],
-      "required_evidence": [
-        "doc:runbook",
-        "trace:run-log"
-      ]
+      "task_name": "secrets-rotation-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "synthetic-hub-140-policy",
-      "fixture_id": "synthetic-hub-140",
-      "node_ids": [
-        "decision:policy",
-        "doc:runbook",
-        "trace:run-log"
-      ],
-      "required_evidence": [
-        "doc:runbook",
-        "trace:run-log"
-      ]
+      "task_name": "secrets-rotation-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "synthetic-hub-160-policy",
-      "fixture_id": "synthetic-hub-160",
-      "node_ids": [
-        "decision:policy",
-        "doc:runbook",
-        "trace:run-log"
-      ],
-      "required_evidence": [
-        "doc:runbook",
-        "trace:run-log"
-      ]
+      "task_name": "change-freeze-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "synthetic-hub-180-policy",
-      "fixture_id": "synthetic-hub-180",
-      "node_ids": [
-        "decision:policy",
-        "doc:runbook",
-        "trace:run-log"
-      ],
-      "required_evidence": [
-        "doc:runbook",
-        "trace:run-log"
-      ]
+      "task_name": "change-freeze-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "synthetic-hub-200-policy",
-      "fixture_id": "synthetic-hub-200",
-      "node_ids": [
-        "decision:policy",
-        "doc:runbook",
-        "trace:run-log"
-      ],
-      "required_evidence": [
-        "doc:runbook",
-        "trace:run-log"
-      ]
+      "task_name": "change-freeze-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "synthetic-hub-220-policy",
-      "fixture_id": "synthetic-hub-220",
-      "node_ids": [
-        "decision:policy",
-        "doc:runbook",
-        "trace:run-log"
-      ],
-      "required_evidence": [
-        "doc:runbook",
-        "trace:run-log"
-      ]
+      "task_name": "vendor-review-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "synthetic-hub-240-policy",
-      "fixture_id": "synthetic-hub-240",
-      "node_ids": [
-        "decision:policy",
-        "doc:runbook",
-        "trace:run-log"
-      ],
-      "required_evidence": [
-        "doc:runbook",
-        "trace:run-log"
-      ]
+      "task_name": "vendor-review-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "synthetic-hub-260-policy",
-      "fixture_id": "synthetic-hub-260",
-      "node_ids": [
-        "decision:policy",
-        "doc:runbook",
-        "trace:run-log"
-      ],
-      "required_evidence": [
-        "doc:runbook",
-        "trace:run-log"
-      ]
+      "task_name": "vendor-review-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "synthetic-hub-280-policy",
-      "fixture_id": "synthetic-hub-280",
-      "node_ids": [
-        "decision:policy",
-        "doc:runbook",
-        "trace:run-log"
-      ],
-      "required_evidence": [
-        "doc:runbook",
-        "trace:run-log"
-      ]
+      "task_name": "model-governance-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "synthetic-hub-300-policy",
-      "fixture_id": "synthetic-hub-300",
-      "node_ids": [
-        "decision:policy",
-        "doc:runbook",
-        "trace:run-log"
-      ],
-      "required_evidence": [
-        "doc:runbook",
-        "trace:run-log"
-      ]
+      "task_name": "model-governance-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "synthetic-hub-320-policy",
-      "fixture_id": "synthetic-hub-320",
-      "node_ids": [
-        "decision:policy",
-        "doc:runbook",
-        "trace:run-log"
-      ],
-      "required_evidence": [
-        "doc:runbook",
-        "trace:run-log"
-      ]
+      "task_name": "model-governance-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "synthetic-hub-340-policy",
-      "fixture_id": "synthetic-hub-340",
-      "node_ids": [
-        "decision:policy",
-        "doc:runbook",
-        "trace:run-log"
-      ],
-      "required_evidence": [
-        "doc:runbook",
-        "trace:run-log"
-      ]
+      "task_name": "api-deprecation-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "synthetic-hub-360-policy",
-      "fixture_id": "synthetic-hub-360",
-      "node_ids": [
-        "decision:policy",
-        "doc:runbook",
-        "trace:run-log"
-      ],
-      "required_evidence": [
-        "doc:runbook",
-        "trace:run-log"
-      ]
+      "task_name": "api-deprecation-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
     },
     {
-      "case_id": "synthetic-hub-380-policy",
-      "fixture_id": "synthetic-hub-380",
-      "node_ids": [
-        "decision:policy",
-        "doc:runbook",
-        "trace:run-log"
-      ],
-      "required_evidence": [
-        "doc:runbook",
-        "trace:run-log"
-      ]
+      "task_name": "api-deprecation-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "identity-federation-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "identity-federation-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "identity-federation-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "data-retention-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "data-retention-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "data-retention-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "encryption-key-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "encryption-key-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "encryption-key-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "network-segmentation-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "network-segmentation-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "network-segmentation-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "container-image-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "container-image-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "container-image-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "finops-budget-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "finops-budget-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "finops-budget-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "certificate-lifecycle-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "certificate-lifecycle-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "certificate-lifecycle-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "webhook-signing-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "webhook-signing-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "webhook-signing-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "break-glass-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "break-glass-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "break-glass-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "sandbox-egress-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "sandbox-egress-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "sandbox-egress-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "audit-export-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "audit-export-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "audit-export-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "incident-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "incident-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "incident-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "data-platform-stress:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "data-platform-stress:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "data-platform-stress:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-40:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-40:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-40:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "auth-middleware-props-supplied:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "auth-middleware-props-supplied:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "auth-middleware-props-supplied:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-60:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-60:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-60:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-80:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-80:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-80:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-100:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-100:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-100:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-120:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-120:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-120:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-140:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-140:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-140:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-160:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-160:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-160:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-180:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-180:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-180:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-200:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-200:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-200:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-220:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-220:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-220:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-240:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-240:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-240:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-260:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-260:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-260:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-280:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-280:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-280:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-300:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-300:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-300:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-320:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-320:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-320:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-340:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-340:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-340:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-360:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-360:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-360:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-380:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-380:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-380:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-400:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-400:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-400:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
     }
   ],
-  "graph_label": "agent-context-graph",
   "need_graph": {
     "case_id": "auth-middleware-blast",
+    "required_evidence": [
+      "service:checkout-api",
+      "team:payments"
+    ],
     "node_ids": [
       "function:auth-middleware",
       "service:admin-routes",
       "service:checkout-api",
       "team:payments"
-    ],
-    "required_evidence": [
-      "service:checkout-api",
-      "team:payments"
     ]
   },
-  "run_id": "acg-portfolio-v1",
-  "schema_version": 1,
-  "summary": {
-    "failed_tasks": 0,
-    "total_tasks": 144
-  },
-  "task_results": [
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "sketch_context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "sketch_context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "need_graph_required_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "decision-chain:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "decision-chain:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "decision-chain:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "multi-tenant:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "multi-tenant:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "multi-tenant:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "service-mesh:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "service-mesh:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "service-mesh:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "release-train:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "release-train:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "release-train:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "access-audit-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "access-audit-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "access-audit-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "config-drift-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "config-drift-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "config-drift-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "supply-chain-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "supply-chain-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "supply-chain-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "privacy-audit-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "privacy-audit-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "privacy-audit-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "dr-drill-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "dr-drill-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "dr-drill-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "slo-burn-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "slo-burn-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "slo-burn-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "secrets-rotation-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "secrets-rotation-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "secrets-rotation-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "change-freeze-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "change-freeze-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "change-freeze-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "vendor-review-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "vendor-review-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "vendor-review-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "model-governance-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "model-governance-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "model-governance-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "api-deprecation-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "api-deprecation-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "api-deprecation-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "identity-federation-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "identity-federation-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "identity-federation-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "data-retention-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "data-retention-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "data-retention-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "encryption-key-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "encryption-key-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "encryption-key-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "network-segmentation-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "network-segmentation-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "network-segmentation-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "container-image-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "container-image-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "container-image-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "finops-budget-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "finops-budget-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "finops-budget-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "certificate-lifecycle-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "certificate-lifecycle-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "certificate-lifecycle-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "webhook-signing-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "webhook-signing-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "webhook-signing-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "break-glass-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "break-glass-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "break-glass-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "sandbox-egress-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "sandbox-egress-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "sandbox-egress-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "audit-export-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "audit-export-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "audit-export-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "incident-ladder:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "incident-ladder:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "incident-ladder:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "data-platform-stress:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "data-platform-stress:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "data-platform-stress:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-40:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-40:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-40:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "auth-middleware-props-supplied:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "auth-middleware-props-supplied:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "auth-middleware-props-supplied:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-60:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-60:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-60:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-80:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-80:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-80:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-100:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-100:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-100:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-120:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-120:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-120:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-140:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-140:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-140:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-160:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-160:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-160:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-180:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-180:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-180:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-200:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-200:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-200:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-220:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-220:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-220:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-240:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-240:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-240:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-260:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-260:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-260:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-280:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-280:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-280:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-300:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-300:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-300:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-320:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-320:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-320:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-340:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-340:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-340:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-360:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-360:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-360:need_graph_evidence"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-380:context_recall_fts"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-380:context_recall_embedding"
-    },
-    {
-      "category_id": "agent-context-graph",
-      "success": true,
-      "task_name": "synthetic-hub-380:need_graph_evidence"
+  "fixture_need_graphs": [
+    {
+      "fixture_id": "auth-middleware",
+      "case_id": "auth-middleware-blast",
+      "required_evidence": [
+        "service:checkout-api",
+        "team:payments"
+      ],
+      "node_ids": [
+        "function:auth-middleware",
+        "service:admin-routes",
+        "service:checkout-api",
+        "team:payments"
+      ]
+    },
+    {
+      "fixture_id": "decision-chain",
+      "case_id": "rollback-blast",
+      "required_evidence": [
+        "doc:runbook-oncall",
+        "trace:deploy-2025-12"
+      ],
+      "node_ids": [
+        "decision:rollback-threshold",
+        "doc:runbook-oncall",
+        "trace:deploy-2025-12"
+      ]
+    },
+    {
+      "fixture_id": "multi-tenant",
+      "case_id": "tenant-a-gateway",
+      "required_evidence": [
+        "entity:shared-gateway",
+        "function:rate-limit"
+      ],
+      "node_ids": [
+        "entity:shared-gateway",
+        "function:rate-limit"
+      ]
+    },
+    {
+      "fixture_id": "service-mesh",
+      "case_id": "checkout-observability",
+      "required_evidence": [
+        "doc:checkout-observability",
+        "trace:checkout-latency-2025-12"
+      ],
+      "node_ids": [
+        "decision:checkout-slo",
+        "doc:checkout-observability",
+        "trace:checkout-latency-2025-12"
+      ]
+    },
+    {
+      "fixture_id": "release-train",
+      "case_id": "canary-release-train",
+      "required_evidence": [
+        "doc:release-runbook",
+        "trace:release-pipeline-2025-12"
+      ],
+      "node_ids": [
+        "decision:canary-gate",
+        "doc:release-runbook",
+        "trace:release-pipeline-2025-12"
+      ]
+    },
+    {
+      "fixture_id": "access-audit-ladder",
+      "case_id": "access-audit-ladder",
+      "required_evidence": [
+        "doc:access-audit-runbook",
+        "trace:access-review-2025-12"
+      ],
+      "node_ids": [
+        "decision:privileged-access-policy",
+        "doc:access-audit-runbook",
+        "trace:access-review-2025-12"
+      ]
+    },
+    {
+      "fixture_id": "config-drift-ladder",
+      "case_id": "config-drift-ladder",
+      "required_evidence": [
+        "doc:config-runbook",
+        "trace:config-drift-2025-12"
+      ],
+      "node_ids": [
+        "decision:flag-governance",
+        "doc:config-runbook",
+        "trace:config-drift-2025-12"
+      ]
+    },
+    {
+      "fixture_id": "supply-chain-ladder",
+      "case_id": "supply-chain-ladder",
+      "required_evidence": [
+        "doc:supply-runbook",
+        "trace:sbom-audit-2025-12"
+      ],
+      "node_ids": [
+        "decision:third-party-policy",
+        "doc:supply-runbook",
+        "trace:sbom-audit-2025-12"
+      ]
+    },
+    {
+      "fixture_id": "privacy-audit-ladder",
+      "case_id": "privacy-audit-ladder",
+      "required_evidence": [
+        "doc:privacy-runbook",
+        "trace:dsar-audit-2025-12"
+      ],
+      "node_ids": [
+        "decision:retention-policy",
+        "doc:privacy-runbook",
+        "trace:dsar-audit-2025-12"
+      ]
+    },
+    {
+      "fixture_id": "dr-drill-ladder",
+      "case_id": "dr-drill-ladder",
+      "required_evidence": [
+        "doc:dr-runbook",
+        "trace:failover-drill-2025-12"
+      ],
+      "node_ids": [
+        "decision:rto-policy",
+        "doc:dr-runbook",
+        "trace:failover-drill-2025-12"
+      ]
+    },
+    {
+      "fixture_id": "slo-burn-ladder",
+      "case_id": "slo-burn-ladder",
+      "required_evidence": [
+        "doc:slo-runbook",
+        "trace:slo-burn-review-2025-12"
+      ],
+      "node_ids": [
+        "decision:error-budget-policy",
+        "doc:slo-runbook",
+        "trace:slo-burn-review-2025-12"
+      ]
+    },
+    {
+      "fixture_id": "secrets-rotation-ladder",
+      "case_id": "secrets-rotation-ladder",
+      "required_evidence": [
+        "doc:secrets-runbook",
+        "trace:rotation-audit-2025-12"
+      ],
+      "node_ids": [
+        "decision:rotation-policy",
+        "doc:secrets-runbook",
+        "trace:rotation-audit-2025-12"
+      ]
+    },
+    {
+      "fixture_id": "change-freeze-ladder",
+      "case_id": "change-freeze-ladder",
+      "required_evidence": [
+        "doc:change-runbook",
+        "trace:freeze-exception-2025-12"
+      ],
+      "node_ids": [
+        "decision:freeze-policy",
+        "doc:change-runbook",
+        "trace:freeze-exception-2025-12"
+      ]
+    },
+    {
+      "fixture_id": "vendor-review-ladder",
+      "case_id": "vendor-review-ladder",
+      "required_evidence": [
+        "doc:vendor-runbook",
+        "trace:vendor-review-audit-2025-12"
+      ],
+      "node_ids": [
+        "decision:vendor-approval-policy",
+        "doc:vendor-runbook",
+        "trace:vendor-review-audit-2025-12"
+      ]
+    },
+    {
+      "fixture_id": "model-governance-ladder",
+      "case_id": "model-governance-ladder",
+      "required_evidence": [
+        "doc:model-governance-runbook",
+        "trace:model-approval-audit-2025-12"
+      ],
+      "node_ids": [
+        "decision:model-approval-policy",
+        "doc:model-governance-runbook",
+        "trace:model-approval-audit-2025-12"
+      ]
+    },
+    {
+      "fixture_id": "api-deprecation-ladder",
+      "case_id": "api-deprecation-ladder",
+      "required_evidence": [
+        "doc:api-deprecation-runbook",
+        "trace:deprecation-audit-2025-12"
+      ],
+      "node_ids": [
+        "decision:api-sunset-policy",
+        "doc:api-deprecation-runbook",
+        "trace:deprecation-audit-2025-12"
+      ]
+    },
+    {
+      "fixture_id": "identity-federation-ladder",
+      "case_id": "identity-federation-ladder",
+      "required_evidence": [
+        "doc:federation-runbook",
+        "trace:federation-audit-2025-12"
+      ],
+      "node_ids": [
+        "decision:identity-federation-policy",
+        "doc:federation-runbook",
+        "trace:federation-audit-2025-12"
+      ]
+    },
+    {
+      "fixture_id": "data-retention-ladder",
+      "case_id": "data-retention-ladder",
+      "required_evidence": [
+        "doc:retention-runbook",
+        "trace:retention-audit-2025-12"
+      ],
+      "node_ids": [
+        "decision:data-retention-policy",
+        "doc:retention-runbook",
+        "trace:retention-audit-2025-12"
+      ]
+    },
+    {
+      "fixture_id": "encryption-key-ladder",
+      "case_id": "encryption-key-ladder",
+      "required_evidence": [
+        "doc:encryption-runbook",
+        "trace:key-rotation-audit-2025-12"
+      ],
+      "node_ids": [
+        "decision:encryption-key-policy",
+        "doc:encryption-runbook",
+        "trace:key-rotation-audit-2025-12"
+      ]
+    },
+    {
+      "fixture_id": "network-segmentation-ladder",
+      "case_id": "network-segmentation-ladder",
+      "required_evidence": [
+        "doc:segmentation-runbook",
+        "trace:segmentation-audit-2025-12"
+      ],
+      "node_ids": [
+        "decision:network-segmentation-policy",
+        "doc:segmentation-runbook",
+        "trace:segmentation-audit-2025-12"
+      ]
+    },
+    {
+      "fixture_id": "container-image-ladder",
+      "case_id": "container-image-ladder",
+      "required_evidence": [
+        "doc:container-runbook",
+        "trace:image-audit-2025-12"
+      ],
+      "node_ids": [
+        "decision:container-image-policy",
+        "doc:container-runbook",
+        "trace:image-audit-2025-12"
+      ]
+    },
+    {
+      "fixture_id": "finops-budget-ladder",
+      "case_id": "finops-budget-ladder",
+      "required_evidence": [
+        "doc:finops-runbook",
+        "trace:budget-audit-2026-01"
+      ],
+      "node_ids": [
+        "decision:finops-budget-policy",
+        "doc:finops-runbook",
+        "trace:budget-audit-2026-01"
+      ]
+    },
+    {
+      "fixture_id": "certificate-lifecycle-ladder",
+      "case_id": "certificate-lifecycle-ladder",
+      "required_evidence": [
+        "doc:cert-runbook",
+        "trace:cert-audit-2026-01"
+      ],
+      "node_ids": [
+        "decision:cert-lifecycle-policy",
+        "doc:cert-runbook",
+        "trace:cert-audit-2026-01"
+      ]
+    },
+    {
+      "fixture_id": "webhook-signing-ladder",
+      "case_id": "webhook-signing-ladder",
+      "required_evidence": [
+        "doc:webhook-runbook",
+        "trace:webhook-audit-2026-03"
+      ],
+      "node_ids": [
+        "decision:webhook-signing-policy",
+        "doc:webhook-runbook",
+        "trace:webhook-audit-2026-03"
+      ]
+    },
+    {
+      "fixture_id": "break-glass-ladder",
+      "case_id": "break-glass-ladder",
+      "required_evidence": [
+        "doc:break-glass-runbook",
+        "trace:break-glass-audit-2026-04"
+      ],
+      "node_ids": [
+        "decision:break-glass-policy",
+        "doc:break-glass-runbook",
+        "trace:break-glass-audit-2026-04"
+      ]
+    },
+    {
+      "fixture_id": "sandbox-egress-ladder",
+      "case_id": "sandbox-egress-ladder",
+      "required_evidence": [
+        "doc:sandbox-runbook",
+        "trace:sandbox-audit-2026-05"
+      ],
+      "node_ids": [
+        "decision:sandbox-egress-policy",
+        "doc:sandbox-runbook",
+        "trace:sandbox-audit-2026-05"
+      ]
+    },
+    {
+      "fixture_id": "audit-export-ladder",
+      "case_id": "audit-export-ladder",
+      "required_evidence": [
+        "doc:audit-export-runbook",
+        "trace:audit-export-2026-06"
+      ],
+      "node_ids": [
+        "decision:audit-export-policy",
+        "doc:audit-export-runbook",
+        "trace:audit-export-2026-06"
+      ]
+    },
+    {
+      "fixture_id": "incident-ladder",
+      "case_id": "fraud-oncall-ladder",
+      "required_evidence": [
+        "doc:fraud-oncall-runbook",
+        "trace:fraud-pipeline-2025-12"
+      ],
+      "node_ids": [
+        "decision:fraud-threshold",
+        "doc:fraud-oncall-runbook",
+        "trace:fraud-pipeline-2025-12"
+      ]
+    },
+    {
+      "fixture_id": "data-platform-stress",
+      "case_id": "lineage-stress-ladder",
+      "required_evidence": [
+        "doc:lineage-oncall-runbook",
+        "trace:lineage-backfill-2025-12"
+      ],
+      "node_ids": [
+        "decision:lineage-sla",
+        "doc:lineage-oncall-runbook",
+        "trace:lineage-backfill-2025-12"
+      ]
+    },
+    {
+      "fixture_id": "synthetic-hub-40",
+      "case_id": "synthetic-hub-policy",
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ]
+    },
+    {
+      "fixture_id": "auth-middleware-props-supplied",
+      "case_id": "auth-middleware-props-blast",
+      "required_evidence": [
+        "service:checkout-api",
+        "team:payments"
+      ],
+      "node_ids": [
+        "function:auth-middleware",
+        "service:admin-routes",
+        "service:checkout-api",
+        "team:payments"
+      ]
+    },
+    {
+      "fixture_id": "synthetic-hub-60",
+      "case_id": "synthetic-hub-60-policy",
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ]
+    },
+    {
+      "fixture_id": "synthetic-hub-80",
+      "case_id": "synthetic-hub-80-policy",
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ]
+    },
+    {
+      "fixture_id": "synthetic-hub-100",
+      "case_id": "synthetic-hub-100-policy",
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ]
+    },
+    {
+      "fixture_id": "synthetic-hub-120",
+      "case_id": "synthetic-hub-120-policy",
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ]
+    },
+    {
+      "fixture_id": "synthetic-hub-140",
+      "case_id": "synthetic-hub-140-policy",
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ]
+    },
+    {
+      "fixture_id": "synthetic-hub-160",
+      "case_id": "synthetic-hub-160-policy",
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ]
+    },
+    {
+      "fixture_id": "synthetic-hub-180",
+      "case_id": "synthetic-hub-180-policy",
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ]
+    },
+    {
+      "fixture_id": "synthetic-hub-200",
+      "case_id": "synthetic-hub-200-policy",
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ]
+    },
+    {
+      "fixture_id": "synthetic-hub-220",
+      "case_id": "synthetic-hub-220-policy",
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ]
+    },
+    {
+      "fixture_id": "synthetic-hub-240",
+      "case_id": "synthetic-hub-240-policy",
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ]
+    },
+    {
+      "fixture_id": "synthetic-hub-260",
+      "case_id": "synthetic-hub-260-policy",
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ]
+    },
+    {
+      "fixture_id": "synthetic-hub-280",
+      "case_id": "synthetic-hub-280-policy",
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ]
+    },
+    {
+      "fixture_id": "synthetic-hub-300",
+      "case_id": "synthetic-hub-300-policy",
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ]
+    },
+    {
+      "fixture_id": "synthetic-hub-320",
+      "case_id": "synthetic-hub-320-policy",
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ]
+    },
+    {
+      "fixture_id": "synthetic-hub-340",
+      "case_id": "synthetic-hub-340-policy",
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ]
+    },
+    {
+      "fixture_id": "synthetic-hub-360",
+      "case_id": "synthetic-hub-360-policy",
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ]
+    },
+    {
+      "fixture_id": "synthetic-hub-380",
+      "case_id": "synthetic-hub-380-policy",
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ]
+    },
+    {
+      "fixture_id": "synthetic-hub-400",
+      "case_id": "synthetic-hub-400-policy",
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ]
     }
   ]
 }
