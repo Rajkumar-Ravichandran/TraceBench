@@ -275,6 +275,19 @@
       ]
     },
     {
+      "case_id": "finops-budget-ladder",
+      "fixture_id": "finops-budget-ladder",
+      "node_ids": [
+        "decision:finops-budget-policy",
+        "doc:finops-runbook",
+        "trace:budget-audit-2026-01"
+      ],
+      "required_evidence": [
+        "doc:finops-runbook",
+        "trace:budget-audit-2026-01"
+      ]
+    },
+    {
       "case_id": "fraud-oncall-ladder",
       "fixture_id": "incident-ladder",
       "node_ids": [
@@ -502,7 +515,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 111
+    "total_tasks": 114
   },
   "task_results": [
     {
@@ -819,6 +832,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "container-image-ladder:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "finops-budget-ladder:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "finops-budget-ladder:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "finops-budget-ladder:need_graph_evidence"
     },
     {
       "category_id": "agent-context-graph",
