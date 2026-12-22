@@ -69,6 +69,7 @@ from .hindsight_session_report import (
 from .jsonutil import DuplicateJSONKeyError, reject_duplicate_keys
 from .mcpmark_discover_import import relai_audit_from_mcpmark_report
 from .noca_import import noca_to_atif
+from .openai_outcomes import summarize_openai_outcomes
 from .otel import load_trace_file
 from .otel_evaluations import summarize_evaluation_events
 from .pr_evidence import render_context_validation_markdown
@@ -170,6 +171,18 @@ def _parser() -> argparse.ArgumentParser:
     )
     evaluation_events.add_argument("logs", type=Path)
     evaluation_events.add_argument("--json-out", type=Path)
+
+    openai_outcomes = commands.add_parser(
+        "openai-outcomes",
+        help="summarize saved OpenAI Agents API outcome-evaluation events",
+    )
+    openai_outcomes.add_argument("events", type=Path)
+    openai_outcomes.add_argument("--json-out", type=Path)
+    openai_outcomes.add_argument(
+        "--fail-on-incomplete",
+        action="store_true",
+        help="return non-zero when the last outcome evaluation failed or was interrupted",
+    )
 
     commands.add_parser(
         "capabilities",
@@ -720,6 +733,20 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 print(json.dumps(report, indent=2, sort_keys=True))
             return 0
+        if args.command == "openai-outcomes":
+            _validate_output_paths(args.json_out, None, None, {"--events": args.events})
+            report = summarize_openai_outcomes(args.events)
+            if args.json_out:
+                write_json(report, args.json_out)
+                print(json.dumps({
+                    "status": "written",
+                    "evaluation_count": report["evaluation_count"],
+                    "outcome_count": report["outcome_count"],
+                    "incomplete_outcome_count": report["incomplete_outcome_count"],
+                }, sort_keys=True))
+            else:
+                print(json.dumps(report, indent=2, sort_keys=True))
+            return int(args.fail_on_incomplete and report["incomplete_outcome_count"] > 0)
         if args.command == "validate-suite":
             suite = load_suite(args.suite)
             print(json.dumps({
