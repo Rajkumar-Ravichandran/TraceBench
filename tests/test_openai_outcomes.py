@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import json
+import stat
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from tracebench import openai_outcomes
 from tracebench.cli import main
 from tracebench.errors import InputError
 from tracebench.openai_outcomes import summarize_openai_outcomes
@@ -256,6 +259,37 @@ def test_rejects_duplicate_json_keys(tmp_path: Path) -> None:
     path.write_text('{"type":"ignored","type":"ignored"}\n', encoding="utf-8")
 
     with pytest.raises(InputError, match="duplicate JSON key"):
+        summarize_openai_outcomes(path)
+
+
+def test_rejects_symlink_input(tmp_path: Path) -> None:
+    target = _write(tmp_path / "events.jsonl", [_completed(1)])
+    link = tmp_path / "events-link.jsonl"
+    link.symlink_to(target)
+
+    with pytest.raises(InputError, match="must be a regular file"):
+        summarize_openai_outcomes(link)
+
+
+def test_rejects_input_that_grows_past_read_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "events.jsonl"
+    path.write_bytes(b"x" * 33)
+    file_info = path.stat()
+    monkeypatch.setattr(openai_outcomes, "MAX_INPUT_BYTES", 32)
+    monkeypatch.setattr(
+        openai_outcomes.os,
+        "fstat",
+        lambda _fd: SimpleNamespace(
+            st_mode=stat.S_IFREG | 0o600,
+            st_size=0,
+            st_dev=file_info.st_dev,
+            st_ino=file_info.st_ino,
+        ),
+    )
+
+    with pytest.raises(InputError, match="exceeds the 32-byte limit"):
         summarize_openai_outcomes(path)
 
 

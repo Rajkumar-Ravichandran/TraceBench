@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import stat
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -29,16 +31,31 @@ VERDICTS = {"pass", "needs_revision"}
 
 def _read_events(path: str | Path) -> list[dict[str, Any]]:
     source = Path(path)
+    flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
     try:
-        if source.is_symlink() or not source.is_file():
-            raise InputError(
-                "OpenAI outcome input must be a regular file, not a symlink"
-            )
-        if source.stat().st_size > MAX_INPUT_BYTES:
-            raise InputError(
-                f"OpenAI outcome input exceeds the {MAX_INPUT_BYTES}-byte limit"
-            )
-        text = source.read_text(encoding="utf-8")
+        path_info = source.lstat()
+        if not stat.S_ISREG(path_info.st_mode):
+            raise InputError("OpenAI outcome input must be a regular file")
+        descriptor = os.open(source, flags)
+        with os.fdopen(descriptor, "rb") as stream:
+            info = os.fstat(stream.fileno())
+            if (
+                not stat.S_ISREG(info.st_mode)
+                or (info.st_dev, info.st_ino) != (path_info.st_dev, path_info.st_ino)
+            ):
+                raise InputError("OpenAI outcome input changed during open")
+            if info.st_size > MAX_INPUT_BYTES:
+                raise InputError(
+                    f"OpenAI outcome input exceeds the {MAX_INPUT_BYTES}-byte limit"
+                )
+            raw = stream.read(MAX_INPUT_BYTES + 1)
+            if len(raw) > MAX_INPUT_BYTES:
+                raise InputError(
+                    f"OpenAI outcome input exceeds the {MAX_INPUT_BYTES}-byte limit"
+                )
+        text = raw.decode("utf-8")
+    except InputError:
+        raise
     except (OSError, UnicodeError) as exc:
         raise InputError(f"cannot read OpenAI outcome input: {source}") from exc
     events: list[dict[str, Any]] = []
