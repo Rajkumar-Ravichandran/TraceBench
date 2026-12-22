@@ -4,7 +4,7 @@
   "graph_label": "agent-context-graph",
   "acg_verified": true,
   "summary": {
-    "total_tasks": 150,
+    "total_tasks": 153,
     "failed_tasks": 0
   },
   "task_results": [
@@ -757,6 +757,21 @@
       "task_name": "synthetic-hub-400:need_graph_evidence",
       "success": true,
       "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-420:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-420:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "synthetic-hub-420:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
     }
   ],
   "need_graph": {
@@ -1414,6 +1429,19 @@
     {
       "fixture_id": "synthetic-hub-400",
       "case_id": "synthetic-hub-400-policy",
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ]
+    },
+    {
+      "fixture_id": "synthetic-hub-420",
+      "case_id": "synthetic-hub-420-policy",
       "required_evidence": [
         "doc:runbook",
         "trace:run-log"
