@@ -521,6 +521,19 @@
         "doc:runbook",
         "trace:run-log"
       ]
+    },
+    {
+      "case_id": "synthetic-hub-320-policy",
+      "fixture_id": "synthetic-hub-320",
+      "node_ids": [
+        "decision:policy",
+        "doc:runbook",
+        "trace:run-log"
+      ],
+      "required_evidence": [
+        "doc:runbook",
+        "trace:run-log"
+      ]
     }
   ],
   "graph_label": "agent-context-graph",
@@ -541,7 +554,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 120
+    "total_tasks": 123
   },
   "task_results": [
     {
@@ -1143,6 +1156,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "synthetic-hub-300:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "synthetic-hub-320:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "synthetic-hub-320:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "synthetic-hub-320:need_graph_evidence"
     }
   ]
 }
