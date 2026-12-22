@@ -178,6 +178,11 @@ def _parser() -> argparse.ArgumentParser:
     )
     openai_outcomes.add_argument("events", type=Path)
     openai_outcomes.add_argument("--json-out", type=Path)
+    openai_outcomes.add_argument(
+        "--fail-on-incomplete",
+        action="store_true",
+        help="return non-zero when the last outcome evaluation failed or was interrupted",
+    )
 
     commands.add_parser(
         "capabilities",
@@ -737,10 +742,11 @@ def main(argv: list[str] | None = None) -> int:
                     "status": "written",
                     "evaluation_count": report["evaluation_count"],
                     "outcome_count": report["outcome_count"],
+                    "incomplete_outcome_count": report["incomplete_outcome_count"],
                 }, sort_keys=True))
             else:
                 print(json.dumps(report, indent=2, sort_keys=True))
-            return 0
+            return int(args.fail_on_incomplete and report["incomplete_outcome_count"] > 0)
         if args.command == "validate-suite":
             suite = load_suite(args.suite)
             print(json.dumps({

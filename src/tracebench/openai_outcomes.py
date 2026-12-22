@@ -19,7 +19,11 @@ from .otel import MAX_INPUT_BYTES
 COMPLETED = "agent.session.outcome.evaluation.completed"
 FAILED = "agent.session.outcome.evaluation.failed"
 INTERRUPTED = "agent.session.outcome.evaluation.interrupted"
-EVENT_TYPES = {COMPLETED, FAILED, INTERRUPTED}
+EVENT_STATUSES = {
+    COMPLETED: "completed",
+    FAILED: "failed",
+    INTERRUPTED: "interrupted",
+}
 VERDICTS = {"pass", "needs_revision"}
 
 
@@ -63,102 +67,111 @@ def _read_events(path: str | Path) -> list[dict[str, Any]]:
 
 
 def summarize_openai_outcomes(path: str | Path) -> dict[str, Any]:
-    """Summarize completed, failed, and interrupted outcome checks without feedback text."""
+    """Summarize terminal outcome checks without feedback or task text."""
     raw_events = _read_events(path)
-    completed: dict[tuple[str | None, str], dict[int, tuple[str, str]]] = {}
-    failures: Counter[str] = Counter()
+    attempts_by_outcome: dict[tuple[str | None, str], dict[int, dict[str, Any]]] = {}
+    event_counts: Counter[str] = Counter()
     for event in raw_events:
         event_type = event.get("type")
         if not isinstance(event_type, str):
             raise InputError("OpenAI outcome event type must be a string")
-        if event_type not in EVENT_TYPES:
-            continue
-        if event_type in (FAILED, INTERRUPTED):
-            failures[event_type.rsplit(".", 1)[-1]] += 1
+        expected_status = EVENT_STATUSES.get(event_type)
+        if expected_status is None:
             continue
         evaluation = event.get("evaluation")
         if not isinstance(evaluation, dict):
             raise InputError(
-                "completed OpenAI outcome event must contain an evaluation object"
+                "OpenAI outcome evaluation event must contain an evaluation object"
             )
+        event_status = event_type.rsplit(".", 1)[-1]
+        event_counts[event_status] += 1
         outcome_id = evaluation.get("outcome_id")
-        turn_id = evaluation.get("turn_id")
+        evaluation_turn_id = evaluation.get("turn_id")
+        event_turn_id = event.get("turn_id")
+        if evaluation_turn_id and event_turn_id and evaluation_turn_id != event_turn_id:
+            raise InputError("OpenAI outcome event and evaluation turn_id do not match")
+        turn_id = evaluation_turn_id or event_turn_id
         iteration = evaluation.get("iteration")
         status = evaluation.get("status")
         verdict = evaluation.get("verdict")
         if not isinstance(outcome_id, str) or not outcome_id.strip():
-            raise InputError(
-                "completed OpenAI outcome evaluation needs a non-empty outcome_id"
-            )
+            raise InputError("OpenAI outcome evaluation needs a non-empty outcome_id")
         if not isinstance(turn_id, str) or not turn_id.strip():
+            raise InputError("OpenAI outcome evaluation needs a non-empty turn_id")
+        if type(iteration) is not int or iteration < 0:
             raise InputError(
-                "completed OpenAI outcome evaluation needs a non-empty turn_id"
+                "OpenAI outcome evaluation iteration must be a non-negative integer"
             )
-        if type(iteration) is not int or iteration < 1:
-            raise InputError(
-                "completed OpenAI outcome evaluation iteration must be a positive integer"
-            )
-        if status != "completed":
-            raise InputError(
-                "completed OpenAI outcome event must have completed status"
-            )
-        if not isinstance(verdict, str) or verdict not in VERDICTS:
+        if status != expected_status:
+            raise InputError("OpenAI outcome event and evaluation status do not match")
+        if status == "completed" and (
+            not isinstance(verdict, str) or verdict not in VERDICTS
+        ):
             raise InputError(
                 "completed OpenAI outcome evaluation verdict is not supported"
             )
-        session_id = event.get("session_id", "")
-        if not isinstance(session_id, str):
+        if verdict is not None and (
+            not isinstance(verdict, str) or verdict not in VERDICTS
+        ):
+            raise InputError("OpenAI outcome evaluation verdict is not supported")
+        evaluation_session_id = evaluation.get("session_id")
+        event_session_id = event.get("session_id")
+        if evaluation_session_id is not None and not isinstance(
+            evaluation_session_id, str
+        ):
+            raise InputError("OpenAI outcome evaluation session_id must be a string")
+        if event_session_id is not None and not isinstance(event_session_id, str):
             raise InputError("OpenAI outcome session_id must be a string")
-        key = (session_id.strip() or None, outcome_id.strip())
-        attempts = completed.setdefault(key, {})
+        if (
+            evaluation_session_id
+            and event_session_id
+            and evaluation_session_id.strip() != event_session_id.strip()
+        ):
+            raise InputError(
+                "OpenAI outcome event and evaluation session_id do not match"
+            )
+        session_id = evaluation_session_id or event_session_id
+        session_id = session_id.strip() if isinstance(session_id, str) else None
+        key = (session_id or None, outcome_id.strip())
+        attempts = attempts_by_outcome.setdefault(key, {})
         if iteration in attempts:
             raise InputError(
                 "OpenAI outcome input has a duplicate outcome and iteration"
             )
-        attempts[iteration] = (verdict, turn_id.strip())
-
-    session_ids_by_outcome: dict[str, set[str]] = {}
-    for session_id, outcome_id in completed:
-        if session_id:
-            session_ids_by_outcome.setdefault(outcome_id, set()).add(session_id)
-    for (session_id, outcome_id), attempts in list(completed.items()):
-        if session_id is not None:
-            continue
-        sessions = session_ids_by_outcome.get(outcome_id, set())
-        if len(sessions) > 1:
-            raise InputError(
-                "OpenAI outcome events without session_id are ambiguous across sessions"
-            )
-        if not sessions:
-            continue
-        inferred_key = (next(iter(sessions)), outcome_id)
-        target = completed.setdefault(inferred_key, {})
-        if set(target).intersection(attempts):
-            raise InputError(
-                "OpenAI outcome input has a duplicate outcome and iteration"
-            )
-        target.update(attempts)
-        del completed[(session_id, outcome_id)]
+        attempts[iteration] = {
+            "iteration": iteration,
+            "turn_id": turn_id.strip(),
+            "status": status,
+            "verdict": verdict,
+        }
 
     outcome_rows = []
     verdict_counts: Counter[str] = Counter()
     revised_to_pass = 0
-    for (session_id, outcome_id), attempts in sorted(completed.items()):
-        ordered_attempts = [attempt for _, attempt in sorted(attempts.items())]
-        ordered = [verdict for verdict, _ in ordered_attempts]
-        verdict_counts.update(ordered)
+    incomplete_outcome_count = 0
+    for (session_id, outcome_id), attempts in sorted(
+        attempts_by_outcome.items(), key=lambda item: (item[0][0] or "", item[0][1])
+    ):
+        ordered = [attempt for _, attempt in sorted(attempts.items())]
+        ordered_verdicts = [
+            attempt["verdict"] for attempt in ordered if attempt["verdict"] is not None
+        ]
+        verdict_counts.update(ordered_verdicts)
+        final_attempt = ordered[-1]
+        if final_attempt["status"] != "completed":
+            incomplete_outcome_count += 1
         if (
-            len(ordered) > 1
-            and ordered[-1] == "pass"
-            and "needs_revision" in ordered[:-1]
+            final_attempt["status"] == "completed"
+            and final_attempt["verdict"] == "pass"
+            and "needs_revision" in ordered_verdicts[:-1]
         ):
             revised_to_pass += 1
         row = {
             "outcome_id": outcome_id,
             "iterations": len(ordered),
-            "verdicts": ordered,
-            "final_verdict": ordered[-1],
-            "turn_ids": [turn_id for _, turn_id in ordered_attempts],
+            "attempts": ordered,
+            "final_status": final_attempt["status"],
+            "final_verdict": final_attempt["verdict"],
         }
         if session_id is not None:
             row["session_id"] = session_id
@@ -166,11 +179,16 @@ def summarize_openai_outcomes(path: str | Path) -> dict[str, Any]:
 
     return {
         "format": "openai-agents-outcome-evaluations",
-        "evaluation_count": sum(map(len, completed.values())),
+        "evaluation_count": sum(map(len, attempts_by_outcome.values())),
         "outcome_count": len(outcome_rows),
+        "incomplete_outcome_count": incomplete_outcome_count,
         "verdict_counts": dict(sorted(verdict_counts.items())),
         "outcomes_revised_to_pass": revised_to_pass,
-        "failure_event_counts": dict(sorted(failures.items())),
+        "failure_event_counts": {
+            status: count
+            for status, count in sorted(event_counts.items())
+            if status != "completed"
+        },
         "outcomes": outcome_rows,
         "limits": [
             "Summarizes saved OpenAI Agents API events only; it does not call an API or rerun an agent.",

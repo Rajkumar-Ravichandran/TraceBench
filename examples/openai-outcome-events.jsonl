@@ -1,4 +1,4 @@
 {"type":"agent.session.outcome.set","session_id":"session-synthetic-1","outcome_id":"outcome-synthetic-1"}
 {"type":"agent.session.outcome.evaluation.completed","session_id":"session-synthetic-1","evaluation":{"outcome_id":"outcome-synthetic-1","turn_id":"turn-synthetic-1","iteration":1,"status":"completed","verdict":"needs_revision","feedback":"Synthetic example only. Add a validation step."}}
 {"type":"agent.session.outcome.evaluation.completed","session_id":"session-synthetic-1","evaluation":{"outcome_id":"outcome-synthetic-1","turn_id":"turn-synthetic-2","iteration":2,"status":"completed","verdict":"pass","feedback":"Synthetic example only. The revision passed."}}
-{"type":"agent.session.outcome.evaluation.interrupted","session_id":"session-synthetic-2"}
+{"type":"agent.session.outcome.evaluation.interrupted","session_id":"session-synthetic-2","turn_id":"turn-synthetic-3","evaluation":{"id":"evaluation-synthetic-3","outcome_id":"outcome-synthetic-2","session_id":"session-synthetic-2","turn_id":"turn-synthetic-3","iteration":0,"status":"interrupted","verdict":null,"error":{"message":"Synthetic interruption only."}}}

@@ -49,19 +49,34 @@ def test_groups_revisions_by_outcome_and_omits_feedback(tmp_path: Path) -> None:
             {
                 "type": "agent.session.outcome.evaluation.interrupted",
                 "session_id": "session-1",
+                "turn_id": "turn-interrupted",
+                "evaluation": {
+                    "outcome_id": "outcome-2",
+                    "turn_id": "turn-interrupted",
+                    "iteration": 0,
+                    "status": "interrupted",
+                    "verdict": None,
+                    "feedback": "must not leak",
+                },
             },
         ],
     )
 
     report = summarize_openai_outcomes(path)
 
-    assert report["evaluation_count"] == 2
-    assert report["outcome_count"] == 1
+    assert report["evaluation_count"] == 3
+    assert report["outcome_count"] == 2
+    assert report["incomplete_outcome_count"] == 1
     assert report["outcomes_revised_to_pass"] == 1
     assert report["verdict_counts"] == {"needs_revision": 1, "pass": 1}
     assert report["failure_event_counts"] == {"interrupted": 1}
-    assert report["outcomes"][0]["turn_ids"] == ["turn-1", "turn-2"]
+    assert [attempt["turn_id"] for attempt in report["outcomes"][0]["attempts"]] == [
+        "turn-1",
+        "turn-2",
+    ]
+    assert report["outcomes"][1]["final_status"] == "interrupted"
     assert "private evaluator feedback" not in json.dumps(report)
+    assert "must not leak" not in json.dumps(report)
 
 
 def test_cli_writes_report_without_overwriting_input(
@@ -77,6 +92,26 @@ def test_cli_writes_report_without_overwriting_input(
     assert main(["openai-outcomes", str(events), "--json-out", str(events)]) == 2
 
 
+def test_cli_can_fail_on_incomplete_outcomes(tmp_path: Path) -> None:
+    event = {
+        "type": "agent.session.outcome.evaluation.interrupted",
+        "session_id": "session-1",
+        "turn_id": "turn-1",
+        "evaluation": {
+            "outcome_id": "outcome-1",
+            "session_id": "session-1",
+            "turn_id": "turn-1",
+            "iteration": 0,
+            "status": "interrupted",
+            "verdict": None,
+        },
+    }
+    events = _write(tmp_path / "events.jsonl", [event])
+
+    assert main(["openai-outcomes", str(events)]) == 0
+    assert main(["openai-outcomes", str(events), "--fail-on-incomplete"]) == 1
+
+
 @pytest.mark.parametrize(
     ("evaluation", "message"),
     [
@@ -88,7 +123,7 @@ def test_cli_writes_report_without_overwriting_input(
                 "status": "completed",
                 "verdict": "pass",
             },
-            "positive integer",
+            "non-negative integer",
         ),
         (
             {
@@ -98,7 +133,7 @@ def test_cli_writes_report_without_overwriting_input(
                 "status": "queued",
                 "verdict": "pass",
             },
-            "completed status",
+            "event and evaluation status do not match",
         ),
         (
             {
@@ -138,7 +173,7 @@ def test_rejects_duplicate_iterations_for_one_outcome(tmp_path: Path) -> None:
         summarize_openai_outcomes(path)
 
 
-def test_groups_by_outcome_when_event_examples_omit_session_id(tmp_path: Path) -> None:
+def test_keeps_sessionless_outcomes_separate(tmp_path: Path) -> None:
     first = _completed(1, "needs_revision", turn_id="turn-1")
     second = _completed(2, "pass", turn_id="turn-2")
     del first["session_id"]
@@ -146,9 +181,10 @@ def test_groups_by_outcome_when_event_examples_omit_session_id(tmp_path: Path) -
 
     report = summarize_openai_outcomes(path)
 
-    assert report["outcome_count"] == 1
-    assert report["outcomes_revised_to_pass"] == 1
-    assert report["outcomes"][0]["session_id"] == "session-1"
+    assert report["outcome_count"] == 2
+    assert report["outcomes_revised_to_pass"] == 0
+    assert report["outcomes"][0].get("session_id") is None
+    assert report["outcomes"][1]["session_id"] == "session-1"
 
 
 def test_separates_same_outcome_id_across_sessions(tmp_path: Path) -> None:
@@ -166,7 +202,9 @@ def test_separates_same_outcome_id_across_sessions(tmp_path: Path) -> None:
     ]
 
 
-def test_rejects_sessionless_event_when_outcome_id_is_ambiguous(tmp_path: Path) -> None:
+def test_keeps_sessionless_event_separate_when_outcome_id_is_ambiguous(
+    tmp_path: Path,
+) -> None:
     sessionless = _completed(1, turn_id="turn-1")
     del sessionless["session_id"]
     first = _completed(2, turn_id="turn-2")
@@ -174,8 +212,43 @@ def test_rejects_sessionless_event_when_outcome_id_is_ambiguous(tmp_path: Path) 
     second["session_id"] = "session-2"
     path = _write(tmp_path / "events.jsonl", [sessionless, first, second])
 
-    with pytest.raises(InputError, match="ambiguous across sessions"):
-        summarize_openai_outcomes(path)
+    report = summarize_openai_outcomes(path)
+
+    assert report["outcome_count"] == 3
+    assert [row.get("session_id") for row in report["outcomes"]] == [
+        None,
+        "session-1",
+        "session-2",
+    ]
+
+
+def test_groups_failed_events_and_omits_error_details(tmp_path: Path) -> None:
+    path = _write(
+        tmp_path / "events.jsonl",
+        [
+            {
+                "type": "agent.session.outcome.evaluation.failed",
+                "session_id": "session-1",
+                "turn_id": "turn-failed",
+                "evaluation": {
+                    "outcome_id": "outcome-failed",
+                    "session_id": "session-1",
+                    "turn_id": "turn-failed",
+                    "iteration": 1,
+                    "status": "failed",
+                    "verdict": None,
+                    "error": {"message": "private failure details"},
+                },
+            }
+        ],
+    )
+
+    report = summarize_openai_outcomes(path)
+
+    assert report["incomplete_outcome_count"] == 1
+    assert report["failure_event_counts"] == {"failed": 1}
+    assert report["outcomes"][0]["final_status"] == "failed"
+    assert "private failure details" not in json.dumps(report)
 
 
 def test_rejects_duplicate_json_keys(tmp_path: Path) -> None:

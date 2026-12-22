@@ -482,12 +482,14 @@ tracebench evaluation-events run-logs.json --json-out output/evaluation-summary.
 TraceBench can also summarize saved OpenAI Agents API outcome-evaluation events. It groups
 revision checks by session and outcome ID, counts `pass` and `needs_revision` verdicts, and records
 when an outcome passes after a revision. It omits evaluator feedback and task content. It does not call
-the OpenAI API, independently verify provider verdicts, or treat an interrupted evaluation as a
-pass. Use newline-delimited event objects from a saved session stream:
+the OpenAI API or independently verify provider verdicts. Failed or interrupted final attempts are
+reported as incomplete. Use `--fail-on-incomplete` when an incomplete outcome must fail a local gate.
+Use newline-delimited event objects from a saved session stream:
 
 ```bash
 tracebench openai-outcomes examples/openai-outcome-events.jsonl
 tracebench openai-outcomes saved-outcomes.jsonl --json-out output/openai-outcome-summary.json
+tracebench openai-outcomes saved-outcomes.jsonl --fail-on-incomplete
 ```
 
 See [the OpenAI outcome import guide](integrations/OPENAI_OUTCOMES.md) for event handling and

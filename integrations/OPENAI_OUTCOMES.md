@@ -14,12 +14,17 @@ tracebench openai-outcomes session-events.jsonl --json-out output/outcome-summar
 ```
 
 The importer groups checks by `session_id` and `outcome_id`, orders them by `iteration`, and
-keeps their turn IDs. It reports each provider verdict and counts outcomes that reached `pass`
-after one or more `needs_revision` checks. It counts failed and interrupted evaluation events
-separately because those events do not provide a verdict.
+keeps each attempt's status and turn ID. Session-less events stay separate because their session
+cannot be inferred safely. It reports each provider verdict and counts outcomes that reached
+`pass` after one or more `needs_revision` checks. Failed and interrupted attempts stay with their
+outcome and make it incomplete when they are the last recorded attempt.
 
-The report omits evaluator feedback and task content. Keep the source event file private because
-it can contain feedback and other session data. The output records provider verdicts. It does not
+Use `--fail-on-incomplete` to return a non-zero exit code when any outcome ends with a failed or
+interrupted evaluation. Without this option, the command summarizes the events and exits
+successfully, even when some outcomes are incomplete.
+
+The report omits evaluator feedback, error text, and task content. Keep the source event file
+private because it can contain this information. The output records provider verdicts. It does not
 prove that an evaluator was independent, check the agent's files, or rerun the task. It does not
 turn an unfinished evaluation into a pass.
 
