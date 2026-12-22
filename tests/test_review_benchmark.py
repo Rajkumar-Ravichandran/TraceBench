@@ -1,0 +1,243 @@
+from __future__ import annotations
+
+import io
+import json
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+from tracebench.cli import main
+from tracebench.errors import InputError
+from tracebench.review_benchmark import (
+    evaluate_review_benchmark,
+    load_review_benchmark,
+    load_review_results,
+    render_review_benchmark_html,
+)
+
+EXAMPLES = Path(__file__).parents[1] / "examples" / "review-quality"
+
+
+class ReviewBenchmarkTests(unittest.TestCase):
+    def setUp(self):
+        self.benchmark = load_review_benchmark(EXAMPLES / "benchmark.json")
+        self.results = load_review_results(EXAMPLES / "results.json", self.benchmark)
+
+    def test_example_scores_detection_false_positives_evidence_and_stability(self):
+        report = evaluate_review_benchmark(self.benchmark, self.results)
+        first = report["runs"][0]
+        self.assertEqual(first["metrics"]["true_positives"], 2)
+        self.assertEqual(first["metrics"]["false_positives"], 1)
+        self.assertEqual(first["metrics"]["false_negatives"], 1)
+        self.assertEqual(first["metrics"]["precision"], 2 / 3)
+        self.assertEqual(first["metrics"]["recall"], 2 / 3)
+        alpha = next(item for item in report["reviewers"] if item["reviewer"] == "reviewer-a")
+        self.assertEqual(alpha["stability"]["pairs"], 1)
+        self.assertEqual(alpha["stability"]["finding_jaccard"], 0.5)
+        self.assertEqual(alpha["stability"]["detected_defect_jaccard"], 2 / 3)
+
+    def test_correct_match_with_wrong_evidence_counts_as_detection_but_evidence_fails(self):
+        run = self.results["runs"][1]
+        report = evaluate_review_benchmark(self.benchmark, {"benchmark_id": self.benchmark["id"], "runs": [run]})
+        network = next(match for match in report["runs"][0]["matches"]
+                       if match["defect_id"] == "request-timeout")
+        self.assertFalse(network["evidence_valid"])
+        self.assertEqual(report["runs"][0]["metrics"]["true_positives"], 3)
+        self.assertEqual(report["runs"][0]["metrics"]["evidence_valid_rate"], 2 / 3)
+
+    def test_duplicate_findings_cannot_increase_recall(self):
+        run = {
+            "id": "duplicate",
+            "reviewer": "r",
+            "findings": [
+                {"id": "a", "file": "src/pricing.py", "start_line": 2, "end_line": 2,
+                 "category": "boundary", "summary": "duplicate finding a", "evidence": []},
+                {"id": "b", "file": "src/pricing.py", "start_line": 2, "end_line": 2,
+                 "category": "boundary", "summary": "duplicate finding b", "evidence": []},
+            ],
+        }
+        report = evaluate_review_benchmark(self.benchmark, {"benchmark_id": self.benchmark["id"], "runs": [run]})
+        metrics = report["runs"][0]["metrics"]
+        self.assertEqual(metrics["true_positives"], 1)
+        self.assertEqual(metrics["false_positives"], 1)
+
+    def test_matching_uses_both_defects_when_one_finding_has_two_possible_matches(self):
+        benchmark = dict(self.benchmark)
+        benchmark["defects"] = [
+            *self.benchmark["defects"],
+            {"id": "discount-raise", "file": "src/pricing.py", "start_line": 3,
+             "end_line": 3, "category": "boundary", "evidence_lines": [3]},
+        ]
+        run = {
+            "id": "ambiguous", "reviewer": "r",
+            "findings": [
+                {"id": "broad", "file": "src/pricing.py", "start_line": 2,
+                 "end_line": 3, "category": "boundary", "summary": "broad range", "evidence": []},
+                {"id": "specific", "file": "src/pricing.py", "start_line": 2,
+                 "end_line": 2, "category": "boundary", "summary": "specific range", "evidence": []},
+            ],
+        }
+        report = evaluate_review_benchmark(
+            benchmark, {"benchmark_id": benchmark["id"], "runs": [run]}
+        )
+        self.assertEqual(report["runs"][0]["metrics"]["true_positives"], 2)
+
+    def test_matching_prefers_valid_evidence_when_cardinality_is_equal(self):
+        benchmark = {
+            "id": "two-lines",
+            "files": {"src/example.py": {"lines": ["first issue", "between", "second issue"]}},
+            "defects": [
+                {"id": "first", "file": "src/example.py", "start_line": 1,
+                 "end_line": 1, "category": "logic", "evidence_lines": [1]},
+                {"id": "second", "file": "src/example.py", "start_line": 3,
+                 "end_line": 3, "category": "logic", "evidence_lines": [3]},
+            ],
+        }
+        findings = [
+            {"id": "a", "file": "src/example.py", "start_line": 1, "end_line": 3,
+             "category": "logic", "summary": "claim one", "evidence": [
+                 {"line": 1, "quote": "first issue"}]},
+            {"id": "b", "file": "src/example.py", "start_line": 1, "end_line": 3,
+             "category": "logic", "summary": "claim two", "evidence": [
+                 {"line": 3, "quote": "second issue"}]},
+        ]
+        report = evaluate_review_benchmark(
+            benchmark,
+            {"benchmark_id": "two-lines", "runs": [
+                {"id": "run", "reviewer": "r", "findings": findings}
+            ]},
+        )
+        self.assertEqual(report["runs"][0]["metrics"]["true_positives"], 2)
+        self.assertEqual(report["runs"][0]["metrics"]["evidence_valid_count"], 2)
+
+    def test_finding_category_and_location_must_match(self):
+        run = {
+            "id": "wrong", "reviewer": "r",
+            "findings": [{"id": "f", "file": "src/pricing.py", "start_line": 4,
+                          "end_line": 4, "category": "boundary", "summary": "wrong location",
+                          "evidence": []}],
+        }
+        metrics = evaluate_review_benchmark(
+            self.benchmark, {"benchmark_id": self.benchmark["id"], "runs": [run]}
+        )["runs"][0]["metrics"]
+        self.assertEqual(metrics["true_positives"], 0)
+        self.assertEqual(metrics["false_positives"], 1)
+
+    def test_reordered_runs_and_findings_produce_identical_scores(self):
+        original = evaluate_review_benchmark(self.benchmark, self.results)
+        reordered = dict(self.results)
+        reordered["runs"] = list(reversed(self.results["runs"]))
+        reordered["runs"][0] = {**reordered["runs"][0],
+                                "findings": list(reversed(reordered["runs"][0]["findings"]))}
+        self.assertEqual(original, evaluate_review_benchmark(self.benchmark, reordered))
+
+    def test_changed_claim_at_same_location_reduces_finding_stability(self):
+        results = {"benchmark_id": self.benchmark["id"], "runs": [
+            {"id": "one", "reviewer": "r", "findings": [{
+                "id": "a", "file": "src/pricing.py", "start_line": 2, "end_line": 2,
+                "category": "boundary", "summary": "The condition can never be true.",
+                "evidence": [],
+            }]},
+            {"id": "two", "reviewer": "r", "findings": [{
+                "id": "b", "file": "src/pricing.py", "start_line": 2, "end_line": 2,
+                "category": "boundary", "summary": "This code may have a minor style issue.",
+                "evidence": [],
+            }]},
+        ]}
+        report = evaluate_review_benchmark(self.benchmark, results)
+        self.assertEqual(report["reviewers"][0]["stability"]["finding_jaccard"], 0.0)
+        self.assertNotIn("finding_signatures", json.dumps(report))
+
+    def test_no_findings_counts_all_defects_as_missed(self):
+        run = {"id": "empty", "reviewer": "r", "findings": []}
+        metrics = evaluate_review_benchmark(
+            self.benchmark, {"benchmark_id": self.benchmark["id"], "runs": [run]}
+        )["runs"][0]["metrics"]
+        self.assertEqual(metrics["recall"], 0.0)
+        self.assertEqual(metrics["false_negatives"], 3)
+
+    def test_unknown_source_path_is_rejected(self):
+        results = json.loads((EXAMPLES / "results.json").read_text(encoding="utf-8"))
+        results["runs"][0]["findings"][0]["file"] = "src/missing.py"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "results.json"
+            path.write_text(json.dumps(results), encoding="utf-8")
+            with self.assertRaisesRegex(InputError, "unknown file"):
+                load_review_results(path, self.benchmark)
+
+    def test_duplicate_finding_id_is_rejected(self):
+        results = json.loads((EXAMPLES / "results.json").read_text(encoding="utf-8"))
+        results["runs"][0]["findings"][1]["id"] = results["runs"][0]["findings"][0]["id"]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "results.json"
+            path.write_text(json.dumps(results), encoding="utf-8")
+            with self.assertRaisesRegex(InputError, "duplicate finding id"):
+                load_review_results(path, self.benchmark)
+
+    def test_invalid_line_range_is_rejected(self):
+        results = json.loads((EXAMPLES / "results.json").read_text(encoding="utf-8"))
+        results["runs"][0]["findings"][0]["end_line"] = 99
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "results.json"
+            path.write_text(json.dumps(results), encoding="utf-8")
+            with self.assertRaisesRegex(InputError, "valid 1-based line range"):
+                load_review_results(path, self.benchmark)
+
+    def test_unsafe_source_path_is_rejected(self):
+        data = json.loads((EXAMPLES / "benchmark.json").read_text(encoding="utf-8"))
+        data["files"][0]["path"] = "../private.py"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "benchmark.json"
+            path.write_text(json.dumps(data), encoding="utf-8")
+            with self.assertRaisesRegex(InputError, "safe repository-relative"):
+                load_review_benchmark(path)
+
+    def test_duplicate_json_keys_are_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "benchmark.json"
+            path.write_text('{"schema_version":1,"schema_version":1}', encoding="utf-8")
+            with self.assertRaisesRegex(InputError, "duplicate JSON key"):
+                load_review_benchmark(path)
+
+    def test_html_is_escaped_and_does_not_include_source_or_quotes(self):
+        report = evaluate_review_benchmark(self.benchmark, self.results)
+        report["reviewers"][0]["reviewer"] = "reviewer@example.com<script>alert(1)</script>"
+        rendered = render_review_benchmark_html(report)
+        self.assertNotIn("reviewer@example.com", rendered)
+        self.assertIn("&lt;script&gt;", rendered)
+        self.assertNotIn("<script>alert(1)</script>", rendered)
+        self.assertNotIn("rate &lt; 0 and rate &gt; 1", rendered)
+
+    def test_cli_writes_json_and_html_reports(self):
+        with tempfile.TemporaryDirectory() as directory:
+            json_out = Path(directory) / "report.json"
+            html_out = Path(directory) / "report.html"
+            code = main([
+                "review-benchmark", str(EXAMPLES / "benchmark.json"),
+                str(EXAMPLES / "results.json"), "--json-out", str(json_out),
+                "--html-out", str(html_out),
+            ])
+            self.assertEqual(code, 0)
+            self.assertEqual(json.loads(json_out.read_text())["benchmark_id"],
+                             "synthetic-review-fixture-v1")
+            self.assertIn("Reviewer means", html_out.read_text())
+
+    def test_cli_redacts_reviewer_email_from_stdout(self):
+        results = json.loads((EXAMPLES / "results.json").read_text(encoding="utf-8"))
+        results["runs"][0]["reviewer"] = "reviewer@example.com"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "results.json"
+            path.write_text(json.dumps(results), encoding="utf-8")
+            captured = io.StringIO()
+            with redirect_stdout(captured):
+                code = main([
+                    "review-benchmark", str(EXAMPLES / "benchmark.json"), str(path)
+                ])
+        self.assertEqual(code, 0)
+        self.assertNotIn("reviewer@example.com", captured.getvalue())
+        self.assertIn("[REDACTED EMAIL]", captured.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

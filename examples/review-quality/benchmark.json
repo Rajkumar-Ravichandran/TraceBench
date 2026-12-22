@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "id": "synthetic-review-fixture-v1",
+  "files": [
+    {
+      "path": "src/pricing.py",
+      "content": "def apply_discount(total, rate):\n    if rate < 0 and rate > 1:\n        raise ValueError('invalid rate')\n    return total * (1 - rate)\n",
+      "changed_ranges": [{"start_line": 2, "end_line": 4}]
+    },
+    {
+      "path": "src/access.py",
+      "content": "def can_view_report(user, report):\n    return user.id != report.owner_id or user.is_admin\n",
+      "changed_ranges": [{"start_line": 2, "end_line": 2}]
+    },
+    {
+      "path": "src/network.py",
+      "content": "def fetch_profile(client, url):\n    return client.get(url)\n",
+      "changed_ranges": [{"start_line": 2, "end_line": 2}]
+    }
+  ],
+  "defects": [
+    {
+      "id": "discount-range-check",
+      "file": "src/pricing.py",
+      "start_line": 2,
+      "end_line": 2,
+      "category": "boundary",
+      "evidence_lines": [2]
+    },
+    {
+      "id": "report-owner-check",
+      "file": "src/access.py",
+      "start_line": 2,
+      "end_line": 2,
+      "category": "authorization",
+      "evidence_lines": [2]
+    },
+    {
+      "id": "request-timeout",
+      "file": "src/network.py",
+      "start_line": 2,
+      "end_line": 2,
+      "category": "reliability",
+      "evidence_lines": [2]
+    }
+  ]
+}
