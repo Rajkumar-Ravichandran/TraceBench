@@ -288,6 +288,19 @@
       ]
     },
     {
+      "case_id": "certificate-lifecycle-ladder",
+      "fixture_id": "certificate-lifecycle-ladder",
+      "node_ids": [
+        "decision:cert-lifecycle-policy",
+        "doc:cert-runbook",
+        "trace:cert-audit-2026-01"
+      ],
+      "required_evidence": [
+        "doc:cert-runbook",
+        "trace:cert-audit-2026-01"
+      ]
+    },
+    {
       "case_id": "fraud-oncall-ladder",
       "fixture_id": "incident-ladder",
       "node_ids": [
@@ -528,7 +541,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 117
+    "total_tasks": 120
   },
   "task_results": [
     {
@@ -860,6 +873,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "finops-budget-ladder:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "certificate-lifecycle-ladder:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "certificate-lifecycle-ladder:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "certificate-lifecycle-ladder:need_graph_evidence"
     },
     {
       "category_id": "agent-context-graph",
