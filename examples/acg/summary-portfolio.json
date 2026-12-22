@@ -340,6 +340,19 @@
       ]
     },
     {
+      "case_id": "audit-export-ladder",
+      "fixture_id": "audit-export-ladder",
+      "node_ids": [
+        "decision:audit-export-policy",
+        "doc:audit-export-runbook",
+        "trace:audit-export-2026-06"
+      ],
+      "required_evidence": [
+        "doc:audit-export-runbook",
+        "trace:audit-export-2026-06"
+      ]
+    },
+    {
       "case_id": "fraud-oncall-ladder",
       "fixture_id": "incident-ladder",
       "node_ids": [
@@ -632,7 +645,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 141
+    "total_tasks": 144
   },
   "task_results": [
     {
@@ -1024,6 +1037,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "sandbox-egress-ladder:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "audit-export-ladder:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "audit-export-ladder:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "audit-export-ladder:need_graph_evidence"
     },
     {
       "category_id": "agent-context-graph",
