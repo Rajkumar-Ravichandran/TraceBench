@@ -4,7 +4,7 @@
   "graph_label": "agent-context-graph",
   "acg_verified": true,
   "summary": {
-    "total_tasks": 153,
+    "total_tasks": 156,
     "failed_tasks": 0
   },
   "task_results": [
@@ -425,6 +425,21 @@
     },
     {
       "task_name": "immutable-backup-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "privileged-session-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "privileged-session-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "privileged-session-ladder:need_graph_evidence",
       "success": true,
       "category_id": "agent-context-graph"
     },
@@ -1150,6 +1165,19 @@
         "decision:immutable-backup-policy",
         "doc:immutable-backup-runbook",
         "trace:immutable-backup-2026-07"
+      ]
+    },
+    {
+      "fixture_id": "privileged-session-ladder",
+      "case_id": "privileged-session-ladder",
+      "required_evidence": [
+        "doc:privileged-session-runbook",
+        "trace:privileged-session-2026-08"
+      ],
+      "node_ids": [
+        "decision:privileged-session-policy",
+        "doc:privileged-session-runbook",
+        "trace:privileged-session-2026-08"
       ]
     },
     {
