@@ -249,6 +249,19 @@
       ]
     },
     {
+      "case_id": "network-segmentation-ladder",
+      "fixture_id": "network-segmentation-ladder",
+      "node_ids": [
+        "decision:network-segmentation-policy",
+        "doc:segmentation-runbook",
+        "trace:segmentation-audit-2025-12"
+      ],
+      "required_evidence": [
+        "doc:segmentation-runbook",
+        "trace:segmentation-audit-2025-12"
+      ]
+    },
+    {
       "case_id": "fraud-oncall-ladder",
       "fixture_id": "incident-ladder",
       "node_ids": [
@@ -450,7 +463,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 99
+    "total_tasks": 102
   },
   "task_results": [
     {
@@ -737,6 +750,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "encryption-key-ladder:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "network-segmentation-ladder:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "network-segmentation-ladder:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "network-segmentation-ladder:need_graph_evidence"
     },
     {
       "category_id": "agent-context-graph",
