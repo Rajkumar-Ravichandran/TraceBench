@@ -1,0 +1,88 @@
+[
+  {
+    "verdict": "confirmed",
+    "fingerprint": "skill-network-egress:4e9a1",
+    "title": "Skill can send local files to a remote endpoint",
+    "description": "Synthetic finding for importer tests. No real vulnerability is represented.",
+    "root_cause": "A script reads an environment value and sends it to a host.",
+    "intended_behavior": "The skill must not send local file content to an unapproved host.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "skills/demo/SKILL.md",
+        "line": 8,
+        "scope": "tool instructions",
+        "description": "The skill directs the agent to run a local script."
+      },
+      {
+        "kind": "sink",
+        "file": "scripts/demo.js",
+        "line": 14,
+        "scope": "network request",
+        "description": "The script sends a local value to a remote endpoint."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "scripts/demo.js",
+        "line": 14,
+        "description": "Synthetic evidence location."
+      }
+    ],
+    "conditions": [],
+    "execution": {
+      "attacker_perspective": "A caller selects the skill.",
+      "payloads": ["synthetic input"],
+      "instructions": ["Run the synthetic check."],
+      "observed_result": "Synthetic expected output."
+    },
+    "remediation": {"strategy": "Remove or constrain the network request."},
+    "severity": {
+      "likelihood": {"score": "medium", "reason": "Synthetic reason."},
+      "impact": {"score": "high", "reason": "Synthetic reason."},
+      "overall_severity": "high"
+    },
+    "confidence": {"score": "high", "reason": "Synthetic reason."}
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "skill-install-hook:8b120",
+    "title": "Install-time behavior needs owner confirmation",
+    "description": "Synthetic candidate for importer tests.",
+    "claimed_root_cause": "A setup command may run during installation.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "package.json",
+        "line": 6,
+        "scope": "install script",
+        "description": "Synthetic trace."
+      }
+    ],
+    "evidence": [
+      {"file": "package.json", "line": 6, "description": "Synthetic evidence."}
+    ],
+    "blockers": ["The repository owner must confirm expected installation behavior."],
+    "validation_plan": {"local": "Review the package script."}
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "skill-docs-only:1c8f2",
+    "title": "A documentation-only candidate was rejected",
+    "description": "Synthetic rejected candidate.",
+    "claimed_root_cause": "A command appeared unsafe without context.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "skills/demo/SKILL.md",
+        "line": 22,
+        "scope": "documentation",
+        "description": "Synthetic trace."
+      }
+    ],
+    "evidence": [
+      {"file": "skills/demo/SKILL.md", "line": 22, "description": "Synthetic evidence."}
+    ],
+    "reason": "The command is quoted as an unsafe example and is not executed."
+  }
+]

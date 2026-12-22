@@ -16,6 +16,10 @@ from .archive_benchmark import evaluate_archive_benchmark, render_archive_html
 from .autofa_discover_import import relai_audit_from_autofa_discover
 from .browsecomp_discover_import import relai_audit_from_browsecomp_summary
 from .claw_eval_discover_import import relai_audit_from_claw_eval_summary
+from .cloudflare_security_audit_import import (
+    MAX_REPORT_BYTES,
+    relai_audit_from_cloudflare_security_findings,
+)
 from .context_benchmark import evaluate_benchmark, load_benchmark, render_context_html
 from .context_mode_report import evaluate_context_mode_report, render_context_mode_html
 from .dab_discover_import import relai_audit_from_dab_summary
@@ -54,13 +58,13 @@ from .harness_benchmark import (
     render_harness_html,
     validate_harness_benchmark,
 )
-from .hindsight_session_report import (
-    evaluate_hindsight_sessions,
-    render_hindsight_html,
-)
 from .hindsight_benchmark_report import (
     evaluate_hindsight_benchmark,
     render_hindsight_benchmark_html,
+)
+from .hindsight_session_report import (
+    evaluate_hindsight_sessions,
+    render_hindsight_html,
 )
 from .jsonutil import DuplicateJSONKeyError, reject_duplicate_keys
 from .mcpmark_discover_import import relai_audit_from_mcpmark_report
@@ -98,6 +102,10 @@ def _same_path(first: Path, second: Path) -> bool:
         return first.samefile(second)
     except (OSError, RuntimeError):
         return first.resolve() == second.resolve()
+
+
+def _reject_non_json_constant(value: str) -> None:
+    raise ValueError(f"invalid JSON numeric constant: {value}")
 
 
 def _validate_output_paths(
@@ -353,6 +361,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     skillevaluator_discover.add_argument("report", type=Path)
     skillevaluator_discover.add_argument("--json-out", type=Path, required=True)
+
+    cloudflare_security = commands.add_parser(
+        "cloudflare-security-audit-import",
+        help="convert Cloudflare security-audit findings.json into RELAI discover shape",
+    )
+    cloudflare_security.add_argument("findings", type=Path)
+    cloudflare_security.add_argument("--json-out", type=Path, required=True)
 
     verdict_discover = commands.add_parser(
         "verdict-discover-import",
@@ -1238,6 +1253,48 @@ def main(argv: list[str] | None = None) -> int:
                 "findings": len(audit["findings"]),
                 "out": str(args.json_out),
             }, sort_keys=True))
+            return 0
+        if args.command == "cloudflare-security-audit-import":
+            _validate_output_paths(
+                args.json_out, None, None, {"findings": args.findings}
+            )
+            try:
+                raw_bytes = args.findings.read_bytes()
+                if len(raw_bytes) > MAX_REPORT_BYTES:
+                    raise InputError(
+                        f"Cloudflare security findings exceed {MAX_REPORT_BYTES} bytes"
+                    )
+                raw = json.loads(
+                    raw_bytes.decode("utf-8"),
+                    object_pairs_hook=reject_duplicate_keys,
+                    parse_constant=_reject_non_json_constant,
+                )
+            except InputError:
+                raise
+            except (OSError, UnicodeError, ValueError, DuplicateJSONKeyError) as exc:
+                raise InputError(
+                    f"cannot read Cloudflare security findings {args.findings}: {exc}"
+                ) from exc
+            audit = relai_audit_from_cloudflare_security_findings(raw)
+            payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(
+                    f"cannot write relai audit {args.json_out}: {reason}"
+                ) from exc
+            print(
+                json.dumps(
+                    {
+                        "status": "ok",
+                        "gate_status": audit["gate_status"],
+                        "findings": len(audit["findings"]),
+                        "out": str(args.json_out),
+                    },
+                    sort_keys=True,
+                )
+            )
             return 0
         if args.command == "verdict-discover-import":
             _validate_output_paths(args.json_out, None, None, {"report": args.report})
