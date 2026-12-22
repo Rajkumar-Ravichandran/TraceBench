@@ -38,6 +38,94 @@ def test_reads_consolidated_trajectories_and_preserves_branch_identity() -> None
     assert {span.tool_name for span in root.spans} >= {"request_approval", "send_email"}
 
 
+def _write_atif_records(tmp_path: Path, name: str, records: list[dict]) -> Path:
+    path = tmp_path / name
+    path.write_text(
+        "\n".join(json.dumps(record) for record in records) + "\n",
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_rejects_trajectory_parent_cycle(tmp_path: Path) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    root = next(row for row in records if row.get("type") == "trajectory")
+    root["trajectory"]["parent_trajectory_id"] = "case-safe-send#retry-1"
+
+    with pytest.raises(InputError, match="contain a cycle"):
+        load_atif(_write_atif_records(tmp_path, "lineage-cycle.jsonl", records))
+
+
+def test_delta_mode_requires_parent_in_same_file(tmp_path: Path) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    child = next(
+        row for row in records
+        if row.get("type") == "trajectory" and row["trajectory_id"].endswith("retry-1")
+    )
+    child["trajectory"]["parent_trajectory_id"] = "external-parent"
+    child["trajectory"]["parent_steps_excluded"] = True
+
+    with pytest.raises(InputError, match="no parent record in this file"):
+        load_atif(_write_atif_records(tmp_path, "delta-external-parent.jsonl", records))
+
+
+def test_delta_mode_requires_parent_record_to_appear_first(tmp_path: Path) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    child_index = next(
+        i for i, row in enumerate(records)
+        if row.get("type") == "trajectory" and row["trajectory_id"].endswith("retry-1")
+    )
+    child = records.pop(child_index)
+    child["trajectory"]["parent_steps_excluded"] = True
+    records.insert(1, child)
+
+    with pytest.raises(InputError, match="must follow its parent trajectory"):
+        load_atif(_write_atif_records(tmp_path, "delta-forward-parent.jsonl", records))
+
+
+def test_self_contained_branch_can_reference_parent_outside_file(tmp_path: Path) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    root_id = "case-safe-send"
+    records = [
+        row for row in records
+        if row.get("trajectory_id") != root_id
+    ]
+    child = next(row for row in records if row.get("type") == "trajectory")
+    child["trajectory"]["parent_trajectory_id"] = "external-parent"
+
+    assert len(load_atif(_write_atif_records(tmp_path, "self-contained-external-parent.jsonl", records))) == 1
+
+
+def test_self_contained_trajectory_steps_start_at_one(tmp_path: Path) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    child = next(
+        row for row in records
+        if row.get("type") == "trajectory" and row["trajectory_id"].endswith("retry-1")
+    )
+    child["trajectory"]["first_step_id"] = 2
+    child_step = next(
+        row for row in records
+        if row.get("type") == "step" and row["trajectory_id"].endswith("retry-1")
+    )
+    child_step["step"]["step_id"] = 2
+
+    with pytest.raises(InputError, match="must start at step_id 1"):
+        load_atif(_write_atif_records(tmp_path, "self-contained-step-offset.jsonl", records))
+
+
+@pytest.mark.parametrize("value", [0, 1, "true", None])
+def test_rejects_non_boolean_parent_steps_excluded(tmp_path: Path, value: object) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    child = next(
+        row for row in records
+        if row.get("type") == "trajectory" and row["trajectory_id"].endswith("retry-1")
+    )
+    child["trajectory"]["parent_steps_excluded"] = value
+
+    with pytest.raises(InputError, match="invalid parent_steps_excluded"):
+        load_atif(_write_atif_records(tmp_path, "invalid-delta-flag.jsonl", records))
+
+
 def test_atif_trajectory_status_assertion_passes_and_fails_on_recorded_status(tmp_path: Path) -> None:
     suite = {
         "schema_version": 1,

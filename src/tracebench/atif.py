@@ -261,6 +261,48 @@ def load_atif(path: str | Path) -> list[Trace]:
     return _load_atif_records(records)
 
 
+def _validate_trajectory_lineage(trajectories: dict[str, dict[str, Any]]) -> None:
+    """Validate in-file parent links and the ATIF Delta Mode ordering rule."""
+    positions = {trajectory_id: index for index, trajectory_id in enumerate(trajectories)}
+    parents: dict[str, str | None] = {}
+    for trajectory_id, trajectory in trajectories.items():
+        parent_id = trajectory.get("parent_trajectory_id")
+        if parent_id is not None and (
+            not isinstance(parent_id, str) or not parent_id
+        ):
+            raise InputError(f"ATIF trajectory {trajectory_id!r} has an invalid parent_trajectory_id")
+        delta = trajectory.get("parent_steps_excluded")
+        if "parent_steps_excluded" in trajectory and not isinstance(delta, bool):
+            raise InputError(f"ATIF trajectory {trajectory_id!r} has an invalid parent_steps_excluded")
+        if delta is True:
+            if parent_id is None:
+                raise InputError(
+                    f"ATIF trajectory {trajectory_id!r} uses Delta Mode without a parent_trajectory_id"
+                )
+            if parent_id not in positions:
+                raise InputError(
+                    f"ATIF Delta Mode trajectory {trajectory_id!r} has no parent record in this file"
+                )
+            if positions[parent_id] >= positions[trajectory_id]:
+                raise InputError(
+                    f"ATIF Delta Mode trajectory {trajectory_id!r} must follow its parent trajectory"
+                )
+        parents[trajectory_id] = parent_id
+
+    # Each trajectory has at most one parent. An iterative walk checks every
+    # in-file edge in O(n) time and avoids recursion limits on deep lineage.
+    completed: set[str] = set()
+    for start_id in trajectories:
+        path: set[str] = set()
+        current_id: str | None = start_id
+        while current_id in positions and current_id not in completed:
+            if current_id in path:
+                raise InputError("ATIF trajectory parent_trajectory_id links contain a cycle")
+            path.add(current_id)
+            current_id = parents[current_id]
+        completed.update(path)
+
+
 def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
     header = records[0]
     meta = header.get("meta")
@@ -349,6 +391,7 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
 
     if not trajectories:
         raise InputError("ATIF file contains no trajectory records")
+    _validate_trajectory_lineage(trajectories)
     if "manifest" in meta:
         _validate_manifest_bodies(
             meta["manifest"], session_bodies, trajectories, session_ids
@@ -367,6 +410,14 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
         first_step_id = _positive_step_id(
             trajectory.get("first_step_id", 1), f"trajectory {trajectory_id!r} first_step_id"
         )
+        if (
+            ordered_step_ids
+            and trajectory.get("parent_steps_excluded") is not True
+            and first_step_id != 1
+        ):
+            raise InputError(
+                f"self-contained ATIF trajectory {trajectory_id!r} must start at step_id 1"
+            )
         expected_step_ids = list(range(first_step_id, first_step_id + len(ordered_step_ids)))
         if ordered_step_ids != expected_step_ids:
             raise InputError(
@@ -395,10 +446,6 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
         ):
             raise InputError(f"ATIF trajectory {trajectory_id!r} has an invalid TraceBench case_id")
         parent_trajectory_id = trajectory.get("parent_trajectory_id")
-        if parent_trajectory_id is not None and (
-            not isinstance(parent_trajectory_id, str) or not parent_trajectory_id
-        ):
-            raise InputError(f"ATIF trajectory {trajectory_id!r} has an invalid parent_trajectory_id")
         case_id = explicit_case_id or (trajectory_id if parent_trajectory_id is None else None)
 
         agent = trajectory["agent"]
@@ -651,9 +698,6 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
             trajectory_status=(
                 trajectory.get("status") if isinstance(trajectory.get("status"), str) else None
             ),
-            parent_steps_excluded=(
-                trajectory.get("parent_steps_excluded")
-                if isinstance(trajectory.get("parent_steps_excluded"), bool) else None
-            ),
+            parent_steps_excluded=trajectory.get("parent_steps_excluded"),
         ))
     return traces
