@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "benchmark_id": "synthetic-review-fixture-v1",
+  "runs": [
+    {
+      "id": "review-a-1",
+      "reviewer": "reviewer-a",
+      "findings": [
+        {
+          "id": "f-1",
+          "file": "src/pricing.py",
+          "start_line": 2,
+          "end_line": 2,
+          "category": "boundary",
+          "evidence": [
+            {
+              "line": 2,
+              "quote": "rate < 0 and rate > 1"
+            }
+          ],
+          "summary": "The range check uses AND, so no rate can trigger the invalid-range guard."
+        },
+        {
+          "id": "f-2",
+          "file": "src/access.py",
+          "start_line": 2,
+          "end_line": 2,
+          "category": "authorization",
+          "evidence": [
+            {
+              "line": 2,
+              "quote": "user.id != report.owner_id or user.is_admin"
+            }
+          ],
+          "summary": "The owner check uses inequality, which grants access to a non-owner."
+        },
+        {
+          "id": "f-3",
+          "file": "src/pricing.py",
+          "start_line": 4,
+          "end_line": 4,
+          "category": "performance",
+          "evidence": [
+            {
+              "line": 4,
+              "quote": "return total * (1 - rate)"
+            }
+          ],
+          "summary": "The discount arithmetic uses a subtraction and may be slow."
+        }
+      ]
+    },
+    {
+      "id": "review-a-2",
+      "reviewer": "reviewer-a",
+      "findings": [
+        {
+          "id": "g-1",
+          "file": "src/pricing.py",
+          "start_line": 2,
+          "end_line": 2,
+          "category": "boundary",
+          "evidence": [
+            {
+              "line": 2,
+              "quote": "rate < 0 and rate > 1"
+            }
+          ],
+          "summary": "The range check uses AND, so no rate can trigger the invalid-range guard."
+        },
+        {
+          "id": "g-2",
+          "file": "src/access.py",
+          "start_line": 2,
+          "end_line": 2,
+          "category": "authorization",
+          "evidence": [
+            {
+              "line": 2,
+              "quote": "user.id != report.owner_id or user.is_admin"
+            }
+          ],
+          "summary": "The owner check uses inequality, which grants access to a non-owner."
+        },
+        {
+          "id": "g-3",
+          "file": "src/network.py",
+          "start_line": 2,
+          "end_line": 2,
+          "category": "reliability",
+          "evidence": [
+            {
+              "line": 1,
+              "quote": "def fetch_profile(client, url):"
+            }
+          ],
+          "summary": "The request does not set a timeout, so it can wait without a bound."
+        }
+      ]
+    },
+    {
+      "id": "review-b-1",
+      "reviewer": "reviewer-b",
+      "findings": [
+        {
+          "id": "h-1",
+          "file": "src/pricing.py",
+          "start_line": 2,
+          "end_line": 2,
+          "category": "boundary",
+          "evidence": [
+            {
+              "line": 2,
+              "quote": "rate < 0 and rate > 1"
+            }
+          ],
+          "summary": "The range check uses AND, so no rate can trigger the invalid-range guard."
+        },
+        {
+          "id": "h-2",
+          "file": "src/network.py",
+          "start_line": 2,
+          "end_line": 2,
+          "category": "reliability",
+          "evidence": [
+            {
+              "line": 2,
+              "quote": "return client.get(url)"
+            }
+          ],
+          "summary": "The request does not set a timeout, so it can wait without a bound."
+        }
+      ]
+    }
+  ]
+}

@@ -72,6 +72,7 @@ from .noca_import import noca_to_atif
 from .otel import load_trace_file
 from .otel_evaluations import summarize_evaluation_events
 from .pr_evidence import render_context_validation_markdown
+from .privacy import redact
 from .relai_export import export_relai_trace_audit
 from .report import write_atomic, write_html, write_json, write_junit
 from .report_diff import diff_score_reports, load_score_report
@@ -80,6 +81,12 @@ from .retrieval_benchmark import (
     load_retrieval_benchmark,
     load_retrieval_results,
     render_retrieval_html,
+)
+from .review_benchmark import (
+    evaluate_review_benchmark,
+    load_review_benchmark,
+    load_review_results,
+    render_review_benchmark_html,
 )
 from .rsi_eval_discover_import import relai_audit_from_rsi_eval_summary
 from .sanityharness_discover_import import relai_audit_from_sanityharness_summary
@@ -222,6 +229,15 @@ def _parser() -> argparse.ArgumentParser:
     context_pr_evidence.add_argument(
         "--seed", type=int, default=42, help="seed for paired case bootstrap sampling"
     )
+
+    review_benchmark = commands.add_parser(
+        "review-benchmark",
+        help="score structured code-review findings against local labelled source-diff fixtures",
+    )
+    review_benchmark.add_argument("benchmark", type=Path, help="labelled benchmark JSON")
+    review_benchmark.add_argument("results", type=Path, help="structured reviewer runs JSON")
+    review_benchmark.add_argument("--json-out", type=Path)
+    review_benchmark.add_argument("--html-out", type=Path)
 
     context_relai_export = commands.add_parser(
         "context-relai-export",
@@ -785,6 +801,29 @@ def main(argv: list[str] | None = None) -> int:
                     ) from exc
             print(markdown)
             return 0 if report["gate"]["status"] == "pass" else 1
+        if args.command == "review-benchmark":
+            _validate_output_paths(
+                args.json_out,
+                args.html_out,
+                None,
+                {"--benchmark": args.benchmark, "--results": args.results},
+            )
+            benchmark = load_review_benchmark(args.benchmark)
+            results = load_review_results(args.results, benchmark)
+            report = evaluate_review_benchmark(benchmark, results)
+            try:
+                if args.json_out:
+                    write_json(report, args.json_out)
+                if args.html_out:
+                    write_atomic(args.html_out, render_review_benchmark_html(report))
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(f"cannot write review benchmark report: {reason}") from exc
+            print(json.dumps(redact({
+                "benchmark_id": report["benchmark_id"],
+                "reviewers": report["reviewers"],
+            }), sort_keys=True))
+            return 0
         if args.command == "context-relai-export":
             _validate_output_paths(args.json_out, None, None, {"--benchmark": args.benchmark})
             benchmark = load_benchmark(args.benchmark)
