@@ -262,6 +262,19 @@
       ]
     },
     {
+      "case_id": "container-image-ladder",
+      "fixture_id": "container-image-ladder",
+      "node_ids": [
+        "decision:container-image-policy",
+        "doc:container-runbook",
+        "trace:image-audit-2025-12"
+      ],
+      "required_evidence": [
+        "doc:container-runbook",
+        "trace:image-audit-2025-12"
+      ]
+    },
+    {
       "case_id": "fraud-oncall-ladder",
       "fixture_id": "incident-ladder",
       "node_ids": [
@@ -476,7 +489,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 105
+    "total_tasks": 108
   },
   "task_results": [
     {
@@ -778,6 +791,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "network-segmentation-ladder:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "container-image-ladder:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "container-image-ladder:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "container-image-ladder:need_graph_evidence"
     },
     {
       "category_id": "agent-context-graph",
