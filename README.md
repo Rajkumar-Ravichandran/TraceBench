@@ -479,6 +479,20 @@ tracebench evaluation-events examples/evaluation-events.otlp.json
 tracebench evaluation-events run-logs.json --json-out output/evaluation-summary.json
 ```
 
+TraceBench can also summarize saved OpenAI Agents API outcome-evaluation events. It groups
+revision checks by session and outcome ID, counts `pass` and `needs_revision` verdicts, and records
+when an outcome passes after a revision. It omits evaluator feedback and task content. It does not call
+the OpenAI API, independently verify provider verdicts, or treat an interrupted evaluation as a
+pass. Use newline-delimited event objects from a saved session stream:
+
+```bash
+tracebench openai-outcomes examples/openai-outcome-events.jsonl
+tracebench openai-outcomes saved-outcomes.jsonl --json-out output/openai-outcome-summary.json
+```
+
+See [the OpenAI outcome import guide](integrations/OPENAI_OUTCOMES.md) for event handling and
+privacy limits.
+
 Reports include assertion status, case-level baseline/candidate changes, and span IDs and attributes that support each result. JUnit XML emits one test per assertion for CI test publishers; failing and not-evaluable assertions both remain failures so missing evidence cannot turn a CI job green. JSON, HTML, and JUnit XML are deterministic for identical input. HTML is self-contained, escapes trace content, has no JavaScript, and needs no network access.
 
 ### Compare model token usage
