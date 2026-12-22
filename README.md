@@ -208,6 +208,19 @@ tracebench score --suite examples/atif-a2a-suite.json \\
 
 The fixture is synthetic. It does not start an A2A client or prove that remote agents ran. Change the risk-agent timestamps to `2026-12-20T00:00:03.010Z` and `2026-12-20T00:00:03.050Z` to see the overlap assertion fail.
 
+## Codex plugin
+
+TraceBench includes an optional Codex plugin with a local evaluation workflow. It guides users to validate selected trace inputs, check report paths before writing, keep reports local, and describe evidence limits. The plugin has no MCP server, model dependency, or network action. It does not collect or transmit traces.
+
+From Codex CLI, add this repository marketplace and install the plugin:
+
+```bash
+codex plugin marketplace add Rajkumar-Ravichandran/TraceBench --ref main
+codex plugin add tracebench@tracebench
+```
+
+Start a new Codex session after installation. To test the plugin files from this repository, run `PYTHONPATH=src python -m unittest discover -s tests -v`. Plugin execution still requires TraceBench to be installed in the environment where the user runs the skill.
+
 ## What it checks
 
 An evaluation suite is a versioned JSON file. Each case ID must match a trace attribute named `tracebench.case_id` or `test.case_id`. Each case contains deterministic assertions:
