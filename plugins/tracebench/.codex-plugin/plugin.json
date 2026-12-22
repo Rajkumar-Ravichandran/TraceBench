@@ -1,0 +1,27 @@
+{
+  "name": "tracebench",
+  "version": "0.1.0",
+  "description": "Run local, deterministic TraceBench evaluations and explain the limits of their evidence.",
+  "author": {
+    "name": "Rajkumar-Ravichandran"
+  },
+  "repository": "https://github.com/Rajkumar-Ravichandran/TraceBench",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "TraceBench",
+    "shortDescription": "Evaluate saved agent traces locally.",
+    "longDescription": "Validate OTLP traces and evaluation suites, run deterministic regression and context benchmarks, and inspect local reports. No model API key or network service is required.",
+    "developerName": "Rajkumar-Ravichandran",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Local trace validation",
+      "Deterministic regression evaluation",
+      "Benchmark report review"
+    ],
+    "defaultPrompt": [
+      "Use TraceBench to validate these saved traces and evaluation suite.",
+      "Use TraceBench to compare these baseline and candidate agent traces.",
+      "Use TraceBench to run this local context benchmark and explain its limits."
+    ]
+  }
+}

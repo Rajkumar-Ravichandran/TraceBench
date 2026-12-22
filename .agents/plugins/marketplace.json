@@ -1,0 +1,20 @@
+{
+  "name": "tracebench",
+  "interface": {
+    "displayName": "TraceBench Tools"
+  },
+  "plugins": [
+    {
+      "name": "tracebench",
+      "source": {
+        "source": "local",
+        "path": "./plugins/tracebench"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}
