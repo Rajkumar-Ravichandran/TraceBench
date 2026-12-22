@@ -4,7 +4,7 @@
   "graph_label": "agent-context-graph",
   "acg_verified": true,
   "summary": {
-    "total_tasks": 147,
+    "total_tasks": 150,
     "failed_tasks": 0
   },
   "task_results": [
@@ -410,6 +410,21 @@
     },
     {
       "task_name": "audit-export-ladder:need_graph_evidence",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "immutable-backup-ladder:context_recall_fts",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "immutable-backup-ladder:context_recall_embedding",
+      "success": true,
+      "category_id": "agent-context-graph"
+    },
+    {
+      "task_name": "immutable-backup-ladder:need_graph_evidence",
       "success": true,
       "category_id": "agent-context-graph"
     },
@@ -1107,6 +1122,19 @@
         "decision:audit-export-policy",
         "doc:audit-export-runbook",
         "trace:audit-export-2026-06"
+      ]
+    },
+    {
+      "fixture_id": "immutable-backup-ladder",
+      "case_id": "immutable-backup-ladder",
+      "required_evidence": [
+        "doc:immutable-backup-runbook",
+        "trace:immutable-backup-2026-07"
+      ],
+      "node_ids": [
+        "decision:immutable-backup-policy",
+        "doc:immutable-backup-runbook",
+        "trace:immutable-backup-2026-07"
       ]
     },
     {
