@@ -100,6 +100,20 @@ Triage reports the assertion type, fail or not-evaluable status, affected run po
 
 The `tracebench capabilities` command prints stable JSON for every supported assertion, its required and optional fields, and the limits of its recorded evidence. Integrations can use this command to discover suite capabilities without parsing README text. It needs no trace file or model API.
 
+### Score source-code review findings
+
+Use `review-benchmark` to measure structured review findings against labelled, local source-diff fixtures. It reports defect detection, false positives, evidence-quote validity, and repeated-run consistency. It does not call a model or evaluate general code-review quality.
+
+```bash
+tracebench review-benchmark \
+  examples/review-quality/benchmark.json \
+  examples/review-quality/results.json \
+  --json-out output/review-quality.json \
+  --html-out output/review-quality.html
+```
+
+The benchmark file contains source text, changed line ranges, and defect labels. Keep it private when labels must remain hidden from reviewers. The results file contains one or more structured review runs. A finding matches a defect only when its file, category, and 1-based line range overlap. A matching finding counts as supported only when at least one quoted source line matches a labelled evidence line. A one-to-one matcher prevents duplicate findings from increasing recall. Repeated-run Jaccard scores show consistency. The included example is synthetic and makes no claim about real review-tool performance. See [integrations/REVIEW_BENCHMARK.md](integrations/REVIEW_BENCHMARK.md) for the data contract and limits.
+
 ### ATIF v2.0 trajectory input
 
 TraceBench also reads consolidated ATIF v2.x `.atif.jsonl` files. It creates one trace per trajectory and keeps retries and subagents separate. Root trajectory IDs map to suite case IDs by default. To use another case ID, set `trajectory.extensions["com.tracebench"].case_id`. Branches without this extension stay in the report's `trajectory_lineage` and do not count as unexpected test cases.
