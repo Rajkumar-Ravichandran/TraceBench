@@ -314,6 +314,19 @@
       ]
     },
     {
+      "case_id": "break-glass-ladder",
+      "fixture_id": "break-glass-ladder",
+      "node_ids": [
+        "decision:break-glass-policy",
+        "doc:break-glass-runbook",
+        "trace:break-glass-audit-2026-04"
+      ],
+      "required_evidence": [
+        "doc:break-glass-runbook",
+        "trace:break-glass-audit-2026-04"
+      ]
+    },
+    {
       "case_id": "fraud-oncall-ladder",
       "fixture_id": "incident-ladder",
       "node_ids": [
@@ -580,7 +593,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 129
+    "total_tasks": 132
   },
   "task_results": [
     {
@@ -942,6 +955,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "webhook-signing-ladder:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "break-glass-ladder:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "break-glass-ladder:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "break-glass-ladder:need_graph_evidence"
     },
     {
       "category_id": "agent-context-graph",
