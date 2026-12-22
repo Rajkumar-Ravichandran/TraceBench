@@ -37,7 +37,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | Ledger abstain (GUI) | [EVIDENCE_LEDGERS.md](EVIDENCE_LEDGERS.md) | `evidence-ledger-baseline`, `evidence-ledger-score` |
 | Harness A/B | [WEBSITE_BENCH.md](WEBSITE_BENCH.md), [ROLLER.md](ROLLER.md), [CLAW_EVAL.md](CLAW_EVAL.md) | `harness-import-harbor-paired`, `harness-benchmark`, `claw-eval-discover-import` (Pass^3 portable summary) |
 | Session pairing | [AGENT_TRACE.md](AGENT_TRACE.md) | paste `context-pr-evidence` with agent-strace |
-| Skill static gates | [SKILL_EVALUATOR.md](SKILL_EVALUATOR.md), [SKILLEVALUATOR_DISCOVER.md](SKILLEVALUATOR_DISCOVER.md) | `skillevaluator-discover-import` (portable tier-1 failure rollup) |
+| Skill static gates | [SKILL_EVALUATOR.md](SKILL_EVALUATOR.md), [SKILLEVALUATOR_DISCOVER.md](SKILLEVALUATOR_DISCOVER.md), [CLOUDFLARE_SECURITY_AUDIT.md](CLOUDFLARE_SECURITY_AUDIT.md) | `skillevaluator-discover-import` (portable tier-1 failure rollup), `cloudflare-security-audit-import` (finding verdicts and source locations) |
 | QA agent findings | [VERDICT.md](VERDICT.md) | `verdict-discover-import` (portable Verdict open-finding rollup) |
 | Abstain / false success | [ABSTAIN_DISCOVER.md](ABSTAIN_DISCOVER.md) | `abstain-discover-import` (ds-decision causal abstain rollup) |
 
@@ -65,6 +65,7 @@ tracebench rsi-eval-discover-import examples/rsi-eval/run-summary-sketch.json --
 tracebench dab-discover-import examples/dab/summary-sketch.json --json-out /tmp/dab-discover.json
 tracebench browsecomp-discover-import examples/browsecomp/summary-sketch.json --json-out /tmp/browsecomp-discover.json
 tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch.json --json-out /tmp/skillevaluator-discover.json
+tracebench cloudflare-security-audit-import examples/cloudflare-security-audit/findings-sketch.json --json-out /tmp/cloudflare-security-discover.json
 tracebench verdict-discover-import examples/verdict/summary-sketch.json --json-out /tmp/verdict-discover.json
 tracebench abstain-discover-import examples/abstain/summary-sketch.json --json-out /tmp/abstain-discover.json
 # unittest: tests.test_portfolio_discover_smoke (all discover sketches; index: examples/portable-discover/README.md)

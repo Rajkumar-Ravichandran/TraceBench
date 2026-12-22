@@ -25,6 +25,7 @@ Its focus is **trace evidence**: compare the tool actions and recorded outcomes 
 - **GCPU branch-search trend** (visible selection vs oracle pass@k): offline quality and tool-call analysis via [integrations/GCPU_BRANCH_SEARCH.md](integrations/GCPU_BRANCH_SEARCH.md) and `tracebench branch-search-benchmark`.
 - **Hindsight trend** (isolated memory banks + session feedback): synthetic OTLP recall suites and offline session aggregates — [integrations/HINDSIGHT.md](integrations/HINDSIGHT.md).
 - **Tinman OpenClaw Eval** (security probe JSON): failed attack rows → RELAI discover — [integrations/TINMAN_OPENCLAW.md](integrations/TINMAN_OPENCLAW.md).
+- **Cloudflare security-audit skill** (verified findings JSON): preserve verdict and code-location evidence in an offline RELAI discover import — [integrations/CLOUDFLARE_SECURITY_AUDIT.md](integrations/CLOUDFLARE_SECURITY_AUDIT.md).
 - **Agent Evaluation Platform** (GeneralCase JSONL): `required_answer_facts` → context evidence gates — [integrations/AGENT_EVAL_PLATFORM.md](integrations/AGENT_EVAL_PLATFORM.md).
 - **MCPMark** (MCP Verified task summaries): failed tasks → RELAI discover — [integrations/MCPMARK.md](integrations/MCPMARK.md).
 - **EvalView** (golden tool-sequence diff): portable TOOLS_CHANGED/REGRESSION → discover — [integrations/EVALVIEW.md](integrations/EVALVIEW.md).

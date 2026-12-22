@@ -12,6 +12,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../agent-skills-eval/report-sketch.json`](../agent-skills-eval/report-sketch.json) | `agent-skills-eval-discover-import` | [AGENT_SKILLS_EVAL.md](../../integrations/AGENT_SKILLS_EVAL.md) |
 | [`../skillgrade/summary-sketch.json`](../skillgrade/summary-sketch.json) | `skillgrade-discover-import` | [SKILLGRADE.md](../../integrations/SKILLGRADE.md) |
 | [`../skillevaluator/summary-sketch.json`](../skillevaluator/summary-sketch.json) | `skillevaluator-discover-import` | [SKILLEVALUATOR_DISCOVER.md](../../integrations/SKILLEVALUATOR_DISCOVER.md) |
+| [`../cloudflare-security-audit/findings-sketch.json`](../cloudflare-security-audit/findings-sketch.json) | `cloudflare-security-audit-import` | [CLOUDFLARE_SECURITY_AUDIT.md](../../integrations/CLOUDFLARE_SECURITY_AUDIT.md) |
 | [`../harbor/run-summary-sketch.json`](../harbor/run-summary-sketch.json) | `harbor-run-discover-import` | [HARBOR_RUN_DISCOVER.md](../../integrations/HARBOR_RUN_DISCOVER.md) |
 | [`../tau2/run-summary-sketch.json`](../tau2/run-summary-sketch.json) | `tau2-discover-import` | [TAU2_BENCH.md](../../integrations/TAU2_BENCH.md) |
 | [`../claw-eval/pass3-summary-sketch.json`](../claw-eval/pass3-summary-sketch.json) | `claw-eval-discover-import` | [CLAW_EVAL.md](../../integrations/CLAW_EVAL.md) |
