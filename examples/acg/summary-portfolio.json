@@ -327,6 +327,19 @@
       ]
     },
     {
+      "case_id": "sandbox-egress-ladder",
+      "fixture_id": "sandbox-egress-ladder",
+      "node_ids": [
+        "decision:sandbox-egress-policy",
+        "doc:sandbox-runbook",
+        "trace:sandbox-audit-2026-05"
+      ],
+      "required_evidence": [
+        "doc:sandbox-runbook",
+        "trace:sandbox-audit-2026-05"
+      ]
+    },
+    {
       "case_id": "fraud-oncall-ladder",
       "fixture_id": "incident-ladder",
       "node_ids": [
@@ -606,7 +619,7 @@
   "schema_version": 1,
   "summary": {
     "failed_tasks": 0,
-    "total_tasks": 135
+    "total_tasks": 138
   },
   "task_results": [
     {
@@ -983,6 +996,21 @@
       "category_id": "agent-context-graph",
       "success": true,
       "task_name": "break-glass-ladder:need_graph_evidence"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "sandbox-egress-ladder:context_recall_fts"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "sandbox-egress-ladder:context_recall_embedding"
+    },
+    {
+      "category_id": "agent-context-graph",
+      "success": true,
+      "task_name": "sandbox-egress-ladder:need_graph_evidence"
     },
     {
       "category_id": "agent-context-graph",
