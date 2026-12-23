@@ -264,8 +264,9 @@ Cases can also include optional string `dimensions`, such as `{"runtime":"local"
 | `max_input_tokens` | The sum of reported input tokens in a case is within a non-negative integer limit. |
 | `max_compaction_token_ratio` | Every recorded ATIF v2 compaction keeps `tokens_after / tokens_before` within a finite, non-negative limit. Missing counts are not-evaluable. |
 | `max_output_tokens` | The sum of reported output tokens in a case is within a non-negative integer limit. |
+| `max_total_cost_usd` | The sum of a documented per-span USD cost attribute (default `agentbus.cost.usd`) is within limit. |
 
-See [examples/suite.json](examples/suite.json) for a complete suite. Missing evidence is reported as `not_evaluable` and fails the gate by default; it is never silently counted as a pass. A missing required action is a failure. The importer reports partial parent topology so reviewers can see orphan spans without discarding otherwise useful trace evidence.
+See [integrations/AGENTBUS.md](integrations/AGENTBUS.md) for the AgentBus cost-regression mapping. See [examples/suite.json](examples/suite.json) for a complete suite. Missing evidence is reported as `not_evaluable` and fails the gate by default; it is never silently counted as a pass. A missing required action is a failure. The importer reports partial parent topology so reviewers can see orphan spans without discarding otherwise useful trace evidence.
 
 ### Check recorded worker worktrees
 
@@ -779,7 +780,7 @@ The report reads only FreeHand's local `meta.json` and journal event kinds. It o
 
 ## Scope and limits
 
-The first release evaluates captured OTLP JSON; it does not instrument, replay, or execute agents and tools. It does not infer missing data or use a language model as a judge. It counts tool spans only when it can identify their names. Tool-count limits are regression checks, not runtime controls or cost measures. Cost assertions are intentionally absent: a cost check should be added only when a source runtime provides a documented, interpretable cost attribute. Provider-specific formats need explicit adapters or mappings rather than guessed field names.
+The first release evaluates captured OTLP JSON; it does not instrument, replay, or execute agents and tools. It does not infer missing data or use a language model as a judge. It counts tool spans only when it can identify their names. Tool-count limits are regression checks, not runtime controls. `max_total_cost_usd` applies only when spans carry a documented USD attribute (default `agentbus.cost.usd`); missing or invalid measurements are `not_evaluable`. Provider-specific formats need explicit adapters or mappings rather than guessed field names.
 
 ## Development
 

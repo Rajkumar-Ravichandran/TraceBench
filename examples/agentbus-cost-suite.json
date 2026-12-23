@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "agentbus-cost-v1",
+  "cases": [
+    {
+      "id": "delegation-under-budget",
+      "assertions": [
+        {
+          "id": "cost-ceiling",
+          "type": "max_total_cost_usd",
+          "limit": 0.15
+        },
+        {
+          "id": "delegate-step",
+          "type": "required_tool",
+          "tool": "delegate_review"
+        }
+      ]
+    }
+  ]
+}
