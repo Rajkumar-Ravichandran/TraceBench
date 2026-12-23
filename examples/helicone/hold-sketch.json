@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "hc_schema": "helicone.gateway_property_rollup/v1",
+  "run_id": "helicone-hold-sketch-v1",
+  "workspace_name": "prod-gateway-rc-sketch",
+  "gateway_route_label": "proxy-eval-offline-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_pass_rate_milli": 850,
+    "property_count": 3,
+    "properties_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "property_results": [
+    {
+      "property_name": "latency_sla",
+      "logs_required": 100,
+      "logs_observed": 100,
+      "pass_count": 94,
+      "pass_rate_milli": 940,
+      "passed": true
+    },
+    {
+      "property_name": "quality_score",
+      "logs_required": 100,
+      "logs_observed": 100,
+      "pass_count": 52,
+      "pass_rate_milli": 520,
+      "passed": false,
+      "gap_verdict": "pass_rate_floor",
+      "failure_summary": "Helicone quality_score property pass rate fell below 850 milli on the RC log window."
+    },
+    {
+      "property_name": "cache_hit_rate",
+      "logs_required": 100,
+      "logs_observed": 87,
+      "pass_count": 86,
+      "pass_rate_milli": 988,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only eighty-seven Helicone logs scored cache_hit_rate; one hundred required before ship."
+    }
+  ]
+}

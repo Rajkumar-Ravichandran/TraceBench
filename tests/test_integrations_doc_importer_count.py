@@ -10,9 +10,9 @@ from tests.test_portfolio_discover_smoke import EXPECTED_DISCOVER_IMPORTERS
 ROOT = Path(__file__).resolve().parents[1]
 
 # Locked for portfolio_weekly_tick.sh (unittest tests.test_integrations_doc_importer_count).
-EXPECTED_INTEGRATION_DOC_TEST_METHODS = 187
-EXPECTED_HUB_TREND_COMPOSE_GUIDES = 68
-EXPECTED_HUB_MANIFEST_SKETCHES = 78
+EXPECTED_INTEGRATION_DOC_TEST_METHODS = 190
+EXPECTED_HUB_TREND_COMPOSE_GUIDES = 69
+EXPECTED_HUB_MANIFEST_SKETCHES = 79
 
 
 class IntegrationsDocImporterCountTests(unittest.TestCase):
@@ -717,6 +717,19 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
     def test_laminar_integration_compose_link(self) -> None:
         text = (ROOT / "integrations" / "LAMINAR_DISCOVER.md").read_text(encoding="utf-8")
         self.assertIn("LAMINAR_DISCOVER_COMPOSE.md", text)
+
+    def test_helicone_discover_integration_doc(self) -> None:
+        text = (ROOT / "integrations" / "HELICONE_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("helicone-discover-import", text)
+        self.assertIn("discover-ship-gate", text)
+
+    def test_portfolio_relai_stack_lists_helicone_discover(self) -> None:
+        text = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
+        self.assertIn("helicone-discover-import", text)
+
+    def test_helicone_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "HELICONE_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("HELICONE_DISCOVER_COMPOSE.md", text)
 
     def test_resolvelab_discover_integration_doc(self) -> None:
         text = (ROOT / "integrations" / "RESOLVELAB_DISCOVER.md").read_text(encoding="utf-8")

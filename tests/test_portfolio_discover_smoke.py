@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 76
+EXPECTED_DISCOVER_IMPORTERS = 77
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -520,6 +520,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "laminar-discover-import",
             str(ROOT / "examples" / "laminar" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "helicone",
+        [
+            "helicone-discover-import",
+            str(ROOT / "examples" / "helicone" / "hold-sketch.json"),
         ],
     ),
 ]
