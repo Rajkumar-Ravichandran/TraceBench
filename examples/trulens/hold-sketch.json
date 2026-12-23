@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "tl_schema": "trulens.feedback_run_rollup/v1",
+  "run_id": "trulens-hold-sketch-v1",
+  "app_name": "rag-chain-rc-sketch",
+  "run_label": "prod-shadow-offline-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_pass_rate_milli": 850,
+    "feedback_count": 3,
+    "feedbacks_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "feedback_results": [
+    {
+      "feedback_name": "context_relevance",
+      "records_required": 30,
+      "records_observed": 30,
+      "pass_count": 28,
+      "pass_rate_milli": 933,
+      "passed": true
+    },
+    {
+      "feedback_name": "groundedness",
+      "records_required": 30,
+      "records_observed": 30,
+      "pass_count": 17,
+      "pass_rate_milli": 566,
+      "passed": false,
+      "gap_verdict": "pass_rate_floor",
+      "failure_summary": "Groundedness feedback pass rate fell below 850 milli on the RC record window."
+    },
+    {
+      "feedback_name": "coherence",
+      "records_required": 30,
+      "records_observed": 22,
+      "pass_count": 21,
+      "pass_rate_milli": 954,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only twenty-two TruLens records scored for coherence; thirty required before ship."
+    }
+  ]
+}
