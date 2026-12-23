@@ -776,6 +776,13 @@ def _parser() -> argparse.ArgumentParser:
     langsmith_discover.add_argument("report", type=Path)
     langsmith_discover.add_argument("--json-out", type=Path, required=True)
 
+    ragas_discover = commands.add_parser(
+        "ragas-discover-import",
+        help="convert portable Ragas sample metric rollup JSON into RELAI discover audit",
+    )
+    ragas_discover.add_argument("report", type=Path)
+    ragas_discover.add_argument("--json-out", type=Path, required=True)
+
     rsi_eval_discover = commands.add_parser(
         "rsi-eval-discover-import",
         help="convert portable RSI Eval trial summary JSON into RELAI discover audit",
@@ -3142,6 +3149,32 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
                 raise InputError(f"cannot read langsmith summary {args.report}: {exc}") from exc
             audit = relai_audit_from_langsmith_summary(raw)
+            payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(f"cannot write relai audit {args.json_out}: {reason}") from exc
+            print(json.dumps({
+                "status": "ok",
+                "gate_status": audit["gate_status"],
+                "findings": len(audit["findings"]),
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
+
+        if args.command == "ragas-discover-import":
+            from .ragas_discover_import import relai_audit_from_ragas_summary
+
+            _validate_output_paths(args.json_out, None, None, {"report": args.report})
+            try:
+                raw = json.loads(
+                    args.report.read_text(encoding="utf-8"),
+                    object_pairs_hook=reject_duplicate_keys,
+                )
+            except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
+                raise InputError(f"cannot read ragas summary {args.report}: {exc}") from exc
+            audit = relai_audit_from_ragas_summary(raw)
             payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
             try:
                 write_atomic(args.json_out, payload)
