@@ -24,6 +24,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../browsecomp/summary-sketch.json`](../browsecomp/summary-sketch.json) | `browsecomp-discover-import` | [BROWSECOMP_DISCOVER.md](../../integrations/BROWSECOMP_DISCOVER.md) |
 | [`../verdict/summary-sketch.json`](../verdict/summary-sketch.json) | `verdict-discover-import` | [VERDICT.md](../../integrations/VERDICT.md) |
 | [`../abstain/summary-sketch.json`](../abstain/summary-sketch.json) | `abstain-discover-import` | [ABSTAIN_DISCOVER.md](../../integrations/ABSTAIN_DISCOVER.md) |
+| [`../abstain/chartscope-gemma-sketch.json`](../abstain/chartscope-gemma-sketch.json) | `abstain-discover-import` | [CHARTSCOPE_ABSTAIN_COMPOSE.md](../../integrations/CHARTSCOPE_ABSTAIN_COMPOSE.md) (optional pinned row; same importer) |
 | [`../acg/summary-sketch.json`](../acg/summary-sketch.json) | `acg-discover-import` | [ACG.md](../../integrations/ACG.md) |
 
 ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json`](../acg/summary-portfolio.json), same CLI) — covered by `tests.test_acg_discover_import`.

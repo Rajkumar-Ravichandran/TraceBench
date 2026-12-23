@@ -13,6 +13,7 @@ from tracebench.discover_ship_receipt import grade_relai_discover_for_ship
 ROOT = Path(__file__).resolve().parents[1]
 SKILL_FAIL = ROOT / "examples" / "skillevaluator" / "summary-sketch.json"
 AUTOFA_KGA = ROOT / "examples" / "autofa" / "kga-skillevaluator-tier1-sketch.json"
+CHARTSCOPE_ABSTAIN = ROOT / "examples" / "abstain" / "chartscope-gemma-sketch.json"
 DSAL = ROOT.parent / "ds-decision-agents"
 
 
@@ -38,6 +39,23 @@ class DiscoverShipGateTests(unittest.TestCase):
                 main(["discover-ship-gate", str(discover)]),
                 1,
             )
+
+    def test_chartscope_abstain_sketch_holds(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            discover = Path(tmp) / "discover.json"
+            self.assertEqual(
+                main(
+                    [
+                        "abstain-discover-import",
+                        str(CHARTSCOPE_ABSTAIN),
+                        "--json-out",
+                        str(discover),
+                    ]
+                ),
+                0,
+            )
+            receipt = grade_relai_discover_for_ship(json.loads(discover.read_text()))
+            self.assertEqual(receipt.decision, "hold")
 
     def test_autofa_kga_sketch_abstain_review(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

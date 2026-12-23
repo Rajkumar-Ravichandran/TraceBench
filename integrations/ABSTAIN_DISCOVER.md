@@ -14,7 +14,7 @@ TraceBench imports a **portable per-case abstain rollup** (no simulators in CI) 
 
 Row builders: ds-decision [`eval/build_abstain_discover_summary.py`](https://github.com/Rajkumar-Ravichandran/ds-decision-agents/blob/main/eval/build_abstain_discover_summary.py); ChartScope [`scripts/build_abstain_discover_summary.py`](https://github.com/Rajkumar-Ravichandran/gemma-chart-reliability-benchmark/blob/main/scripts/build_abstain_discover_summary.py).
 
-Sketch: [`examples/abstain/summary-sketch.json`](../examples/abstain/summary-sketch.json).
+Sketches: ds-decision [`summary-sketch.json`](../examples/abstain/summary-sketch.json); ChartScope [`chartscope-gemma-sketch.json`](../examples/abstain/chartscope-gemma-sketch.json) ([`CHARTSCOPE_ABSTAIN_COMPOSE.md`](CHARTSCOPE_ABSTAIN_COMPOSE.md)).
 
 ## CLI
 
