@@ -8,6 +8,6 @@ tracebench adr-detector-discover-import examples/adr-detector/hold-sketch.json \
 tracebench discover-ship-gate /tmp/adr-detector-discover.json
 ```
 
-**Twist:** discover **hold** on **false negatives** (missed attacks) before promoting detector configs — complementary to [AGENTDOJO_DISCOVER.md](AGENTDOJO_DISCOVER.md) suite pairs and live ADR-Bench execution summaries.
+**Twist:** discover **hold** on **false negatives** (missed attacks) before promoting detector configs — complementary to [ADR_BENCH_RUN_DISCOVER.md](ADR_BENCH_RUN_DISCOVER.md) execution rollups and [AGENTDOJO_DISCOVER.md](AGENTDOJO_DISCOVER.md) suite pairs.
 
 Sketch: [`examples/adr-detector/hold-sketch.json`](../examples/adr-detector/hold-sketch.json). Hub compose: [`ADR_DETECTOR_DISCOVER_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/ADR_DETECTOR_DISCOVER_COMPOSE.md). Ledger: `github-portfolio/TREND_LEDGER.jsonl`.

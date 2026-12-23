@@ -53,6 +53,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../adr-detector/hold-sketch.json`](../adr-detector/hold-sketch.json) | `adr-detector-discover-import` | [ADR_DETECTOR_DISCOVER.md](../../integrations/ADR_DETECTOR_DISCOVER.md) |
 | [`../kevlar/hold-sketch.json`](../kevlar/hold-sketch.json) | `kevlar-discover-import` | [KEVLAR_DISCOVER.md](../../integrations/KEVLAR_DISCOVER.md) |
 | [`../agent-eval-loop/hold-sketch.json`](../agent-eval-loop/hold-sketch.json) | `agent-eval-loop-discover-import` | [AGENT_EVAL_LOOP_DISCOVER.md](../../integrations/AGENT_EVAL_LOOP_DISCOVER.md) |
+| [`../adr-bench-run/hold-sketch.json`](../adr-bench-run/hold-sketch.json) | `adr-bench-run-discover-import` | [ADR_BENCH_RUN_DISCOVER.md](../../integrations/ADR_BENCH_RUN_DISCOVER.md) |
 
 ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json`](../acg/summary-portfolio.json), same CLI) — covered by `tests.test_acg_discover_import`.
 
@@ -60,7 +61,7 @@ ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json
 
 Harbor / Terminal-Bench path picker: [`integrations/TERMINAL_BENCH_COMPOSE.md`](../../integrations/TERMINAL_BENCH_COMPOSE.md). Terminal-Bench-only sketches: [`../terminal-bench/README.md`](../terminal-bench/README.md).
 
-**Importer count:** 46 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
+**Importer count:** 47 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
 
 **Ship gate:** after import, `tracebench discover-ship-gate` — see [`integrations/DISCOVER_SHIP_COMPOSE.md`](../../integrations/DISCOVER_SHIP_COMPOSE.md).
 
