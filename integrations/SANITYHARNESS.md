@@ -13,4 +13,6 @@ tracebench sanityharness-discover-import examples/sanityharness/summary-sketch.j
   --json-out /tmp/sanityharness-discover.json
 ```
 
+Hub compose (row builder parity): agent-evals-lab [`SANITYHARNESS_DISCOVER_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/SANITYHARNESS_DISCOVER_COMPOSE.md). Pinned sketch: [`examples/sanityharness/summary-sketch.json`](../examples/sanityharness/summary-sketch.json).
+
 Pair with [`HARBOR_RUN_DISCOVER.md`](HARBOR_RUN_DISCOVER.md) when comparing Harbor-family harnesses; weighted scores stay in upstream `summary.json`.

@@ -14,3 +14,5 @@ For raw Harbor ATIF exports without rsi-eval metadata, prefer [`HARBOR_RUN_DISCO
 tracebench rsi-eval-discover-import examples/rsi-eval/run-summary-sketch.json \
   --json-out /tmp/rsi-eval-discover.json
 ```
+
+Hub compose (row builder parity): agent-evals-lab [`RSI_EVAL_DISCOVER_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/RSI_EVAL_DISCOVER_COMPOSE.md). Pinned sketch: [`examples/rsi-eval/run-summary-sketch.json`](../examples/rsi-eval/run-summary-sketch.json).

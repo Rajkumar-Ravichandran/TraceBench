@@ -21,6 +21,8 @@ Portable schema (sketch): `run_id`, `summary.{total,successful,failed}_tasks`, `
 
 Row builder (postgres/filesystem MCP task rows): KGA [`eval/build_mcpmark_discover_summary.py`](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent/blob/main/eval/build_mcpmark_discover_summary.py) + [`examples/mcpmark/task-results-sketch.json`](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent/blob/main/examples/mcpmark/task-results-sketch.json).
 
+Hub compose (row builder parity): agent-evals-lab [`MCPMARK_DISCOVER_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/MCPMARK_DISCOVER_COMPOSE.md). Pinned sketch: [`examples/mcpmark/report-sketch.json`](../examples/mcpmark/report-sketch.json).
+
 Pair with [AGENT_EVAL_PLATFORM.md](AGENT_EVAL_PLATFORM.md) answer-fact gates and [TINMAN_OPENCLAW.md](TINMAN_OPENCLAW.md) security probes.
 
 Ledger: `github-portfolio/TREND_LEDGER.jsonl`.

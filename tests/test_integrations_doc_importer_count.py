@@ -82,6 +82,31 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
         self.assertIn("DAB_DISCOVER_COMPOSE.md", text)
         self.assertIn("summary-sketch.json", text)
 
+    def test_frontier_harness_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "FRONTIER_HARNESS.md").read_text(encoding="utf-8")
+        self.assertIn("FRONTIER_HARNESS_DISCOVER_COMPOSE.md", text)
+        self.assertIn("run-summary-sketch.json", text)
+
+    def test_sanityharness_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "SANITYHARNESS.md").read_text(encoding="utf-8")
+        self.assertIn("SANITYHARNESS_DISCOVER_COMPOSE.md", text)
+        self.assertIn("summary-sketch.json", text)
+
+    def test_rsi_eval_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "RSI_EVAL.md").read_text(encoding="utf-8")
+        self.assertIn("RSI_EVAL_DISCOVER_COMPOSE.md", text)
+        self.assertIn("run-summary-sketch.json", text)
+
+    def test_browsecomp_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "BROWSECOMP_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("BROWSECOMP_DISCOVER_COMPOSE.md", text)
+        self.assertIn("summary-sketch.json", text)
+
+    def test_mcpmark_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "MCPMARK.md").read_text(encoding="utf-8")
+        self.assertIn("MCPMARK_DISCOVER_COMPOSE.md", text)
+        self.assertIn("report-sketch.json", text)
+
     def test_discover_ship_compose_importer_count(self) -> None:
         text = (ROOT / "integrations" / "DISCOVER_SHIP_COMPOSE.md").read_text(encoding="utf-8")
         self.assertIn(f"**{EXPECTED_DISCOVER_IMPORTERS}**", text)
