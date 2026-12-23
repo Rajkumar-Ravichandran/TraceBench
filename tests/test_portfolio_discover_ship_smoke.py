@@ -142,6 +142,14 @@ SHIP_CASES: list[tuple[str, list[str], str]] = [
         ],
         "hold",
     ),
+    (
+        "sanityharness-task-failures",
+        [
+            "sanityharness-discover-import",
+            str(ROOT / "examples/sanityharness/summary-sketch.json"),
+        ],
+        "hold",
+    ),
 ]
 
 
