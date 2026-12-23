@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "de_schema": "deepeval.golden_test_rollup/v1",
+  "run_id": "deepeval-hold-sketch-v1",
+  "golden_set_label": "rag-golden-rc-sketch",
+  "eval_run_label": "gpt4o-mini-offline-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_pass_rate_milli": 850,
+    "metric_count": 3,
+    "metrics_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "metric_results": [
+    {
+      "metric_name": "answer_relevancy",
+      "tests_required": 24,
+      "tests_observed": 24,
+      "pass_count": 23,
+      "pass_rate_milli": 958,
+      "passed": true
+    },
+    {
+      "metric_name": "faithfulness",
+      "tests_required": 24,
+      "tests_observed": 24,
+      "pass_count": 14,
+      "pass_rate_milli": 583,
+      "passed": false,
+      "gap_verdict": "pass_rate_floor",
+      "failure_summary": "Faithfulness metric pass rate fell below 850 milli on the RC golden set."
+    },
+    {
+      "metric_name": "contextual_recall",
+      "tests_required": 24,
+      "tests_observed": 18,
+      "pass_count": 17,
+      "pass_rate_milli": 944,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only eighteen golden test cases graded for contextual recall; twenty-four required."
+    }
+  ]
+}
