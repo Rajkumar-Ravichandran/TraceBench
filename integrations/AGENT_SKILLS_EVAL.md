@@ -21,4 +21,6 @@ Portable schema (sketch): `run_id`, `skill_slug`, `summary.{with_skill_failed_ev
 
 Static skill hygiene stays in KGA [SkillEvaluator tier-1](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent/blob/main/docs/integrations/SKILL_EVALUATOR_CI.md); trajectory gates stay in `context-benchmark` / discover imports hub.
 
+Hub compose (row builder parity): agent-evals-lab [`AGENT_SKILLS_EVAL_DISCOVER_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/AGENT_SKILLS_EVAL_DISCOVER_COMPOSE.md). Pinned sketch: [`examples/agent-skills-eval/report-sketch.json`](../examples/agent-skills-eval/report-sketch.json).
+
 Ledger: `github-portfolio/TREND_LEDGER.jsonl`.

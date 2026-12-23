@@ -21,4 +21,6 @@ Portable schema (sketch): `run_id`, `eval_name`, `pass_rate_threshold` (default 
 
 Pair with [AGENT_SKILLS_EVAL.md](AGENT_SKILLS_EVAL.md) rubric imports and KGA SkillEvaluator tier-1 static gates.
 
+Hub compose (row builder parity): agent-evals-lab [`SKILLGRADE_DISCOVER_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/SKILLGRADE_DISCOVER_COMPOSE.md). Pinned sketch: [`examples/skillgrade/summary-sketch.json`](../examples/skillgrade/summary-sketch.json).
+
 Ledger: `github-portfolio/TREND_LEDGER.jsonl`.

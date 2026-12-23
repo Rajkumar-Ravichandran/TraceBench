@@ -107,6 +107,21 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
         self.assertIn("MCPMARK_DISCOVER_COMPOSE.md", text)
         self.assertIn("report-sketch.json", text)
 
+    def test_skillgrade_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "SKILLGRADE.md").read_text(encoding="utf-8")
+        self.assertIn("SKILLGRADE_DISCOVER_COMPOSE.md", text)
+        self.assertIn("summary-sketch.json", text)
+
+    def test_agent_skills_eval_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "AGENT_SKILLS_EVAL.md").read_text(encoding="utf-8")
+        self.assertIn("AGENT_SKILLS_EVAL_DISCOVER_COMPOSE.md", text)
+        self.assertIn("report-sketch.json", text)
+
+    def test_tinman_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "TINMAN_OPENCLAW.md").read_text(encoding="utf-8")
+        self.assertIn("TINMAN_OPENCLAW_DISCOVER_COMPOSE.md", text)
+        self.assertIn("report-sketch.json", text)
+
     def test_discover_ship_compose_importer_count(self) -> None:
         text = (ROOT / "integrations" / "DISCOVER_SHIP_COMPOSE.md").read_text(encoding="utf-8")
         self.assertIn(f"**{EXPECTED_DISCOVER_IMPORTERS}**", text)
