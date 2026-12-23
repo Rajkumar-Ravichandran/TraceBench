@@ -62,6 +62,7 @@ flowchart LR
   REL["agent-eval-loop-discover-import"] --> DISC
   ADRR["adr-bench-run-discover-import"] --> DISC
   AICG["aicgseceval-discover-import"] --> DISC
+  CP["cyberplayground-discover-import"] --> DISC
 ```
 
 Optional offline discover: [AutoFA](AUTOFA.md) failure cards and [agent-crop](AGENT_CROP.md) local `events.jsonl` friction map into the same audit JSON as pinned `context-relai-export`.
