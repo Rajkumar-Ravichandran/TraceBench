@@ -44,6 +44,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | Abstain / false success | [ABSTAIN_DISCOVER.md](ABSTAIN_DISCOVER.md) | `abstain-discover-import` (ds-decision causal abstain rollup) |
 | ResolveLab fault desks | [RESOLVELAB_DISCOVER.md](RESOLVELAB_DISCOVER.md) | `resolvelab-discover-import` (portable casedesk episode grades) |
 | Tracely regression gate | [TRACELY_DISCOVER.md](TRACELY_DISCOVER.md) | `tracely-discover-import` (portable CI gate manifest) |
+| TraceRecheck release manifest | [TRACERECHECK_DISCOVER.md](TRACERECHECK_DISCOVER.md) | `tracerecheck-discover-import` (portable recheck verdict) |
 
 ## Local smoke (CI mirror)
 
@@ -72,7 +73,7 @@ tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch
 tracebench cloudflare-security-audit-import examples/cloudflare-security-audit/findings-sketch.json --json-out /tmp/cloudflare-security-discover.json
 tracebench verdict-discover-import examples/verdict/summary-sketch.json --json-out /tmp/verdict-discover.json
 tracebench abstain-discover-import examples/abstain/summary-sketch.json --json-out /tmp/abstain-discover.json
-# unittest: tests.test_portfolio_discover_smoke (26 offline discover-import rows; examples/portable-discover/README.md)
+# unittest: tests.test_portfolio_discover_smoke (27 offline discover-import rows; examples/portable-discover/README.md)
 # unittest: tests.test_discover_ship_gate (discover-ship-gate CLI; DISCOVER_SHIP_COMPOSE.md)
 ```
 

@@ -97,6 +97,7 @@ from .review_benchmark import (
 from .rsi_eval_discover_import import relai_audit_from_rsi_eval_summary
 from .resolvelab_discover_import import relai_audit_from_resolvelab_summary
 from .tracely_discover_import import relai_audit_from_tracely_gate
+from .tracerecheck_discover_import import relai_audit_from_tracerecheck_recheck
 from .sanityharness_discover_import import relai_audit_from_sanityharness_summary
 from .sequential_harness_benchmark import (
     evaluate_sequential_harness_benchmark,
@@ -411,6 +412,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     tracely_discover.add_argument("report", type=Path)
     tracely_discover.add_argument("--json-out", type=Path, required=True)
+
+    tracerecheck_discover = commands.add_parser(
+        "tracerecheck-discover-import",
+        help="convert portable TraceRecheck recheck verdict JSON into RELAI discover audit",
+    )
+    tracerecheck_discover.add_argument("report", type=Path)
+    tracerecheck_discover.add_argument("--json-out", type=Path, required=True)
 
     rsi_eval_discover = commands.add_parser(
         "rsi-eval-discover-import",
@@ -1420,6 +1428,33 @@ def main(argv: list[str] | None = None) -> int:
                     f"cannot read tracely gate manifest {args.report}: {exc}"
                 ) from exc
             audit = relai_audit_from_tracely_gate(raw)
+            payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(
+                    f"cannot write relai audit {args.json_out}: {reason}"
+                ) from exc
+            print(json.dumps({
+                "status": "ok",
+                "gate_status": audit["gate_status"],
+                "findings": len(audit["findings"]),
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
+        if args.command == "tracerecheck-discover-import":
+            _validate_output_paths(args.json_out, None, None, {"report": args.report})
+            try:
+                raw = json.loads(
+                    args.report.read_text(encoding="utf-8"),
+                    object_pairs_hook=reject_duplicate_keys,
+                )
+            except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
+                raise InputError(
+                    f"cannot read tracerecheck recheck report {args.report}: {exc}"
+                ) from exc
+            audit = relai_audit_from_tracerecheck_recheck(raw)
             payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
             try:
                 write_atomic(args.json_out, payload)
