@@ -160,6 +160,8 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
     def test_discover_ship_compose_hub_catalog(self) -> None:
         text = (ROOT / "integrations" / "DISCOVER_SHIP_COMPOSE.md").read_text(encoding="utf-8")
         self.assertIn("DISCOVER_COMPOSE_CATALOG", text)
+        self.assertIn("DISCOVER_SHIP_MANIFEST_INDEX.md", text)
+        self.assertIn("**4** portfolio", text)
         self.assertIn("**28**", text)
         self.assertIn("portfolio_goal_verify.sh", text)
 
