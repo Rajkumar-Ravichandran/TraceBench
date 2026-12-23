@@ -5,6 +5,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | Sketch | CLI | Integration doc |
 |--------|-----|-----------------|
 | [`../autofa/discover-sketch.json`](../autofa/discover-sketch.json) | `autofa-discover-import` | [AUTOFA.md](../../integrations/AUTOFA.md) |
+| [`../autofa/kga-skillevaluator-tier1-sketch.json`](../autofa/kga-skillevaluator-tier1-sketch.json) | `autofa-discover-import` | [AUTOFA_COMPOSE.md](../../integrations/AUTOFA_COMPOSE.md) |
 | [`../agent-crop/events-sketch.jsonl`](../agent-crop/events-sketch.jsonl) | `agent-crop-discover-import` | [AGENT_CROP.md](../../integrations/AGENT_CROP.md) |
 | [`../tinman-openclaw/report-sketch.json`](../tinman-openclaw/report-sketch.json) | `tinman-openclaw-discover-import` | [TINMAN_OPENCLAW.md](../../integrations/TINMAN_OPENCLAW.md) |
 | [`../mcpmark/report-sketch.json`](../mcpmark/report-sketch.json) | `mcpmark-discover-import` | [MCPMARK.md](../../integrations/MCPMARK.md) |
