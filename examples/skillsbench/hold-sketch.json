@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "sb_schema": "skillsbench.eval_rollup/v1",
+  "run_id": "skillsbench-hold-sketch-v1",
+  "agent_label": "claude-agent-acp-sketch",
+  "skill_mode": "with-skill",
+  "summary": {
+    "gate_verdict": "fail",
+    "task_count": 3,
+    "passed_tasks": 1,
+    "composition_fail_count": 2
+  },
+  "task_results": [
+    {
+      "task_id": "offer-letter-generator",
+      "passed": true,
+      "skill_slugs": ["docx-template"],
+      "composition_required": 1
+    },
+    {
+      "task_id": "tax-form-filler",
+      "passed": false,
+      "skill_slugs": ["pdf-forms", "irs-schedule-c"],
+      "composition_required": 2,
+      "gap_verdict": "skill_underuse",
+      "failure_summary": "Agent invoked only pdf-forms; schedule verifier never satisfied."
+    },
+    {
+      "task_id": "mhc-layer-impl",
+      "passed": false,
+      "skill_slugs": ["modal-gpu", "mhc-algorithm", "nanogpt-training"],
+      "composition_required": 2,
+      "gap_verdict": "verifier_fail",
+      "failure_summary": "Training loss plateau; mhc-algorithm skill never read."
+    }
+  ]
+}

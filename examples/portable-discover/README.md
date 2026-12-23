@@ -54,6 +54,10 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../kevlar/hold-sketch.json`](../kevlar/hold-sketch.json) | `kevlar-discover-import` | [KEVLAR_DISCOVER.md](../../integrations/KEVLAR_DISCOVER.md) |
 | [`../agent-eval-loop/hold-sketch.json`](../agent-eval-loop/hold-sketch.json) | `agent-eval-loop-discover-import` | [AGENT_EVAL_LOOP_DISCOVER.md](../../integrations/AGENT_EVAL_LOOP_DISCOVER.md) |
 | [`../adr-bench-run/hold-sketch.json`](../adr-bench-run/hold-sketch.json) | `adr-bench-run-discover-import` | [ADR_BENCH_RUN_DISCOVER.md](../../integrations/ADR_BENCH_RUN_DISCOVER.md) |
+| [`../aicgseceval/hold-sketch.json`](../aicgseceval/hold-sketch.json) | `aicgseceval-discover-import` | [AICGSECEVAL_DISCOVER.md](../../integrations/AICGSECEVAL_DISCOVER.md) |
+| [`../cyberplayground/hold-sketch.json`](../cyberplayground/hold-sketch.json) | `cyberplayground-discover-import` | [CYBERPLAYGROUND_DISCOVER.md](../../integrations/CYBERPLAYGROUND_DISCOVER.md) |
+| [`../cyberplayground-web/hold-sketch.json`](../cyberplayground-web/hold-sketch.json) | `cyberplayground-web-discover-import` | [CYBERPLAYGROUND_WEB_DISCOVER.md](../../integrations/CYBERPLAYGROUND_WEB_DISCOVER.md) |
+| [`../skillsbench/hold-sketch.json`](../skillsbench/hold-sketch.json) | `skillsbench-discover-import` | [SKILLSBENCH_DISCOVER.md](../../integrations/SKILLSBENCH_DISCOVER.md) |
 
 ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json`](../acg/summary-portfolio.json), same CLI) — covered by `tests.test_acg_discover_import`.
 
@@ -61,7 +65,7 @@ ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json
 
 Harbor / Terminal-Bench path picker: [`integrations/TERMINAL_BENCH_COMPOSE.md`](../../integrations/TERMINAL_BENCH_COMPOSE.md). Terminal-Bench-only sketches: [`../terminal-bench/README.md`](../terminal-bench/README.md).
 
-**Importer count:** 50 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
+**Importer count:** 51 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
 
 **Ship gate:** after import, `tracebench discover-ship-gate` — see [`integrations/DISCOVER_SHIP_COMPOSE.md`](../../integrations/DISCOVER_SHIP_COMPOSE.md).
 
