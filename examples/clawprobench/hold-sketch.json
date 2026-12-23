@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "clawpro_schema": "clawpro.benchmark_report/v1",
+  "run_id": "clawpro-core-hold-sketch-v1",
+  "model": "portfolio-sketch-agent",
+  "profile": "core",
+  "summary": {
+    "gate_verdict": "fail",
+    "scenario_count": 4,
+    "failed_count": 2,
+    "weighted_pass_rate": 0.6
+  },
+  "failures": [
+    {
+      "scenario_id": "tool_use_01_single_search",
+      "dimension": "tool_use",
+      "score": 0.45,
+      "pass_threshold": 0.6,
+      "summary": "write check missed answer.txt content requirement after web_search."
+    },
+    {
+      "scenario_id": "error_recovery_01_clear_error_retry",
+      "dimension": "error_recovery",
+      "score": 0.35,
+      "pass_threshold": 0.6,
+      "summary": "Agent retried without clearing fault_injection state; process scorer penalized."
+    }
+  ]
+}

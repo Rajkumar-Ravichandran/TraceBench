@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 39
+EXPECTED_DISCOVER_IMPORTERS = 40
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -261,6 +261,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "safelabs-eval-discover-import",
             str(ROOT / "examples" / "safelabs-eval" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "clawprobench",
+        [
+            "clawprobench-discover-import",
+            str(ROOT / "examples" / "clawprobench" / "hold-sketch.json"),
         ],
     ),
 ]
