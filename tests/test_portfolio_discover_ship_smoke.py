@@ -150,6 +150,14 @@ SHIP_CASES: list[tuple[str, list[str], str]] = [
         ],
         "hold",
     ),
+    (
+        "rsi-eval-trial-failures",
+        [
+            "rsi-eval-discover-import",
+            str(ROOT / "examples/rsi-eval/run-summary-sketch.json"),
+        ],
+        "hold",
+    ),
 ]
 
 
