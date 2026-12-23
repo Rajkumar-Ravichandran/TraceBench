@@ -18,6 +18,8 @@ tracebench agent-crop-discover-import examples/agent-crop/events-sketch.jsonl \
 | `tool_churn` | High-confidence friction card (no LLM) |
 | Local JSONL only | No upload; CI uses sketch fixtures |
 
+Hub compose (row builder parity): agent-evals-lab [`AGENT_CROP_DISCOVER_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/AGENT_CROP_DISCOVER_COMPOSE.md). Pinned sketch: [`examples/agent-crop/events-sketch.jsonl`](../examples/agent-crop/events-sketch.jsonl).
+
 Compose with [`AGENT_TRACE.md`](AGENT_TRACE.md) (session) + `context-pr-evidence` (regression). Ledger: `github-portfolio/TREND_LEDGER.jsonl`.
 
 **Deferred:** Crop panel UI, npm plugin install, and skill sediments — document-only unless you adopt the host plugin locally.
