@@ -25,6 +25,11 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
         self.assertIn(str(EXPECTED_DISCOVER_IMPORTERS), text)
         self.assertNotIn("22 discover sketches", text)
 
+    def test_portfolio_evals_hub_compose_catalog(self) -> None:
+        text = (ROOT / "integrations" / "PORTFOLIO_EVALS.md").read_text(encoding="utf-8")
+        self.assertIn("DISCOVER_COMPOSE_CATALOG", text)
+        self.assertIn("**2** portfolio", text)
+
     def test_portfolio_relai_stack_lists_resolvelab(self) -> None:
         text = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
         self.assertIn("resolvelab-discover-import", text)
