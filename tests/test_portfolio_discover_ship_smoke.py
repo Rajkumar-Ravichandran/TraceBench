@@ -126,6 +126,14 @@ SHIP_CASES: list[tuple[str, list[str], str]] = [
         ],
         "hold",
     ),
+    (
+        "skillgrade-sub-threshold-task",
+        [
+            "skillgrade-discover-import",
+            str(ROOT / "examples/skillgrade/summary-sketch.json"),
+        ],
+        "hold",
+    ),
 ]
 
 
