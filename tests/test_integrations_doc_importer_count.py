@@ -132,6 +132,11 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
         self.assertIn("AGENT_CROP_DISCOVER_COMPOSE.md", text)
         self.assertIn("events-sketch.jsonl", text)
 
+    def test_harbor_run_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "HARBOR_RUN_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("HARBOR_RUN_DISCOVER_COMPOSE.md", text)
+        self.assertIn("run-summary-sketch.json", text)
+
     def test_verdict_integration_compose_link(self) -> None:
         text = (ROOT / "integrations" / "VERDICT.md").read_text(encoding="utf-8")
         self.assertIn("VERDICT_DISCOVER_COMPOSE.md", text)
