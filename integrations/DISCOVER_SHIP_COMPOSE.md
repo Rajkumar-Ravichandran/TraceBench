@@ -20,4 +20,4 @@ Logic mirrors `dsal.relai_discover_ship_receipt.grade_relai_discover_for_ship` (
 3. `discover-ship-gate` — release-shaped decision without LLM judges.
 4. ds-decision causal / abstain simulators — ground truth for *when* agents should abstain ([`TRACE_DISCOVER_COMPOSE`](https://github.com/Rajkumar-Ravichandran/ds-decision-agents/blob/main/docs/integrations/TRACE_DISCOVER_COMPOSE.md)).
 
-Tests: `tests.test_discover_ship_gate`, `tests.test_portfolio_discover_smoke` (**22** portable importers), `tests.test_portfolio_discover_ship_smoke` (compose contracts + harbor/inspect/langextract **hold**). CI: `.github/workflows/portfolio-discover-ship.yml`.
+Tests: `tests.test_discover_ship_gate`, `tests.test_portfolio_discover_smoke` (**26** portable importers), `tests.test_portfolio_discover_ship_smoke` (compose contracts + harbor/inspect/langextract **hold**). CI: `.github/workflows/portfolio-discover-ship.yml`.

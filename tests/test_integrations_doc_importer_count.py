@@ -37,6 +37,11 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
         text = (ROOT / "integrations" / "TRACELY_DISCOVER.md").read_text(encoding="utf-8")
         self.assertIn("tracely-discover-import", text)
 
+    def test_discover_ship_compose_importer_count(self) -> None:
+        text = (ROOT / "integrations" / "DISCOVER_SHIP_COMPOSE.md").read_text(encoding="utf-8")
+        self.assertIn(f"**{EXPECTED_DISCOVER_IMPORTERS}**", text)
+        self.assertNotIn("**22**", text)
+
 
 if __name__ == "__main__":
     unittest.main()
