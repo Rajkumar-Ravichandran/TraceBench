@@ -19,4 +19,6 @@ tracebench frontier-harness-discover-import examples/frontier-harness/run-summar
 
 Pair with `harness-import-harbor-paired` / `harness-benchmark` ([ROLLER.md](ROLLER.md), [WEBSITE_BENCH.md](WEBSITE_BENCH.md)).
 
+Hub compose (row builder parity): agent-evals-lab [`FRONTIER_HARNESS_DISCOVER_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/FRONTIER_HARNESS_DISCOVER_COMPOSE.md). Pinned sketch: [`examples/frontier-harness/run-summary-sketch.json`](../examples/frontier-harness/run-summary-sketch.json).
+
 Ledger: `github-portfolio/TREND_LEDGER.jsonl`.

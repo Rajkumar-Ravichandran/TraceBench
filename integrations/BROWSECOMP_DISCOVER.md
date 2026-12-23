@@ -21,4 +21,6 @@ tracebench browsecomp-discover-import examples/browsecomp/summary-sketch.json \
   --json-out /tmp/browsecomp-discover.json
 ```
 
+Hub compose (row builder parity): agent-evals-lab [`BROWSECOMP_DISCOVER_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/BROWSECOMP_DISCOVER_COMPOSE.md). Pinned sketch: [`examples/browsecomp/summary-sketch.json`](../examples/browsecomp/summary-sketch.json).
+
 Sketch index: [`examples/portable-discover/README.md`](../examples/portable-discover/README.md).
