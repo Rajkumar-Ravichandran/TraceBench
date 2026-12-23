@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "run_id": "waza-hold-sketch-v1",
+  "eval_name": "code-explainer-eval",
+  "skill": "code-explainer",
+  "model": "gpt-4o",
+  "summary": {
+    "total_tests": 4,
+    "failed_tests": 2,
+    "aggregate_score": 64
+  },
+  "failures": [
+    {
+      "test_id": "tc-sql-window",
+      "status": "failed",
+      "failure_kind": "grader_threshold",
+      "summary": "behavior grader score 0.62 below threshold 0.80 on SQL window explanation."
+    },
+    {
+      "test_id": "tc-trigger-false-positive",
+      "status": "error",
+      "failure_kind": "trigger_miss",
+      "summary": "Skill did not activate on benign comment-only prompt (trigger_accuracy metric)."
+    }
+  ]
+}
