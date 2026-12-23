@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "lf_schema": "langfuse.score_rollup/v1",
+  "run_id": "langfuse-hold-sketch-v1",
+  "project_label": "agent-support-prod-sketch",
+  "trace_filter_label": "release-candidate-window",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_pass_rate_milli": 850,
+    "score_count": 3,
+    "scores_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "score_results": [
+    {
+      "score_name": "faithfulness",
+      "samples_required": 20,
+      "samples_observed": 20,
+      "pass_count": 18,
+      "pass_rate_milli": 900,
+      "passed": true
+    },
+    {
+      "score_name": "tool_success",
+      "samples_required": 20,
+      "samples_observed": 20,
+      "pass_count": 14,
+      "pass_rate_milli": 700,
+      "passed": false,
+      "gap_verdict": "pass_rate_floor",
+      "failure_summary": "Tool-call success rate dipped below 850 milli on the RC trace window."
+    },
+    {
+      "score_name": "latency_slo",
+      "samples_required": 20,
+      "samples_observed": 12,
+      "pass_count": 11,
+      "pass_rate_milli": 916,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only twelve scored spans in the filter window; twenty required before ship."
+    }
+  ]
+}
