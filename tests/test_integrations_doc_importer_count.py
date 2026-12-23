@@ -67,6 +67,21 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
         self.assertIn("HARNESS_EVAL_DISCOVER_COMPOSE.md", text)
         self.assertIn("verdict-sketch.json", text)
 
+    def test_claw_eval_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "CLAW_EVAL.md").read_text(encoding="utf-8")
+        self.assertIn("CLAW_EVAL_DISCOVER_COMPOSE.md", text)
+        self.assertIn("pass3-summary-sketch.json", text)
+
+    def test_tau2_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "TAU2_BENCH.md").read_text(encoding="utf-8")
+        self.assertIn("TAU2_DISCOVER_COMPOSE.md", text)
+        self.assertIn("run-summary-sketch.json", text)
+
+    def test_dab_discover_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "DAB_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("DAB_DISCOVER_COMPOSE.md", text)
+        self.assertIn("summary-sketch.json", text)
+
     def test_discover_ship_compose_importer_count(self) -> None:
         text = (ROOT / "integrations" / "DISCOVER_SHIP_COMPOSE.md").read_text(encoding="utf-8")
         self.assertIn(f"**{EXPECTED_DISCOVER_IMPORTERS}**", text)

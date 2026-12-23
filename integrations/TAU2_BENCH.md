@@ -18,6 +18,8 @@ tracebench tau2-discover-import examples/tau2/run-summary-sketch.json \
   --json-out /tmp/tau2-discover.json
 ```
 
+Hub compose (row builder parity): agent-evals-lab [`TAU2_DISCOVER_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/TAU2_DISCOVER_COMPOSE.md). Pinned sketch: [`examples/tau2/run-summary-sketch.json`](../examples/tau2/run-summary-sketch.json).
+
 Compose with `context-benchmark` on warehouse tool-output cases ([KGA_TOOL_OUTPUT.md](KGA_TOOL_OUTPUT.md)) and [PORTFOLIO_RELAI_STACK.md](PORTFOLIO_RELAI_STACK.md).
 
 Ledger: `github-portfolio/TREND_LEDGER.jsonl`.

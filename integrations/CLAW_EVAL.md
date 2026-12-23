@@ -25,4 +25,6 @@ tracebench claw-eval-discover-import examples/claw-eval/pass3-summary-sketch.jso
 
 Sketch shape: per-task `pass_cubed`, `trial_successes`, optional `failure_reason` (`examples/claw-eval/pass3-summary-sketch.json`).
 
+Hub compose (row builder parity): agent-evals-lab [`CLAW_EVAL_DISCOVER_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/CLAW_EVAL_DISCOVER_COMPOSE.md). Pinned sketch: [`examples/claw-eval/pass3-summary-sketch.json`](../examples/claw-eval/pass3-summary-sketch.json).
+
 Ledger: `github-portfolio/TREND_LEDGER.jsonl`. Related: [WEBSITE_BENCH.md](WEBSITE_BENCH.md) Harbor imports.
