@@ -92,6 +92,7 @@ flowchart LR
   LaD["laminar-discover-import"] --> DISC
   HeD["helicone-discover-import"] --> DISC
   AeD["autoevals-discover-import"] --> DISC
+  LsD["langsmith-discover-import"] --> DISC
 ```
 
 Optional offline discover: [AutoFA](AUTOFA.md) failure cards and [agent-crop](AGENT_CROP.md) local `events.jsonl` friction map into the same audit JSON as pinned `context-relai-export`.
