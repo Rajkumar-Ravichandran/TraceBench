@@ -80,6 +80,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../phoenix/hold-sketch.json`](../phoenix/hold-sketch.json) | `phoenix-discover-import` | [PHOENIX_DISCOVER.md](../../integrations/PHOENIX_DISCOVER.md) |
 | [`../deepeval/hold-sketch.json`](../deepeval/hold-sketch.json) | `deepeval-discover-import` | [DEEPEVAL_DISCOVER.md](../../integrations/DEEPEVAL_DISCOVER.md) |
 | [`../trulens/hold-sketch.json`](../trulens/hold-sketch.json) | `trulens-discover-import` | [TRULENS_DISCOVER.md](../../integrations/TRULENS_DISCOVER.md) |
+| [`../openlit/hold-sketch.json`](../openlit/hold-sketch.json) | `openlit-discover-import` | [OPENLIT_DISCOVER.md](../../integrations/OPENLIT_DISCOVER.md) |
 
 ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json`](../acg/summary-portfolio.json), same CLI) — covered by `tests.test_acg_discover_import`.
 
