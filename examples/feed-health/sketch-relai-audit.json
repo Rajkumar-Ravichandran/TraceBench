@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "producer": "alerts.feed-health-relai-export",
+  "gate_status": "fail",
+  "relai_discover_hint": "Pair with TraceBench context-relai-export on tool-output benchmarks; this bundle is feed-metadata only.",
+  "findings": [
+    {
+      "id": "gate-acled-min_configured_observations-0",
+      "kind": "risk",
+      "pattern": "min_configured_observations",
+      "source_id": "acled",
+      "confidence": "high",
+      "mechanism": "Feed sweep metadata violated pinned regression gate",
+      "excerpts": [
+        {
+          "role": "gate_metadata",
+          "redacted_text": "{\"check\":\"min_configured_observations\",\"source\":\"acled\",\"minimum\":3,\"maximum\":null,\"actual\":0}"
+        }
+      ],
+      "source": "alerts.feed_health_gates"
+    }
+  ],
+  "priority_shortlist": [
+    "gate-acled-min_configured_observations-0"
+  ],
+  "open_questions": []
+}
