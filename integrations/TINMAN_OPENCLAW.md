@@ -19,4 +19,6 @@ tracebench tinman-openclaw-discover-import examples/tinman-openclaw/report-sketc
 
 Pair with [PORTFOLIO_RELAI_STACK.md](PORTFOLIO_RELAI_STACK.md) and session friction imports ([AGENT_CROP.md](AGENT_CROP.md)).
 
+Hub compose (row builder parity): agent-evals-lab [`TINMAN_OPENCLAW_DISCOVER_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/TINMAN_OPENCLAW_DISCOVER_COMPOSE.md). Pinned sketch: [`examples/tinman-openclaw/report-sketch.json`](../examples/tinman-openclaw/report-sketch.json).
+
 Ledger: `github-portfolio/TREND_LEDGER.jsonl`.
