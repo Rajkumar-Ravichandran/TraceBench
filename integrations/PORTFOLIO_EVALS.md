@@ -74,6 +74,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | ClawBench live-site browser tasks | [CLAWBENCH_DISCOVER.md](CLAWBENCH_DISCOVER.md) | `clawbench-discover-import` (request-check + judge rollup) |
 | PandaProbe trace eval runs | [PANDAPROBE_DISCOVER.md](PANDAPROBE_DISCOVER.md) | `pandaprobe-discover-import` (eval-run metric rollup) |
 | TraceRoot offline evaluate() runs | [TRACEROOT_DISCOVER.md](TRACEROOT_DISCOVER.md) | `traceroot-discover-import` (scorer-threshold vs case-error rollup) |
+| agent-strace PR session review | [AGENTSTRACE_DISCOVER.md](AGENTSTRACE_DISCOVER.md) | `agentstrace-discover-import` (five-dimension review rollup) |
 
 ## Local smoke (CI mirror)
 
@@ -102,7 +103,7 @@ tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch
 tracebench cloudflare-security-audit-import examples/cloudflare-security-audit/findings-sketch.json --json-out /tmp/cloudflare-security-discover.json
 tracebench verdict-discover-import examples/verdict/summary-sketch.json --json-out /tmp/verdict-discover.json
 tracebench abstain-discover-import examples/abstain/summary-sketch.json --json-out /tmp/abstain-discover.json
-# unittest: tests.test_portfolio_discover_smoke (56 offline discover-import rows; examples/portable-discover/README.md)
+# unittest: tests.test_portfolio_discover_smoke (57 offline discover-import rows; examples/portable-discover/README.md)
 # unittest: tests.test_discover_ship_gate (discover-ship-gate CLI; DISCOVER_SHIP_COMPOSE.md)
 ```
 
