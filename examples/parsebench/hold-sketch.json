@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "run_id": "parsebench-hold-sketch-v1",
+  "pipeline_name": "sketch-llamaparse-v2",
+  "board": "v2",
+  "summary": {
+    "next_score_pct": 58,
+    "failed_dimensions": 2,
+    "total_dimensions": 6
+  },
+  "failures": [
+    {
+      "dimension": "tables",
+      "score_pct": 42,
+      "failure_kind": "dimension_below_threshold",
+      "summary": "Table structure GRITS composite below chartship threshold on financial table subset."
+    },
+    {
+      "dimension": "charts",
+      "score_pct": 51,
+      "failure_kind": "rule_pass_rate_low",
+      "summary": "Chart rule pass rate trailed text and layout dimensions on the combined next score."
+    }
+  ]
+}
