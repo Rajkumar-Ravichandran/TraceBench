@@ -57,6 +57,7 @@ flowchart LR
   ADJ["agentdojo-discover-import"] --> DISC
   PB["pinchbench-discover-import"] --> DISC
   SLW["seclaw-discover-import"] --> DISC
+  ADR["adr-detector-discover-import"] --> DISC
 ```
 
 Optional offline discover: [AutoFA](AUTOFA.md) failure cards and [agent-crop](AGENT_CROP.md) local `events.jsonl` friction map into the same audit JSON as pinned `context-relai-export`.
