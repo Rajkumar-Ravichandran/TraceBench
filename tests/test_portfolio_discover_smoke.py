@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 68
+EXPECTED_DISCOVER_IMPORTERS = 69
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -464,6 +464,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "langfuse-discover-import",
             str(ROOT / "examples" / "langfuse" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "opik",
+        [
+            "opik-discover-import",
+            str(ROOT / "examples" / "opik" / "hold-sketch.json"),
         ],
     ),
 ]
