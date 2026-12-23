@@ -336,9 +336,15 @@ def render_context_mode_html(report: dict[str, Any]) -> str:
         f'<td>{row["minimum_case_median"]:,.2f}</td><td>{row["maximum_case_median"]:,.2f}</td></tr>'
         for row in summary["metric_summary_by_group"]
     )
+    def _byte_saving_cell(row: dict) -> str:
+        weighted = row["byte_saving_weighted_by_raw_bytes"]
+        if weighted is None:
+            return "Not measured"
+        return f"{weighted:.1%}"
+
     byte_rows = "".join(
         f'<tr><td>{html.escape(row["group"])}</td><td>{row["byte_comparison_case_count"]:,}</td>'
-        f'<td>{"Not measured" if row["byte_saving_weighted_by_raw_bytes"] is None else f"{row["byte_saving_weighted_by_raw_bytes"]:.1%}"}</td>'
+        f'<td>{_byte_saving_cell(row)}</td>'
         f'<td>{row["negative_saving_case_count"]:,}</td></tr>'
         for row in summary["byte_saving_by_group"]
     )
