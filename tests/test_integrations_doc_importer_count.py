@@ -10,7 +10,9 @@ from tests.test_portfolio_discover_smoke import EXPECTED_DISCOVER_IMPORTERS
 ROOT = Path(__file__).resolve().parents[1]
 
 # Locked for portfolio_weekly_tick.sh (unittest tests.test_integrations_doc_importer_count).
-EXPECTED_INTEGRATION_DOC_TEST_METHODS = 41
+EXPECTED_INTEGRATION_DOC_TEST_METHODS = 43
+EXPECTED_HUB_TREND_COMPOSE_GUIDES = 20
+EXPECTED_HUB_MANIFEST_SKETCHES = 30
 
 
 class IntegrationsDocImporterCountTests(unittest.TestCase):
@@ -39,8 +41,8 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
     def test_portfolio_evals_hub_compose_catalog(self) -> None:
         text = (ROOT / "integrations" / "PORTFOLIO_EVALS.md").read_text(encoding="utf-8")
         self.assertIn("DISCOVER_COMPOSE_CATALOG", text)
-        self.assertIn("**19** trend", text)
-        self.assertIn("**29** sketch", text)
+        self.assertIn(f"**{EXPECTED_HUB_TREND_COMPOSE_GUIDES}** trend", text)
+        self.assertIn(f"**{EXPECTED_HUB_MANIFEST_SKETCHES}** sketch", text)
         self.assertIn("**4** portfolio", text)
         self.assertIn("DISCOVER_SHIP_MANIFEST_INDEX", text)
         self.assertIn("portfolio_goal_verify.sh", text)
@@ -230,8 +232,8 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
         self.assertIn("DISCOVER_COMPOSE_CATALOG", text)
         self.assertIn("DISCOVER_SHIP_MANIFEST_INDEX.md", text)
         self.assertIn("**4** portfolio", text)
-        self.assertIn("**19** trend", text)
-        self.assertIn("**29**", text)
+        self.assertIn(f"**{EXPECTED_HUB_TREND_COMPOSE_GUIDES}** trend", text)
+        self.assertIn(f"**{EXPECTED_HUB_MANIFEST_SKETCHES}**", text)
         self.assertIn("portfolio_goal_verify.sh", text)
         self.assertIn("**12** pytest", text)
         self.assertIn("test_portfolio_goal_verify_contract", text)
