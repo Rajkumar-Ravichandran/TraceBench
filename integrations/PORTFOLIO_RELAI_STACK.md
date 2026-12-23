@@ -88,6 +88,7 @@ flowchart LR
   DeD["deepeval-discover-import"] --> DISC
   TlD["trulens-discover-import"] --> DISC
   OlD["openlit-discover-import"] --> DISC
+  OlmD["openllmetry-discover-import"] --> DISC
   MlD["mlflow-discover-import"] --> DISC
   LaD["laminar-discover-import"] --> DISC
   HeD["helicone-discover-import"] --> DISC

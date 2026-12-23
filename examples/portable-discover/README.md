@@ -89,6 +89,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../ragas/hold-sketch.json`](../ragas/hold-sketch.json) | `ragas-discover-import` | [RAGAS_DISCOVER.md](../../integrations/RAGAS_DISCOVER.md) |
 | [`../promptfoo/hold-sketch.json`](../promptfoo/hold-sketch.json) | `promptfoo-discover-import` | [PROMPTFOO_DISCOVER.md](../../integrations/PROMPTFOO_DISCOVER.md) |
 | [`../judgeval/hold-sketch.json`](../judgeval/hold-sketch.json) | `judgeval-discover-import` | [JUDGEVAL_DISCOVER.md](../../integrations/JUDGEVAL_DISCOVER.md) |
+| [`../openllmetry/hold-sketch.json`](../openllmetry/hold-sketch.json) | `openllmetry-discover-import` | [OPENLLMETRY_DISCOVER.md](../../integrations/OPENLLMETRY_DISCOVER.md) |
 
 ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json`](../acg/summary-portfolio.json), same CLI) — covered by `tests.test_acg_discover_import`.
 
