@@ -10,6 +10,7 @@ from pathlib import Path
 from . import __version__
 from .abstain_discover_import import relai_audit_from_abstain_summary
 from .acg_discover_import import relai_audit_from_acg_summary
+from .aec_discover_import import relai_audit_from_aec_bundle
 from .agent_crop_discover_import import relai_audit_from_agent_crop_events
 from .agent_skills_eval_discover_import import relai_audit_from_agent_skills_eval_report
 from .archive_benchmark import evaluate_archive_benchmark, render_archive_html
@@ -419,6 +420,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     tracerecheck_discover.add_argument("report", type=Path)
     tracerecheck_discover.add_argument("--json-out", type=Path, required=True)
+
+    aec_discover = commands.add_parser(
+        "aec-discover-import",
+        help="convert portable Agent Eval Contract bundle JSON into RELAI discover audit",
+    )
+    aec_discover.add_argument("report", type=Path)
+    aec_discover.add_argument("--json-out", type=Path, required=True)
 
     rsi_eval_discover = commands.add_parser(
         "rsi-eval-discover-import",
@@ -1455,6 +1463,33 @@ def main(argv: list[str] | None = None) -> int:
                     f"cannot read tracerecheck recheck report {args.report}: {exc}"
                 ) from exc
             audit = relai_audit_from_tracerecheck_recheck(raw)
+            payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(
+                    f"cannot write relai audit {args.json_out}: {reason}"
+                ) from exc
+            print(json.dumps({
+                "status": "ok",
+                "gate_status": audit["gate_status"],
+                "findings": len(audit["findings"]),
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
+        if args.command == "aec-discover-import":
+            _validate_output_paths(args.json_out, None, None, {"report": args.report})
+            try:
+                raw = json.loads(
+                    args.report.read_text(encoding="utf-8"),
+                    object_pairs_hook=reject_duplicate_keys,
+                )
+            except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
+                raise InputError(
+                    f"cannot read agent eval contract bundle {args.report}: {exc}"
+                ) from exc
+            audit = relai_audit_from_aec_bundle(raw)
             payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
             try:
                 write_atomic(args.json_out, payload)
