@@ -1,0 +1,23 @@
+{
+  "benchmark_id": "harness-eval:fix-login-bug:harness-eval-verdict-sketch-v1",
+  "findings": [
+    {
+      "confidence": "high",
+      "excerpts": [
+        {
+          "redacted_text": "task=fix-login-bug; evaluator=token-budget; target=agent/candidate-sketch; usage.outputTokens exceeded configured max",
+          "role": "failure_evidence"
+        }
+      ],
+      "id": "token-budget",
+      "kind": "risk",
+      "mechanism": "Portable harness eval verdict import (offline); declarative eval specs run outside TraceBench CI.",
+      "pattern": "harness-eval:fix-login-bug",
+      "source": "tracebench.harness-eval-verdict-discover-import"
+    }
+  ],
+  "gate_status": "fail",
+  "producer": "tracebench.harness-eval-verdict-discover-import",
+  "relai_discover_hint": "Map declarative harness eval verdict JSON to discover; full replay/eval CLIs stay outside CI.",
+  "schema_version": 1
+}
