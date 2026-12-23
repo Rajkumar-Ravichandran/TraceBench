@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "relai_loop_schema": "relai_loop.compare_report/v1",
+  "run_id": "relai-loop-hold-sketch-v1",
+  "baseline_label": "baseline-main",
+  "candidate_label": "candidate-c1",
+  "summary": {
+    "gate_verdict": "fail",
+    "compared_tests": 3,
+    "regression_count": 2,
+    "warning_count": 2
+  },
+  "failures": [
+    {
+      "test": "tests/orders",
+      "observed_change": "lower",
+      "delta": -0.25,
+      "baseline_mean": 0.75,
+      "candidate_mean": 0.5,
+      "summary": "Candidate mean dropped below relai.toml pass_mark after worktree pairing."
+    },
+    {
+      "test": "tests/refunds",
+      "observed_change": "lower",
+      "delta": -0.4,
+      "baseline_mean": 0.9,
+      "candidate_mean": 0.5,
+      "summary": "Looks-up-order scorer regressed while judge spend warnings fired."
+    }
+  ]
+}
