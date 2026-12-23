@@ -1,0 +1,20 @@
+{
+  "bundle_id": "aec-verify-gap-hold-v1",
+  "eval_failures": [
+    {
+      "failure_id": "failure-login-flow-001",
+      "failure_types": [
+        "verification_gap"
+      ],
+      "summary": "The first run checked the happy path but skipped the failed-auth redirect case."
+    }
+  ],
+  "eval_run": {
+    "final_status": "failure",
+    "harness": "pytest",
+    "model": "gpt-5",
+    "run_id": "run-login-flow-001",
+    "task_id": "task-login-flow-001"
+  },
+  "schema_version": 1
+}

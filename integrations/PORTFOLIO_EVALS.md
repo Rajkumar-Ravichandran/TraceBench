@@ -45,6 +45,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | ResolveLab fault desks | [RESOLVELAB_DISCOVER.md](RESOLVELAB_DISCOVER.md) | `resolvelab-discover-import` (portable casedesk episode grades) |
 | Tracely regression gate | [TRACELY_DISCOVER.md](TRACELY_DISCOVER.md) | `tracely-discover-import` (portable CI gate manifest) |
 | TraceRecheck release manifest | [TRACERECHECK_DISCOVER.md](TRACERECHECK_DISCOVER.md) | `tracerecheck-discover-import` (portable recheck verdict) |
+| Agent Eval Contract bundle | [AEC_DISCOVER.md](AEC_DISCOVER.md) | `aec-discover-import` (eval_run + eval_failures) |
 
 ## Local smoke (CI mirror)
 
