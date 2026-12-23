@@ -10,7 +10,7 @@ tracebench resolvelab-discover-import examples/resolvelab/episode-summary-sketch
 tracebench discover-ship-gate /tmp/resolvelab-discover.json
 ```
 
-Sketch with `false_success` / `spurious_escalation` rows → **hold**. Hub compose: agent-evals-lab `compose_resolvelab_discover_stack.py`.
+Sketch with `false_success` / `spurious_escalation` rows → **hold**. Hub compose: agent-evals-lab [`RESOLVELAB_DISCOVER_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/RESOLVELAB_DISCOVER_COMPOSE.md) (`compose_resolvelab_discover_stack.py`). Pinned sketch: [`examples/resolvelab/episode-summary-sketch.json`](../examples/resolvelab/episode-summary-sketch.json).
 
 ## Portable summary (`schema_version` 1)
 
