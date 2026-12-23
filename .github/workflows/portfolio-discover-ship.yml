@@ -1,0 +1,35 @@
+name: Portfolio discover-ship smoke
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/tracebench/**"
+      - "examples/**"
+      - "tests/test_discover_ship_gate.py"
+      - "tests/test_portfolio_discover_ship_smoke.py"
+      - ".github/workflows/portfolio-discover-ship.yml"
+  pull_request:
+    paths:
+      - "src/tracebench/**"
+      - "examples/**"
+      - "tests/test_discover_ship_gate.py"
+      - "tests/test_portfolio_discover_ship_smoke.py"
+      - ".github/workflows/portfolio-discover-ship.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  discover-ship-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install TraceBench + pytest
+        run: pip install -e ".[test]"
+      - name: discover-ship-gate regression
+        run: |
+          python -m pytest tests/test_discover_ship_gate.py tests/test_portfolio_discover_ship_smoke.py -q
