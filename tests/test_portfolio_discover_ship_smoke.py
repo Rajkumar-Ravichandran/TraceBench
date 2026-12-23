@@ -190,6 +190,14 @@ SHIP_CASES: list[tuple[str, list[str], str]] = [
         ],
         "hold",
     ),
+    (
+        "tinman-openclaw-attack-failures",
+        [
+            "tinman-openclaw-discover-import",
+            str(ROOT / "examples/tinman-openclaw/report-sketch.json"),
+        ],
+        "hold",
+    ),
 ]
 
 
