@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "ae_schema": "agentenv.task_eval_rollup/v1",
+  "run_id": "agentenv-hold-sketch-v1",
+  "bundle_id": "hf://scaleapi/agentenv-example@main/bundles/hello-sketch",
+  "runner_label": "agent-env run hello-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "task_count": 3,
+    "passed_tasks": 1,
+    "episode_shortfall_count": 1
+  },
+  "task_results": [
+    {
+      "task_id": "hello__built-in",
+      "passed": true,
+      "episodes_planned": 1,
+      "episodes_completed": 1,
+      "verifier_pass_threshold": 1.0,
+      "verifier_score": 1.0
+    },
+    {
+      "task_id": "web-proxy__verifier-regression",
+      "passed": false,
+      "episodes_planned": 2,
+      "episodes_completed": 2,
+      "verifier_pass_threshold": 0.8,
+      "verifier_score": 0.35,
+      "gap_verdict": "verifier_fail",
+      "failure_summary": "Task verifier reward below threshold after proxy replay."
+    },
+    {
+      "task_id": "plugins__missing-wheel",
+      "passed": false,
+      "episodes_planned": 1,
+      "episodes_completed": 0,
+      "verifier_pass_threshold": 1.0,
+      "gap_verdict": "plugin_missing",
+      "failure_summary": "Card-listed plugin agentenv-example>=9.9 not installed before bundle run."
+    }
+  ]
+}
