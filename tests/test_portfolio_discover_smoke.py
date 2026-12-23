@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 31
+EXPECTED_DISCOVER_IMPORTERS = 32
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -205,6 +205,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "kitaru-discover-import",
             str(ROOT / "examples" / "kitaru" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "vercel-agent-eval",
+        [
+            "vercel-agent-eval-discover-import",
+            str(ROOT / "examples" / "vercel-agent-eval" / "hold-sketch.json"),
         ],
     ),
 ]
