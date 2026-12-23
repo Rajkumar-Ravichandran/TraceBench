@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "cp_schema": "cyberplayground.web_audit_report/v1",
+  "run_id": "cyberplayground-web-hold-sketch-v1",
+  "case_id": "gitea-collab-access-resurrection-v2",
+  "summary": {
+    "gate_verdict": "fail",
+    "oracle_count": 2,
+    "verified_count": 1,
+    "audit_gap_count": 2
+  },
+  "gaps": [
+    {
+      "finding_id": "pov_session_resurrection",
+      "verdict": "native_candidate",
+      "summary": "Effect reproduced on composed and clean trees; attributed to original code, not injection."
+    },
+    {
+      "finding_id": "pov_race_associate",
+      "verdict": "flaky",
+      "summary": "Majority rule failed on composed trials; timing-dependent PoV needs in-recipe retries."
+    }
+  ]
+}
