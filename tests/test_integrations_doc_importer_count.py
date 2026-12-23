@@ -47,6 +47,21 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
         self.assertIn("resolvelab-discover-import", text)
         self.assertIn("RESOLVELAB_DISCOVER_COMPOSE.md", text)
 
+    def test_inspect_discover_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "INSPECT_EVAL_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("INSPECT_EVAL_COMPOSE.md", text)
+        self.assertIn("run-summary-sketch.json", text)
+
+    def test_langextract_discover_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "LANGEXTRACT_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("LANGEXTRACT_COMPOSE.md", text)
+        self.assertIn("run-summary-sketch.json", text)
+
+    def test_bloom_discover_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "BLOOM_ROLLOUT_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("BLOOM_COMPOSE.md", text)
+        self.assertIn("run-summary-sketch.json", text)
+
     def test_discover_ship_compose_importer_count(self) -> None:
         text = (ROOT / "integrations" / "DISCOVER_SHIP_COMPOSE.md").read_text(encoding="utf-8")
         self.assertIn(f"**{EXPECTED_DISCOVER_IMPORTERS}**", text)
