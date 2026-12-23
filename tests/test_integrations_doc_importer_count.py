@@ -28,7 +28,9 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
     def test_portfolio_evals_hub_compose_catalog(self) -> None:
         text = (ROOT / "integrations" / "PORTFOLIO_EVALS.md").read_text(encoding="utf-8")
         self.assertIn("DISCOVER_COMPOSE_CATALOG", text)
-        self.assertIn("**2** portfolio", text)
+        self.assertIn("**4** portfolio", text)
+        self.assertIn("DISCOVER_SHIP_MANIFEST_INDEX", text)
+        self.assertIn("portfolio_goal_verify.sh", text)
 
     def test_portfolio_relai_stack_lists_resolvelab(self) -> None:
         text = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
