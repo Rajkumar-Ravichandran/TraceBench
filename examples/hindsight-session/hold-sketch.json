@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "hindsight_session_schema": "hindsight.session_gate/v1",
+  "run_id": "hindsight-session-hold-sketch-v1",
+  "session_id": "synthetic-session-hold",
+  "summary": {
+    "gate_verdict": "fail",
+    "thought_count": 4,
+    "outdated_count": 1,
+    "used_count": 1
+  },
+  "failures": [
+    {
+      "thought_seq": 3,
+      "verdict": "outdated",
+      "summary": "Agent-reported outdated memory preference; stale recall risk before shipping memory writes."
+    }
+  ]
+}
