@@ -158,6 +158,14 @@ SHIP_CASES: list[tuple[str, list[str], str]] = [
         ],
         "hold",
     ),
+    (
+        "dab-query-validation-failures",
+        [
+            "dab-discover-import",
+            str(ROOT / "examples/dab/summary-sketch.json"),
+        ],
+        "hold",
+    ),
 ]
 
 
