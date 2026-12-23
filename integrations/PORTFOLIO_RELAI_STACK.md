@@ -76,6 +76,7 @@ flowchart LR
   H2D["harness2-discover-import"] --> DISC
   ShanD["shannon-discover-import"] --> DISC
   WbD["websitebench-discover-import"] --> DISC
+  IfD["ifixai-discover-import"] --> DISC
 ```
 
 Optional offline discover: [AutoFA](AUTOFA.md) failure cards and [agent-crop](AGENT_CROP.md) local `events.jsonl` friction map into the same audit JSON as pinned `context-relai-export`.
