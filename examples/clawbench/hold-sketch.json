@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "cb_schema": "clawbench.task_eval_rollup/v1",
+  "run_id": "clawbench-hold-sketch-v1",
+  "suite_label": "clawbench-v2-sketch",
+  "agent_label": "browser-agent-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "task_count": 3,
+    "passed_tasks": 1,
+    "request_check_fail_count": 2
+  },
+  "task_results": [
+    {
+      "task_id": "v2-042-travel-hotel-confirm",
+      "life_category": "travel",
+      "passed": true,
+      "evidence_layers_scored": 5,
+      "request_checks_passed": 4,
+      "request_checks_total": 4
+    },
+    {
+      "task_id": "v2-088-food-delivery-tip",
+      "life_category": "food",
+      "passed": false,
+      "evidence_layers_scored": 2,
+      "request_checks_passed": 1,
+      "request_checks_total": 3,
+      "gap_verdict": "request_check_fail",
+      "failure_summary": "Checkout request missing tip confirmation header on live site replay."
+    },
+    {
+      "task_id": "v2-101-jobs-apply-upload",
+      "life_category": "career",
+      "passed": false,
+      "evidence_layers_scored": 4,
+      "request_checks_passed": 2,
+      "request_checks_total": 3,
+      "gap_verdict": "judge_fail",
+      "failure_summary": "Trajectory judge scored below threshold despite partial request checks."
+    }
+  ]
+}
