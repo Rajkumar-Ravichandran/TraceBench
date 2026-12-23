@@ -26,6 +26,8 @@ Bundled demo: `examples/noca-events-demo.json` + `examples/noca-demo-suite.json`
 
 Importer checks event ordering, paired tool start/complete, and case ID hygiene. It drops prompts, screenshots, and raw task IDs from ATIF output. Missing events or partial exports are import failures—not silent passes. See README § NVIDIA NOCA for full rejection rules.
 
+Discover import: [NOCA_DISCOVER.md](NOCA_DISCOVER.md) (`noca-discover-import` on portable task-eval rollup).
+
 ## Portfolio fit
 
 Pairs with [knowledge-graph-data-agent](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent) warehouse context gates and [ds-decision-agents](https://github.com/Rajkumar-Ravichandran/ds-decision-agents) simulator exports: **computer-use** traces here, **decision / causal** simulators there—same TraceBench score/compare CLI.

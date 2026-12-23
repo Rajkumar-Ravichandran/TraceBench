@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 58
+EXPECTED_DISCOVER_IMPORTERS = 59
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -394,6 +394,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "agentrail-discover-import",
             str(ROOT / "examples" / "agentrail" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "noca",
+        [
+            "noca-discover-import",
+            str(ROOT / "examples" / "noca" / "hold-sketch.json"),
         ],
     ),
 ]
