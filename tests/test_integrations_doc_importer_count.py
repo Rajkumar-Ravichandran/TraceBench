@@ -10,9 +10,9 @@ from tests.test_portfolio_discover_smoke import EXPECTED_DISCOVER_IMPORTERS
 ROOT = Path(__file__).resolve().parents[1]
 
 # Locked for portfolio_weekly_tick.sh (unittest tests.test_integrations_doc_importer_count).
-EXPECTED_INTEGRATION_DOC_TEST_METHODS = 226
-EXPECTED_HUB_TREND_COMPOSE_GUIDES = 80
-EXPECTED_HUB_MANIFEST_SKETCHES = 90
+EXPECTED_INTEGRATION_DOC_TEST_METHODS = 229
+EXPECTED_HUB_TREND_COMPOSE_GUIDES = 82
+EXPECTED_HUB_MANIFEST_SKETCHES = 92
 
 
 class IntegrationsDocImporterCountTests(unittest.TestCase):
@@ -886,6 +886,19 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
     def test_evidently_integration_compose_link(self) -> None:
         text = (ROOT / "integrations" / "EVIDENTLY_DISCOVER.md").read_text(encoding="utf-8")
         self.assertIn("EVIDENTLY_DISCOVER_COMPOSE.md", text)
+
+    def test_openai_evals_discover_integration_doc(self) -> None:
+        text = (ROOT / "integrations" / "OPENAI_EVALS_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("openai-evals-discover-import", text)
+        self.assertIn("discover-ship-gate", text)
+
+    def test_portfolio_relai_stack_lists_openai_evals_discover(self) -> None:
+        text = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
+        self.assertIn("openai-evals-discover-import", text)
+
+    def test_openai_evals_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "OPENAI_EVALS_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("OPENAI_EVALS_DISCOVER_COMPOSE.md", text)
 
     def test_resolvelab_discover_integration_doc(self) -> None:
         text = (ROOT / "integrations" / "RESOLVELAB_DISCOVER.md").read_text(encoding="utf-8")

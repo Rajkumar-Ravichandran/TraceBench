@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "oe_schema": "openai_evals.registry_task_rollup/v1",
+  "run_id": "openai-evals-hold-sketch-v1",
+  "registry_name": "ship-gate-registry",
+  "suite_name": "agent-tool-loop-v3",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_pass_rate_milli": 850,
+    "task_count": 3,
+    "tasks_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "task_results": [
+    {
+      "task_key": "math-word-problems",
+      "samples_required": 30,
+      "samples_observed": 30,
+      "pass_count": 28,
+      "pass_rate_milli": 933,
+      "passed": true
+    },
+    {
+      "task_key": "sql-syntax-check",
+      "samples_required": 30,
+      "samples_observed": 30,
+      "pass_count": 12,
+      "pass_rate_milli": 400,
+      "passed": false,
+      "gap_verdict": "pass_rate_floor",
+      "failure_summary": "OpenAI Evals sql-syntax-check task pass rate fell below 850 milli on the suite run."
+    },
+    {
+      "task_key": "tool-arg-validity",
+      "samples_required": 30,
+      "samples_observed": 24,
+      "pass_count": 23,
+      "pass_rate_milli": 958,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only twenty-four Evals rows completed tool-arg-validity; thirty required before ship."
+    }
+  ]
+}
