@@ -9,3 +9,5 @@ tracebench discover-ship-gate /tmp/tracely-discover.json --json-out /tmp/ship-re
 ```
 
 Pair with **harness-eval-verdict** / **verdict** importers when combining multi-evaluator gates; use **rsi-lab** `gate-round` when the gate receipt should feed weekly hold receipts.
+
+Hub compose (row builder parity): agent-evals-lab [`TRACELY_DISCOVER_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/TRACELY_DISCOVER_COMPOSE.md). Pinned sketch: [`examples/tracely/gate-run-sketch.json`](../examples/tracely/gate-run-sketch.json).
