@@ -8,6 +8,7 @@ on:
       - "examples/**"
       - "tests/test_discover_ship_gate.py"
       - "tests/test_portfolio_discover_ship_smoke.py"
+      - "tests/test_portfolio_discover_smoke.py"
       - ".github/workflows/portfolio-discover-ship.yml"
   pull_request:
     paths:
@@ -15,6 +16,7 @@ on:
       - "examples/**"
       - "tests/test_discover_ship_gate.py"
       - "tests/test_portfolio_discover_ship_smoke.py"
+      - "tests/test_portfolio_discover_smoke.py"
       - ".github/workflows/portfolio-discover-ship.yml"
 
 permissions:
@@ -32,4 +34,6 @@ jobs:
         run: pip install -e ".[test]"
       - name: discover-ship-gate regression
         run: |
-          python -m pytest tests/test_discover_ship_gate.py tests/test_portfolio_discover_ship_smoke.py -q
+          python -m pytest tests/test_discover_ship_gate.py \
+            tests/test_portfolio_discover_ship_smoke.py \
+            tests/test_portfolio_discover_smoke.py -q
