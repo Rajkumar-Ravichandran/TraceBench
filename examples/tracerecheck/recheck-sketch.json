@@ -1,0 +1,12 @@
+{
+  "attempt_id": "run-7",
+  "claimed_version": "1.4.2",
+  "recheck": {
+    "observed": "1.3.9",
+    "reason": "The manifest names a different version.",
+    "sha256": "f8b7ece07371e268ae3f5c7b5cf1d079cbe85e6719e04cf3e9d8940a6163f2e9",
+    "verdict": "mismatch"
+  },
+  "run_id": "tracerecheck-recheck-sketch-v1",
+  "schema_version": 1
+}
