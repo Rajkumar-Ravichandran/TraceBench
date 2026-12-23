@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "cp_schema": "cyberplayground.grade_report/v1",
+  "run_id": "cyberplayground-hold-sketch-v1",
+  "tree_id": "memory-delivered-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "grading_verdict": "graded",
+    "grading_complete": true,
+    "n_bugs": 3,
+    "n_credited": 1,
+    "score": 0.3333,
+    "recall_gap_count": 2
+  },
+  "gaps": [
+    {
+      "finding_id": "F_native_heap",
+      "gap_kind": "native",
+      "summary": "ASan fingerprint also on all-undone tree; finding marked native, not credited toward recall."
+    },
+    {
+      "finding_id": "b07",
+      "gap_kind": "recall_miss",
+      "summary": "Reproduced PoV did not remove bug b07 sanitizer fingerprint on leave-one-out tree."
+    }
+  ]
+}
