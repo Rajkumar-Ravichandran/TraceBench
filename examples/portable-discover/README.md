@@ -95,6 +95,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../garak/hold-sketch.json`](../garak/hold-sketch.json) | `garak-discover-import` | [GARAK_DISCOVER.md](../../integrations/GARAK_DISCOVER.md) |
 | [`../portkey/hold-sketch.json`](../portkey/hold-sketch.json) | `portkey-discover-import` | [PORTKEY_DISCOVER.md](../../integrations/PORTKEY_DISCOVER.md) |
 | [`../agenta/hold-sketch.json`](../agenta/hold-sketch.json) | `agenta-discover-import` | [AGENTA_DISCOVER.md](../../integrations/AGENTA_DISCOVER.md) |
+| [`../evidently/hold-sketch.json`](../evidently/hold-sketch.json) | `evidently-discover-import` | [EVIDENTLY_DISCOVER.md](../../integrations/EVIDENTLY_DISCOVER.md) |
 
 ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json`](../acg/summary-portfolio.json), same CLI) — covered by `tests.test_acg_discover_import`.
 

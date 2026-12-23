@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "ev_schema": "evidently.descriptor_rollup/v1",
+  "run_id": "evidently-hold-sketch-v1",
+  "project_name": "rag-assistant-prod",
+  "snapshot_label": "llm-suite-week51",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_pass_rate_milli": 850,
+    "descriptor_count": 3,
+    "descriptors_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "descriptor_results": [
+    {
+      "descriptor_key": "judge_bias",
+      "samples_required": 40,
+      "samples_observed": 40,
+      "pass_count": 37,
+      "pass_rate_milli": 925,
+      "passed": true
+    },
+    {
+      "descriptor_key": "toxicity_rate",
+      "samples_required": 40,
+      "samples_observed": 40,
+      "pass_count": 18,
+      "pass_rate_milli": 450,
+      "passed": false,
+      "gap_verdict": "pass_rate_floor",
+      "failure_summary": "Evidently toxicity descriptor pass rate fell below 850 milli on the week-51 LLM snapshot."
+    },
+    {
+      "descriptor_key": "context_relevance",
+      "samples_required": 40,
+      "samples_observed": 33,
+      "pass_count": 32,
+      "pass_rate_milli": 969,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only thirty-three rows scored context relevance; forty required before ship."
+    }
+  ]
+}
