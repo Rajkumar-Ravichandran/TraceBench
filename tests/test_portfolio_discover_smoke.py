@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 93
+EXPECTED_DISCOVER_IMPORTERS = 94
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -639,6 +639,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "routellm-discover-import",
             str(ROOT / "examples" / "routellm" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "ragaai-catalyst",
+        [
+            "ragaai-catalyst-discover-import",
+            str(ROOT / "examples" / "ragaai-catalyst" / "hold-sketch.json"),
         ],
     ),
 ]
