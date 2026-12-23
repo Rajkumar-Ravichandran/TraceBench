@@ -217,7 +217,7 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
         self.assertIn("**19** trend", text)
         self.assertIn("**29**", text)
         self.assertIn("portfolio_goal_verify.sh", text)
-        self.assertIn("**11** pytest", text)
+        self.assertIn("**12** pytest", text)
         self.assertIn("test_portfolio_goal_verify_contract", text)
 
 
