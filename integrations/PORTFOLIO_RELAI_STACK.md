@@ -94,6 +94,7 @@ flowchart LR
   HeD["helicone-discover-import"] --> DISC
   AeD["autoevals-discover-import"] --> DISC
   LsD["langsmith-discover-import"] --> DISC
+  WvD["weave-discover-import"] --> DISC
   RgD["ragas-discover-import"] --> DISC
   PfD["promptfoo-discover-import"] --> DISC
   JvD["judgeval-discover-import"] --> DISC
