@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "tr_schema": "traceroot.eval_run_rollup/v1",
+  "run_id": "traceroot-hold-sketch-v1",
+  "evaluation_name": "weather-agent-offline-sketch",
+  "candidate_version": "sketch-candidate-v0",
+  "summary": {
+    "gate_verdict": "fail",
+    "case_count": 3,
+    "passed_cases": 1,
+    "scorer_fail_count": 1
+  },
+  "case_results": [
+    {
+      "case_id": "wx_sunny_boston",
+      "trace_id": "otel_trace_aa01",
+      "passed": true,
+      "scorers_failed": []
+    },
+    {
+      "case_id": "wx_rain_denver",
+      "trace_id": "otel_trace_bb02",
+      "passed": false,
+      "scorers_failed": ["matches_expected"],
+      "gap_verdict": "scorer_threshold",
+      "failure_summary": "Boolean scorer below threshold after offline evaluate() batch."
+    },
+    {
+      "case_id": "wx_api_timeout",
+      "passed": false,
+      "scorers_failed": [],
+      "gap_verdict": "case_error",
+      "failure_summary": "Task raised before scorers ran; case marked errored in run summary."
+    }
+  ]
+}
