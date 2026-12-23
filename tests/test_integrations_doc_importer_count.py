@@ -204,6 +204,8 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
         self.assertIn("**4** portfolio", text)
         self.assertIn("**28**", text)
         self.assertIn("portfolio_goal_verify.sh", text)
+        self.assertIn("**11** pytest", text)
+        self.assertIn("test_portfolio_goal_verify_contract", text)
 
 
 if __name__ == "__main__":
