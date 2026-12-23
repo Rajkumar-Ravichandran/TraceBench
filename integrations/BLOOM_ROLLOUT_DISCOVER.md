@@ -9,4 +9,4 @@ tracebench discover-ship-gate /tmp/bloom-discover.json
 # sketch → hold when misalignment elicited
 ```
 
-Compose: [agent-evals-lab `BLOOM_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/BLOOM_COMPOSE.md).
+Hub compose (row builder parity): agent-evals-lab [`BLOOM_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/BLOOM_COMPOSE.md). Pinned sketch: [`examples/bloom/run-summary-sketch.json`](../examples/bloom/run-summary-sketch.json).

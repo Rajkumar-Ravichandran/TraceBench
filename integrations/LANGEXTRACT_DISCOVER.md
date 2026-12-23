@@ -18,6 +18,6 @@ tracebench discover-ship-gate /tmp/langextract-discover.json
 # pinned sketch → hold (2/3 chunks failed alignment)
 ```
 
-Compose: [agent-evals-lab `LANGEXTRACT_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/LANGEXTRACT_COMPOSE.md).
+Hub compose (row builder parity): agent-evals-lab [`LANGEXTRACT_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/LANGEXTRACT_COMPOSE.md). Pinned sketch: [`examples/langextract/run-summary-sketch.json`](../examples/langextract/run-summary-sketch.json).
 
 Ledger: `github-portfolio/TREND_LEDGER.jsonl`.
