@@ -29,6 +29,14 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
         text = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
         self.assertIn("resolvelab-discover-import", text)
 
+    def test_portfolio_relai_stack_lists_tracely(self) -> None:
+        text = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
+        self.assertIn("tracely-discover-import", text)
+
+    def test_tracely_discover_integration_doc(self) -> None:
+        text = (ROOT / "integrations" / "TRACELY_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("tracely-discover-import", text)
+
 
 if __name__ == "__main__":
     unittest.main()
