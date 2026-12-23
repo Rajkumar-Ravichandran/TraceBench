@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "h2_schema": "harness2.refinement_rollup/v1",
+  "run_id": "harness2-hold-sketch-v1",
+  "benchmark_label": "jobbench-offline-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "task_count": 3,
+    "adopted_tasks": 1,
+    "probe_regression_count": 1
+  },
+  "task_results": [
+    {
+      "task_id": "repo-inspect-tier1",
+      "component": "tool_guidance",
+      "adopted": true,
+      "probe_delta_pct": 4
+    },
+    {
+      "task_id": "memory-rollout-sketch",
+      "component": "memory",
+      "adopted": false,
+      "probe_delta_pct": -7,
+      "gap_verdict": "probe_regression",
+      "failure_summary": "Probe pass rate dropped after memory edit; compose step withheld adoption."
+    },
+    {
+      "task_id": "plugin-skill-bundle",
+      "component": "plugins",
+      "adopted": false,
+      "probe_delta_pct": 0,
+      "gap_verdict": "compose_rejected",
+      "failure_summary": "Contrast evidence insufficient to merge plugin skill patch into improvement harness."
+    }
+  ]
+}

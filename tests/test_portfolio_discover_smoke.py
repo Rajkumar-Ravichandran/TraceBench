@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 59
+EXPECTED_DISCOVER_IMPORTERS = 60
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -401,6 +401,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "noca-discover-import",
             str(ROOT / "examples" / "noca" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "harness2",
+        [
+            "harness2-discover-import",
+            str(ROOT / "examples" / "harness2" / "hold-sketch.json"),
         ],
     ),
 ]

@@ -73,6 +73,7 @@ flowchart LR
   AS["agentstrace-discover-import"] --> DISC
   ARail["agentrail-discover-import"] --> DISC
   NocaD["noca-discover-import"] --> DISC
+  H2D["harness2-discover-import"] --> DISC
 ```
 
 Optional offline discover: [AutoFA](AUTOFA.md) failure cards and [agent-crop](AGENT_CROP.md) local `events.jsonl` friction map into the same audit JSON as pinned `context-relai-export`.
