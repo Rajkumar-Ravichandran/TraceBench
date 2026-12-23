@@ -88,6 +88,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | LangWatch agent scenarios | [LANGWATCH_DISCOVER.md](LANGWATCH_DISCOVER.md) | `langwatch-discover-import` (judge criterion run coverage + pass-rate floor) |
 | Arize Phoenix playground | [PHOENIX_DISCOVER.md](PHOENIX_DISCOVER.md) | `phoenix-discover-import` (span evaluator annotation coverage + pass-rate floor) |
 | Confident AI DeepEval golden tests | [DEEPEVAL_DISCOVER.md](DEEPEVAL_DISCOVER.md) | `deepeval-discover-import` (per-metric golden test-case coverage + pass-rate floor) |
+| TruLens feedback tracking | [TRULENS_DISCOVER.md](TRULENS_DISCOVER.md) | `trulens-discover-import` (per-feedback record coverage + pass-rate floor) |
 
 ## Local smoke (CI mirror)
 
@@ -116,7 +117,7 @@ tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch
 tracebench cloudflare-security-audit-import examples/cloudflare-security-audit/findings-sketch.json --json-out /tmp/cloudflare-security-discover.json
 tracebench verdict-discover-import examples/verdict/summary-sketch.json --json-out /tmp/verdict-discover.json
 tracebench abstain-discover-import examples/abstain/summary-sketch.json --json-out /tmp/abstain-discover.json
-# unittest: tests.test_portfolio_discover_smoke (72 offline discover-import rows; examples/portable-discover/README.md)
+# unittest: tests.test_portfolio_discover_smoke (73 offline discover-import rows; examples/portable-discover/README.md)
 # unittest: tests.test_discover_ship_gate (discover-ship-gate CLI; DISCOVER_SHIP_COMPOSE.md)
 ```
 
