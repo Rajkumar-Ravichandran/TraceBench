@@ -39,9 +39,12 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
     def test_portfolio_evals_hub_compose_catalog(self) -> None:
         text = (ROOT / "integrations" / "PORTFOLIO_EVALS.md").read_text(encoding="utf-8")
         self.assertIn("DISCOVER_COMPOSE_CATALOG", text)
+        self.assertIn("**19** trend", text)
+        self.assertIn("**29** sketch", text)
         self.assertIn("**4** portfolio", text)
         self.assertIn("DISCOVER_SHIP_MANIFEST_INDEX", text)
         self.assertIn("portfolio_goal_verify.sh", text)
+        self.assertIn("TRACERECHECK_DISCOVER.md", text)
 
     def test_portfolio_relai_stack_lists_resolvelab(self) -> None:
         text = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
@@ -211,7 +214,8 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
         self.assertIn("DISCOVER_COMPOSE_CATALOG", text)
         self.assertIn("DISCOVER_SHIP_MANIFEST_INDEX.md", text)
         self.assertIn("**4** portfolio", text)
-        self.assertIn("**28**", text)
+        self.assertIn("**19** trend", text)
+        self.assertIn("**29**", text)
         self.assertIn("portfolio_goal_verify.sh", text)
         self.assertIn("**11** pytest", text)
         self.assertIn("test_portfolio_goal_verify_contract", text)
