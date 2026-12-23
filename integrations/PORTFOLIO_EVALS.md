@@ -97,6 +97,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | LiteLLM router deployments | [LITELLM_DISCOVER.md](LITELLM_DISCOVER.md) | `litellm-discover-import` (per-deployment request success coverage + rate floor) |
 | Garak LLM vulnerability probes | [GARAK_DISCOVER.md](GARAK_DISCOVER.md) | `garak-discover-import` (per-probe safe-attempt coverage + safe-rate floor; vs promptfoo assertions) |
 | Portkey gateway guardrail policies | [PORTKEY_DISCOVER.md](PORTKEY_DISCOVER.md) | `portkey-discover-import` (per-policy guardrail check coverage + clean-rate floor) |
+| Agenta testset variant evaluators | [AGENTA_DISCOVER.md](AGENTA_DISCOVER.md) | `agenta-discover-import` (per-evaluator testset row coverage on a pinned variant label) |
 | AutoEvals LLM graders | [AUTOEVALS_DISCOVER.md](AUTOEVALS_DISCOVER.md) | `autoevals-discover-import` (per-grader example coverage + pass-rate floor) |
 | LangSmith dataset evaluators | [LANGSMITH_DISCOVER.md](LANGSMITH_DISCOVER.md) | `langsmith-discover-import` (per-evaluator dataset row coverage + pass-rate floor) |
 | Weave evaluation scorers | [WEAVE_DISCOVER.md](WEAVE_DISCOVER.md) | `weave-discover-import` (per-scorer example coverage + pass-rate floor) |
@@ -131,12 +132,12 @@ tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch
 tracebench cloudflare-security-audit-import examples/cloudflare-security-audit/findings-sketch.json --json-out /tmp/cloudflare-security-discover.json
 tracebench verdict-discover-import examples/verdict/summary-sketch.json --json-out /tmp/verdict-discover.json
 tracebench abstain-discover-import examples/abstain/summary-sketch.json --json-out /tmp/abstain-discover.json
-# unittest: tests.test_portfolio_discover_smoke (87 offline discover-import rows; examples/portable-discover/README.md)
+# unittest: tests.test_portfolio_discover_smoke (88 offline discover-import rows; examples/portable-discover/README.md)
 # unittest: tests.test_discover_ship_gate (discover-ship-gate CLI; DISCOVER_SHIP_COMPOSE.md)
 ```
 
 **Cross-repo abstain compose:** ds-decision + ChartScope `abstain_portfolio_export` + `evidence-ledger-score` share `false_successes` gates — tracker `github-portfolio/ABSTAIN_GATE_COMPOSE.md`.
 
-**Hub discover compose:** agent-evals-lab [`DISCOVER_COMPOSE_CATALOG.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_COMPOSE_CATALOG.md) (**79** trend + **4** portfolio compose guides); **89** sketch manifest (`verify_discover_ship_sketches.py`) — owners [`DISCOVER_SHIP_MANIFEST_INDEX.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_SHIP_MANIFEST_INDEX.md); gate [`portfolio_goal_verify.sh`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/scripts/portfolio_goal_verify.sh) — see [DISCOVER_SHIP_COMPOSE.md](DISCOVER_SHIP_COMPOSE.md).
+**Hub discover compose:** agent-evals-lab [`DISCOVER_COMPOSE_CATALOG.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_COMPOSE_CATALOG.md) (**80** trend + **4** portfolio compose guides); **90** sketch manifest (`verify_discover_ship_sketches.py`) — owners [`DISCOVER_SHIP_MANIFEST_INDEX.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_SHIP_MANIFEST_INDEX.md); gate [`portfolio_goal_verify.sh`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/scripts/portfolio_goal_verify.sh) — see [DISCOVER_SHIP_COMPOSE.md](DISCOVER_SHIP_COMPOSE.md).
 
 Trend intake: improvement workspace `github-portfolio/TREND_LEDGER.jsonl` and `WEEKLY_TREND_SCAN.md`.

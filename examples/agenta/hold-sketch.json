@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "ag_schema": "agenta.variant_evaluator_rollup/v1",
+  "run_id": "agenta-hold-sketch-v1",
+  "app_slug": "prompt-playground-rc",
+  "testset_name": "smoke-testset-v2",
+  "variant_label": "variant-b-shadow",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_pass_rate_milli": 850,
+    "evaluator_count": 3,
+    "evaluators_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "evaluator_results": [
+    {
+      "evaluator_key": "correctness",
+      "examples_required": 50,
+      "examples_observed": 50,
+      "pass_count": 46,
+      "pass_rate_milli": 920,
+      "passed": true
+    },
+    {
+      "evaluator_key": "hallucination",
+      "examples_required": 50,
+      "examples_observed": 50,
+      "pass_count": 24,
+      "pass_rate_milli": 480,
+      "passed": false,
+      "gap_verdict": "pass_rate_floor",
+      "failure_summary": "Agenta hallucination evaluator pass rate fell below 850 milli on the RC testset variant."
+    },
+    {
+      "evaluator_key": "conciseness",
+      "examples_required": 50,
+      "examples_observed": 41,
+      "pass_count": 40,
+      "pass_rate_milli": 975,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only forty-one Agenta testset rows scored conciseness; fifty required before ship."
+    }
+  ]
+}
