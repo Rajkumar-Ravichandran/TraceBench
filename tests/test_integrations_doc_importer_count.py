@@ -9,8 +9,19 @@ from tests.test_portfolio_discover_smoke import EXPECTED_DISCOVER_IMPORTERS
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# Locked for portfolio_weekly_tick.sh (unittest tests.test_integrations_doc_importer_count).
+EXPECTED_INTEGRATION_DOC_TEST_METHODS = 37
+
 
 class IntegrationsDocImporterCountTests(unittest.TestCase):
+    def test_integration_doc_test_method_count(self) -> None:
+        names = [
+            name
+            for name in dir(IntegrationsDocImporterCountTests)
+            if name.startswith("test_")
+            and callable(getattr(IntegrationsDocImporterCountTests, name))
+        ]
+        self.assertEqual(len(names), EXPECTED_INTEGRATION_DOC_TEST_METHODS)
     def test_terminal_bench_compose_portable_count(self) -> None:
         text = (ROOT / "integrations" / "TERMINAL_BENCH_COMPOSE.md").read_text(encoding="utf-8")
         self.assertIn(f"({EXPECTED_DISCOVER_IMPORTERS})", text)
