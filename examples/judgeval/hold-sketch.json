@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "jv_schema": "judgeval.judge_label_rollup/v1",
+  "run_id": "judgeval-hold-sketch-v1",
+  "project_name": "harbor-import-rc",
+  "eval_run_label": "judgeval-offline-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_positive_rate_milli": 850,
+    "judge_count": 3,
+    "judges_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "judge_results": [
+    {
+      "judge_key": "tool-call-present",
+      "traces_required": 24,
+      "traces_observed": 24,
+      "label_positive_count": 22,
+      "positive_rate_milli": 916,
+      "passed": true
+    },
+    {
+      "judge_key": "hallucination-binary",
+      "traces_required": 24,
+      "traces_observed": 24,
+      "label_positive_count": 9,
+      "positive_rate_milli": 375,
+      "passed": false,
+      "gap_verdict": "pass_rate_floor",
+      "failure_summary": "Hallucination binary judge positive-label rate fell below 850 milli on the RC trace window."
+    },
+    {
+      "judge_key": "latency-regression",
+      "traces_required": 24,
+      "traces_observed": 18,
+      "label_positive_count": 18,
+      "positive_rate_milli": 1000,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only eighteen traces scored latency-regression judge; twenty-four required before ship."
+    }
+  ]
+}

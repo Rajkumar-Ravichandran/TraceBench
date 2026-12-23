@@ -10,9 +10,9 @@ from tests.test_portfolio_discover_smoke import EXPECTED_DISCOVER_IMPORTERS
 ROOT = Path(__file__).resolve().parents[1]
 
 # Locked for portfolio_weekly_tick.sh (unittest tests.test_integrations_doc_importer_count).
-EXPECTED_INTEGRATION_DOC_TEST_METHODS = 202
-EXPECTED_HUB_TREND_COMPOSE_GUIDES = 73
-EXPECTED_HUB_MANIFEST_SKETCHES = 83
+EXPECTED_INTEGRATION_DOC_TEST_METHODS = 205
+EXPECTED_HUB_TREND_COMPOSE_GUIDES = 74
+EXPECTED_HUB_MANIFEST_SKETCHES = 84
 
 
 class IntegrationsDocImporterCountTests(unittest.TestCase):
@@ -782,6 +782,19 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
     def test_promptfoo_integration_compose_link(self) -> None:
         text = (ROOT / "integrations" / "PROMPTFOO_DISCOVER.md").read_text(encoding="utf-8")
         self.assertIn("PROMPTFOO_DISCOVER_COMPOSE.md", text)
+
+    def test_judgeval_discover_integration_doc(self) -> None:
+        text = (ROOT / "integrations" / "JUDGEVAL_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("judgeval-discover-import", text)
+        self.assertIn("discover-ship-gate", text)
+
+    def test_portfolio_relai_stack_lists_judgeval_discover(self) -> None:
+        text = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
+        self.assertIn("judgeval-discover-import", text)
+
+    def test_judgeval_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "JUDGEVAL_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("JUDGEVAL_DISCOVER_COMPOSE.md", text)
 
     def test_resolvelab_discover_integration_doc(self) -> None:
         text = (ROOT / "integrations" / "RESOLVELAB_DISCOVER.md").read_text(encoding="utf-8")

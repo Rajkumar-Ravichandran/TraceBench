@@ -97,6 +97,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | LangSmith dataset evaluators | [LANGSMITH_DISCOVER.md](LANGSMITH_DISCOVER.md) | `langsmith-discover-import` (per-evaluator dataset row coverage + pass-rate floor) |
 | Ragas RAG sample metrics | [RAGAS_DISCOVER.md](RAGAS_DISCOVER.md) | `ragas-discover-import` (per-metric sample coverage + pass-rate floor) |
 | Promptfoo YAML assertions | [PROMPTFOO_DISCOVER.md](PROMPTFOO_DISCOVER.md) | `promptfoo-discover-import` (per-assertion prompt row coverage + pass-rate floor) |
+| Judgeval agent judges | [JUDGEVAL_DISCOVER.md](JUDGEVAL_DISCOVER.md) | `judgeval-discover-import` (per-judge trace label coverage + positive-rate floor) |
 
 ## Local smoke (CI mirror)
 
