@@ -174,6 +174,14 @@ SHIP_CASES: list[tuple[str, list[str], str]] = [
         ],
         "hold",
     ),
+    (
+        "evalview-golden-regression",
+        [
+            "evalview-discover-import",
+            str(ROOT / "examples/evalview/diff-sketch.json"),
+        ],
+        "hold",
+    ),
 ]
 
 
