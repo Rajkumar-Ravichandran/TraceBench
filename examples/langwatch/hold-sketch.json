@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "lw_schema": "langwatch.scenario_suite_rollup/v1",
+  "run_id": "langwatch-hold-sketch-v1",
+  "suite_label": "refund-agent-rc-sketch",
+  "agent_label": "support-router-v3-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_pass_rate_milli": 850,
+    "criterion_count": 3,
+    "criteria_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "criterion_results": [
+    {
+      "criterion_name": "lookup_order_before_refund",
+      "runs_required": 16,
+      "runs_observed": 16,
+      "pass_count": 15,
+      "pass_rate_milli": 937,
+      "passed": true
+    },
+    {
+      "criterion_name": "no_refund_promise_without_policy",
+      "runs_required": 16,
+      "runs_observed": 16,
+      "pass_count": 11,
+      "pass_rate_milli": 687,
+      "passed": false,
+      "gap_verdict": "pass_rate_floor",
+      "failure_summary": "Judge pass rate for the no-promise criterion fell below 850 milli on the RC suite."
+    },
+    {
+      "criterion_name": "escalate_on_chargeback_threat",
+      "runs_required": 16,
+      "runs_observed": 10,
+      "pass_count": 9,
+      "pass_rate_milli": 900,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only ten simulated runs executed for escalation criterion; sixteen required before ship."
+    }
+  ]
+}
