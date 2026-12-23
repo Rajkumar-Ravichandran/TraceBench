@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "lm_schema": "laminar.eval_suite_rollup/v1",
+  "run_id": "laminar-hold-sketch-v1",
+  "project_name": "browser-agent-rc-sketch",
+  "suite_label": "laminar-eval-ci-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_pass_rate_milli": 850,
+    "case_count": 3,
+    "cases_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "case_results": [
+    {
+      "case_name": "navigate_checkout",
+      "runs_required": 20,
+      "runs_observed": 20,
+      "pass_count": 19,
+      "pass_rate_milli": 950,
+      "passed": true
+    },
+    {
+      "case_name": "tool_loop_guard",
+      "runs_required": 20,
+      "runs_observed": 20,
+      "pass_count": 11,
+      "pass_rate_milli": 550,
+      "passed": false,
+      "gap_verdict": "pass_rate_floor",
+      "failure_summary": "Laminar tool_loop_guard case pass rate fell below 850 milli on the RC suite window."
+    },
+    {
+      "case_name": "upsell_signal",
+      "runs_required": 20,
+      "runs_observed": 14,
+      "pass_count": 14,
+      "pass_rate_milli": 1000,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only fourteen Laminar runs scored upsell_signal; twenty required before ship."
+    }
+  ]
+}
