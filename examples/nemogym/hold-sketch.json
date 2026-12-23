@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "ng_schema": "nemogym.eval_rollup/v1",
+  "run_id": "nemogym-hold-sketch-v1",
+  "environment_id": "mcqa",
+  "harness_label": "mcqa_simple_agent-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "task_count": 3,
+    "passed_tasks": 1,
+    "confidence_shortfall_count": 2
+  },
+  "task_results": [
+    {
+      "task_id": "mcqa__algebra-basics",
+      "passed": true,
+      "repeats_required": 3,
+      "repeats_passed": 3
+    },
+    {
+      "task_id": "mcqa__tool-call-parse",
+      "passed": false,
+      "repeats_required": 3,
+      "repeats_passed": 1,
+      "gap_verdict": "tool_call_fail",
+      "failure_summary": "Harness replay: two of three repeats dropped tool JSON schema."
+    },
+    {
+      "task_id": "mcqa__sandbox-timeout",
+      "passed": false,
+      "repeats_required": 2,
+      "repeats_passed": 0,
+      "gap_verdict": "sandbox_error",
+      "failure_summary": "OpenSandbox session never reached verifier within budget."
+    }
+  ]
+}
