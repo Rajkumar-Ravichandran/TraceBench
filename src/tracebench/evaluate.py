@@ -85,6 +85,13 @@ ASSERTION_CAPABILITIES = {
         "field_types": {"limit": "non-negative integer"},
         "limits": "Uses complete, valid gen_ai.usage.output_tokens measurements; missing or redacted measurements are not evaluable.",
     },
+    "max_total_cost_usd": {
+        "required": ["limit"],
+        "optional": ["attribute"],
+        "field_types": {"limit": "finite non-negative number", "attribute": "string"},
+        "defaults": {"attribute": "agentbus.cost.usd"},
+        "limits": "Sums a documented USD cost attribute on recorded spans (default agentbus.cost.usd); missing measurements are not evaluable.",
+    },
     "max_latency_ms": {
         "required": ["limit"],
         "optional": [],
@@ -361,6 +368,13 @@ def load_suite(path: str | Path) -> dict[str, Any]:
                 limit = assertion.get("limit")
                 if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
                     raise InputError(f"{assertion['type']} limit must be a non-negative integer")
+            if assertion["type"] == "max_total_cost_usd":
+                limit = assertion.get("limit")
+                if isinstance(limit, bool) or not isinstance(limit, (int, float)) or not math.isfinite(limit) or limit < 0:
+                    raise InputError("max_total_cost_usd limit must be finite and non-negative")
+                attribute = assertion.get("attribute", "agentbus.cost.usd")
+                if not _nonblank(attribute):
+                    raise InputError("max_total_cost_usd attribute must be a non-empty string")
     return suite
 
 
@@ -433,6 +447,8 @@ def _tool_result_field(value: Any, path: str) -> Any:
 
 
 _INPUT_TOKEN_ATTRIBUTE = "gen_ai.usage.input_tokens"
+_COST_ATTRIBUTE_DEFAULT = "agentbus.cost.usd"
+_COST_REDACTION_KEYS = frozenset({"agentbus.cost.usd", "tracebench.cost.usd", "total_cost_usd"})
 _INPUT_USAGE_REDACTION_KEYS = {
     _INPUT_TOKEN_ATTRIBUTE,
     "total",
@@ -454,6 +470,27 @@ def _input_usage_is_redacted(redact_keys: tuple[str, ...]) -> bool:
         for key in _INPUT_USAGE_REDACTION_KEYS
         for pattern in redact_keys
     )
+
+
+def _trace_cost_usd(trace: Trace, attribute: str) -> dict[str, Any] | None:
+    total = 0.0
+    spans_with_cost = 0
+    for span in trace.spans:
+        if attribute not in span.attributes:
+            continue
+        value = span.attributes[attribute]
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+            or value < 0
+        ):
+            return {"valid": False, "total": None, "spans_with_cost": spans_with_cost}
+        total += float(value)
+        spans_with_cost += 1
+    if spans_with_cost == 0:
+        return None
+    return {"valid": True, "total": round(total, 6), "spans_with_cost": spans_with_cost}
 
 
 def _input_usage(trace: Trace) -> dict[str, Any] | None:
@@ -1242,6 +1279,37 @@ def _score_assertion(
             actual=actual,
             limit=limit,
             attribute=_OUTPUT_TOKEN_ATTRIBUTE,
+        )
+    if kind == "max_total_cost_usd":
+        attribute = assertion.get("attribute", _COST_ATTRIBUTE_DEFAULT)
+        if attribute in redact_keys or redact_keys and attribute.startswith(tuple(redact_keys)):
+            return result(assertion, "not_evaluable", "cost measurement is hidden by redaction")
+        if any(key in redact_keys for key in _COST_REDACTION_KEYS):
+            return result(assertion, "not_evaluable", "cost measurement is hidden by redaction")
+        cost = _trace_cost_usd(trace, attribute)
+        if cost is None:
+            return result(
+                assertion,
+                "not_evaluable",
+                f"trace has no reported cost attribute {attribute!r}",
+            )
+        if not cost["valid"]:
+            return result(
+                assertion,
+                "not_evaluable",
+                f"cost attribute {attribute!r} is incomplete or invalid on recorded spans",
+            )
+        actual = cost["total"]
+        limit = assertion["limit"]
+        passed = actual <= limit
+        return result(
+            assertion,
+            "pass" if passed else "fail",
+            f"reported trace cost ${actual:.6f} {'is within' if passed else 'exceeds'} limit of ${limit}",
+            actual=actual,
+            limit=limit,
+            attribute=attribute,
+            spans_with_cost=cost["spans_with_cost"],
         )
     if kind == "max_compaction_token_ratio":
         compactions = [

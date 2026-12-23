@@ -1,0 +1,112 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "agentbus-fixture"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "agentbus.exporter"
+          },
+          "spans": [
+            {
+              "traceId": "00000000000000000000000000000002",
+              "spanId": "00000000000000a1",
+              "parentSpanId": "0000000000000000",
+              "name": "planner",
+              "startTimeUnixNano": "0",
+              "endTimeUnixNano": "50000000",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "delegation-under-budget"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "agentbus.cost.usd",
+                  "value": {
+                    "doubleValue": 0.04
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "00000000000000000000000000000002",
+              "spanId": "00000000000000a2",
+              "parentSpanId": "00000000000000a1",
+              "name": "delegate",
+              "startTimeUnixNano": "50000000",
+              "endTimeUnixNano": "90000000",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "delegation-under-budget"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "delegate_review"
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "00000000000000000000000000000002",
+              "spanId": "00000000000000a3",
+              "parentSpanId": "00000000000000a2",
+              "name": "reviewer",
+              "startTimeUnixNano": "90000000",
+              "endTimeUnixNano": "150000000",
+              "attributes": [
+                {
+                  "key": "tracebench.case_id",
+                  "value": {
+                    "stringValue": "delegation-under-budget"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "agentbus.cost.usd",
+                  "value": {
+                    "doubleValue": 0.06
+                  }
+                }
+              ],
+              "status": {
+                "code": 0
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
