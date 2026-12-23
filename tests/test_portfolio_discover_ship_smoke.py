@@ -94,6 +94,14 @@ SHIP_CASES: list[tuple[str, list[str], str]] = [
         ],
         "hold",
     ),
+    (
+        "harness-eval-verdict-fail",
+        [
+            "harness-eval-verdict-discover-import",
+            str(ROOT / "examples/harness-eval/verdict-sketch.json"),
+        ],
+        "hold",
+    ),
 ]
 
 
