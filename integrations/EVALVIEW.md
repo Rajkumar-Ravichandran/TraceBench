@@ -21,4 +21,6 @@ Portable schema: `run_id`, `summary.{passed,tools_changed,output_changed,regress
 
 Complements OTLP `evaluate` suites and [AGENT_EVAL_PLATFORM.md](AGENT_EVAL_PLATFORM.md) answer-fact imports.
 
+Hub compose (row builder parity): agent-evals-lab [`EVALVIEW_DISCOVER_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/EVALVIEW_DISCOVER_COMPOSE.md). Pinned sketch: [`examples/evalview/diff-sketch.json`](../examples/evalview/diff-sketch.json) (`examples/evalview/ATTRIBUTION.md`).
+
 Ledger: `github-portfolio/TREND_LEDGER.jsonl`.
