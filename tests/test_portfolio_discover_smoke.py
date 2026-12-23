@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 22
+EXPECTED_DISCOVER_IMPORTERS = 23
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -71,6 +71,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "langextract-discover-import",
             str(ROOT / "examples/langextract/run-summary-sketch.json"),
+        ],
+    ),
+    (
+        "bloom-rollout",
+        [
+            "bloom-rollout-discover-import",
+            str(ROOT / "examples/bloom/run-summary-sketch.json"),
         ],
     ),
     (

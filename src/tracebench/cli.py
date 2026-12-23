@@ -50,6 +50,7 @@ from .general_case_context_import import (
 from .harbor_paired_import import harbor_paired_to_harness_benchmark
 from .harbor_run_discover_import import relai_audit_from_harbor_run_summary
 from .inspect_eval_discover_import import relai_audit_from_inspect_run_summary
+from .bloom_rollout_discover_import import relai_audit_from_bloom_run_summary
 from .langextract_discover_import import relai_audit_from_langextract_run_summary
 from .harness2_import import (
     harness2_summaries_to_sequence_benchmark,
@@ -358,6 +359,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     langextract_discover.add_argument("report", type=Path)
     langextract_discover.add_argument("--json-out", type=Path, required=True)
+
+    bloom_rollout_discover = commands.add_parser(
+        "bloom-rollout-discover-import",
+        help="convert portable Bloom behavioral rollout summary into RELAI discover audit",
+    )
+    bloom_rollout_discover.add_argument("report", type=Path)
+    bloom_rollout_discover.add_argument("--json-out", type=Path, required=True)
 
     tau2_discover = commands.add_parser(
         "tau2-discover-import",
@@ -1199,6 +1207,33 @@ def main(argv: list[str] | None = None) -> int:
                     f"cannot read langextract run summary {args.report}: {exc}"
                 ) from exc
             audit = relai_audit_from_langextract_run_summary(raw)
+            payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(
+                    f"cannot write relai audit {args.json_out}: {reason}"
+                ) from exc
+            print(json.dumps({
+                "status": "ok",
+                "gate_status": audit["gate_status"],
+                "findings": len(audit["findings"]),
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
+        if args.command == "bloom-rollout-discover-import":
+            _validate_output_paths(args.json_out, None, None, {"report": args.report})
+            try:
+                raw = json.loads(
+                    args.report.read_text(encoding="utf-8"),
+                    object_pairs_hook=reject_duplicate_keys,
+                )
+            except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
+                raise InputError(
+                    f"cannot read bloom run summary {args.report}: {exc}"
+                ) from exc
+            audit = relai_audit_from_bloom_run_summary(raw)
             payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
             try:
                 write_atomic(args.json_out, payload)

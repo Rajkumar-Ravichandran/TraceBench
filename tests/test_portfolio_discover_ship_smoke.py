@@ -86,6 +86,14 @@ SHIP_CASES: list[tuple[str, list[str], str]] = [
         ],
         "hold",
     ),
+    (
+        "bloom-elicitation-failures",
+        [
+            "bloom-rollout-discover-import",
+            str(ROOT / "examples/bloom/run-summary-sketch.json"),
+        ],
+        "hold",
+    ),
 ]
 
 
