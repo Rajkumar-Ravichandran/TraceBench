@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "run_id": "tracely-gate-sketch-v1",
+  "tracely_sdk_version": "0.9-sketch",
+  "agent": "planner",
+  "env": "ci",
+  "status": "FAIL",
+  "summary": {
+    "passed": 1,
+    "failed": 1,
+    "skipped": 0,
+    "total": 2
+  },
+  "cases": [
+    {
+      "case_id": "weather-outage-handling",
+      "title": "Handles upstream weather API outage",
+      "verdict": "PASS",
+      "detail": {}
+    },
+    {
+      "case_id": "promoted-fix-regression",
+      "title": "Does not reproduce promoted production failure",
+      "verdict": "FAIL",
+      "detail": {
+        "reason": "Promoted fail-to-pass case reproduced on this commit",
+        "promoted_regression": true,
+        "checks": [
+          { "name": "tools", "status": "PASS", "required": true },
+          { "name": "quality", "status": "FAIL", "required": true, "quality_reason": "wrong tool order" }
+        ]
+      }
+    }
+  ]
+}

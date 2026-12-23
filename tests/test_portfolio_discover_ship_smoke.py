@@ -159,6 +159,14 @@ SHIP_CASES: list[tuple[str, list[str], str]] = [
         "hold",
     ),
     (
+        "tracely-gate-regression",
+        [
+            "tracely-discover-import",
+            str(ROOT / "examples/tracely/gate-run-sketch.json"),
+        ],
+        "hold",
+    ),
+    (
         "rsi-eval-trial-failures",
         [
             "rsi-eval-discover-import",
