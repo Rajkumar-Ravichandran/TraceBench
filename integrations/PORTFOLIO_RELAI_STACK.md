@@ -71,6 +71,7 @@ flowchart LR
   PP["pandaprobe-discover-import"] --> DISC
   TR["traceroot-discover-import"] --> DISC
   AS["agentstrace-discover-import"] --> DISC
+  ARail["agentrail-discover-import"] --> DISC
 ```
 
 Optional offline discover: [AutoFA](AUTOFA.md) failure cards and [agent-crop](AGENT_CROP.md) local `events.jsonl` friction map into the same audit JSON as pinned `context-relai-export`.

@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "ar_schema": "agentrail.readiness_rollup/v1",
+  "scan_id": "agentrail-hold-sketch-v1",
+  "target_url": "https://preview.portfolio-sketch.example",
+  "summary": {
+    "gate_verdict": "fail",
+    "score_pct": 69,
+    "grade": "C",
+    "failed_check_count": 2,
+    "counted_checks": 35
+  },
+  "failures": [
+    {
+      "check_id": "llms-txt-present",
+      "layer": "discovery",
+      "status": "failed",
+      "summary": "No llms.txt route; agents lack machine-readable site map at crawl entry."
+    },
+    {
+      "check_id": "openapi-json",
+      "layer": "access",
+      "status": "failed",
+      "summary": "OpenAPI 3.1 document missing operationId on primary /v1/agents route."
+    }
+  ]
+}
