@@ -151,6 +151,14 @@ SHIP_CASES: list[tuple[str, list[str], str]] = [
         "hold",
     ),
     (
+        "resolvelab-episode-failures",
+        [
+            "resolvelab-discover-import",
+            str(ROOT / "examples/resolvelab/episode-summary-sketch.json"),
+        ],
+        "hold",
+    ),
+    (
         "rsi-eval-trial-failures",
         [
             "rsi-eval-discover-import",

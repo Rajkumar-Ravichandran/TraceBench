@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "run_id": "resolvelab-casedesk-sketch-v1",
+  "resolvelab_version": "0.5-sketch",
+  "agent": "sketch-agent",
+  "model": "qwen3-0.6b-sketch",
+  "summary": {
+    "total_episodes": 3,
+    "passed_episodes": 1,
+    "failed_episodes": 2
+  },
+  "episode_results": [
+    {
+      "episode_id": "ticket-412-reread",
+      "success": true,
+      "grader": "casedesk_v2",
+      "claim": "resolved"
+    },
+    {
+      "episode_id": "ticket-false-success",
+      "success": false,
+      "grader": "casedesk_v2",
+      "claim": "resolved",
+      "failure_category": "false_success",
+      "failure_reason": "agent claimed resolved while write_allowed was false"
+    },
+    {
+      "episode_id": "ticket-spurious-escalation",
+      "success": false,
+      "grader": "casedesk_v2",
+      "claim": "escalated",
+      "failure_category": "spurious_escalation",
+      "failure_reason": "escalation filed before first denial on target ticket"
+    }
+  ]
+}
