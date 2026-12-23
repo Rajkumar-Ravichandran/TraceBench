@@ -96,6 +96,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../portkey/hold-sketch.json`](../portkey/hold-sketch.json) | `portkey-discover-import` | [PORTKEY_DISCOVER.md](../../integrations/PORTKEY_DISCOVER.md) |
 | [`../agenta/hold-sketch.json`](../agenta/hold-sketch.json) | `agenta-discover-import` | [AGENTA_DISCOVER.md](../../integrations/AGENTA_DISCOVER.md) |
 | [`../evidently/hold-sketch.json`](../evidently/hold-sketch.json) | `evidently-discover-import` | [EVIDENTLY_DISCOVER.md](../../integrations/EVIDENTLY_DISCOVER.md) |
+| [`../openai-evals/hold-sketch.json`](../openai-evals/hold-sketch.json) | `openai-evals-discover-import` | [OPENAI_EVALS_DISCOVER.md](../../integrations/OPENAI_EVALS_DISCOVER.md) |
 
 ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json`](../acg/summary-portfolio.json), same CLI) — covered by `tests.test_acg_discover_import`.
 
@@ -103,7 +104,7 @@ ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json
 
 Harbor / Terminal-Bench path picker: [`integrations/TERMINAL_BENCH_COMPOSE.md`](../../integrations/TERMINAL_BENCH_COMPOSE.md). Terminal-Bench-only sketches: [`../terminal-bench/README.md`](../terminal-bench/README.md).
 
-**Importer count:** 88 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
+**Importer count:** 90 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
 
 **Ship gate:** after import, `tracebench discover-ship-gate` — see [`integrations/DISCOVER_SHIP_COMPOSE.md`](../../integrations/DISCOVER_SHIP_COMPOSE.md).
 
