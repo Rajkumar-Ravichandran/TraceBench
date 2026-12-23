@@ -10,9 +10,9 @@ from tests.test_portfolio_discover_smoke import EXPECTED_DISCOVER_IMPORTERS
 ROOT = Path(__file__).resolve().parents[1]
 
 # Locked for portfolio_weekly_tick.sh (unittest tests.test_integrations_doc_importer_count).
-EXPECTED_INTEGRATION_DOC_TEST_METHODS = 106
-EXPECTED_HUB_TREND_COMPOSE_GUIDES = 41
-EXPECTED_HUB_MANIFEST_SKETCHES = 51
+EXPECTED_INTEGRATION_DOC_TEST_METHODS = 109
+EXPECTED_HUB_TREND_COMPOSE_GUIDES = 42
+EXPECTED_HUB_MANIFEST_SKETCHES = 52
 
 
 class IntegrationsDocImporterCountTests(unittest.TestCase):
@@ -366,6 +366,19 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
     def test_cyberplayground_integration_compose_link(self) -> None:
         text = (ROOT / "integrations" / "CYBERPLAYGROUND_DISCOVER.md").read_text(encoding="utf-8")
         self.assertIn("CYBERPLAYGROUND_DISCOVER_COMPOSE.md", text)
+
+    def test_cyberplayground_web_discover_integration_doc(self) -> None:
+        text = (ROOT / "integrations" / "CYBERPLAYGROUND_WEB_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("cyberplayground-web-discover-import", text)
+        self.assertIn("discover-ship-gate", text)
+
+    def test_portfolio_relai_stack_lists_cyberplayground_web(self) -> None:
+        text = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
+        self.assertIn("cyberplayground-web-discover-import", text)
+
+    def test_cyberplayground_web_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "CYBERPLAYGROUND_WEB_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("CYBERPLAYGROUND_WEB_DISCOVER_COMPOSE.md", text)
 
     def test_resolvelab_discover_integration_doc(self) -> None:
         text = (ROOT / "integrations" / "RESOLVELAB_DISCOVER.md").read_text(encoding="utf-8")
