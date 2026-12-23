@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "rl_schema": "routellm.route_eval_rollup/v1",
+  "run_id": "routellm-hold-sketch-v1",
+  "router_id": "mf-lc-router",
+  "benchmark_name": "routerbench-mmlu",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_pass_rate_milli": 850,
+    "route_count": 3,
+    "routes_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "route_results": [
+    {
+      "route_key": "matrix_factorization",
+      "samples_required": 50,
+      "samples_observed": 50,
+      "pass_count": 47,
+      "pass_rate_milli": 940,
+      "passed": true
+    },
+    {
+      "route_key": "sw_ranking",
+      "samples_required": 50,
+      "samples_observed": 50,
+      "pass_count": 19,
+      "pass_rate_milli": 380,
+      "passed": false,
+      "gap_verdict": "pass_rate_floor",
+      "failure_summary": "RouteLLM sw_ranking policy win-rate fell below 850 milli on routerbench-mmlu."
+    },
+    {
+      "route_key": "bert_classifier",
+      "samples_required": 50,
+      "samples_observed": 44,
+      "pass_count": 42,
+      "pass_rate_milli": 954,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only forty-four bert_classifier queries scored; fifty required before ship."
+    }
+  ]
+}
