@@ -15,6 +15,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../skillevaluator/summary-sketch.json`](../skillevaluator/summary-sketch.json) | `skillevaluator-discover-import` | [SKILLEVALUATOR_DISCOVER.md](../../integrations/SKILLEVALUATOR_DISCOVER.md) |
 | [`../cloudflare-security-audit/findings-sketch.json`](../cloudflare-security-audit/findings-sketch.json) | `cloudflare-security-audit-import` | [CLOUDFLARE_SECURITY_AUDIT.md](../../integrations/CLOUDFLARE_SECURITY_AUDIT.md) |
 | [`../harbor/run-summary-sketch.json`](../harbor/run-summary-sketch.json) | `harbor-run-discover-import` | [HARBOR_RUN_DISCOVER.md](../../integrations/HARBOR_RUN_DISCOVER.md) |
+| [`../inspect/run-summary-sketch.json`](../inspect/run-summary-sketch.json) | `inspect-eval-discover-import` | [INSPECT_EVAL_DISCOVER.md](../../integrations/INSPECT_EVAL_DISCOVER.md) |
 | [`../tau2/run-summary-sketch.json`](../tau2/run-summary-sketch.json) | `tau2-discover-import` | [TAU2_BENCH.md](../../integrations/TAU2_BENCH.md) |
 | [`../claw-eval/pass3-summary-sketch.json`](../claw-eval/pass3-summary-sketch.json) | `claw-eval-discover-import` | [CLAW_EVAL.md](../../integrations/CLAW_EVAL.md) |
 | [`../frontier-harness/run-summary-sketch.json`](../frontier-harness/run-summary-sketch.json) | `frontier-harness-discover-import` | [FRONTIER_HARNESS.md](../../integrations/FRONTIER_HARNESS.md) |
@@ -34,7 +35,7 @@ ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json
 
 Harbor / Terminal-Bench path picker: [`integrations/TERMINAL_BENCH_COMPOSE.md`](../../integrations/TERMINAL_BENCH_COMPOSE.md). Terminal-Bench-only sketches: [`../terminal-bench/README.md`](../terminal-bench/README.md).
 
-**Importer count:** 20 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
+**Importer count:** 21 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
 
 **Ship gate:** after import, `tracebench discover-ship-gate` — see [`integrations/DISCOVER_SHIP_COMPOSE.md`](../../integrations/DISCOVER_SHIP_COMPOSE.md).
 
