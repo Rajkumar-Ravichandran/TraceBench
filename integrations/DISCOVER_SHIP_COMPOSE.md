@@ -21,3 +21,7 @@ Logic mirrors `dsal.relai_discover_ship_receipt.grade_relai_discover_for_ship` (
 4. ds-decision causal / abstain simulators — ground truth for *when* agents should abstain ([`TRACE_DISCOVER_COMPOSE`](https://github.com/Rajkumar-Ravichandran/ds-decision-agents/blob/main/docs/integrations/TRACE_DISCOVER_COMPOSE.md)).
 
 Tests: `tests.test_discover_ship_gate`, `tests.test_portfolio_discover_smoke` (**26** portable importers), `tests.test_portfolio_discover_ship_smoke` (compose contracts + harbor/inspect/langextract **hold**). CI: `.github/workflows/portfolio-discover-ship.yml`.
+
+## Hub compose (agent-evals-lab)
+
+Per-domain row builders and pinned sketch decisions: [`DISCOVER_COMPOSE_CATALOG.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_COMPOSE_CATALOG.md) (**18** trend guides + **2** portfolio: agent-crop, AutoFA). Manifest verifier: `verify_discover_ship_sketches.py` (**28** cases) — hub [`DISCOVER_SHIP_HUB.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_SHIP_HUB.md). Pytest: `test_discover_compose_guide_links.py`, `test_portfolio_compose_guide_links.py`.
