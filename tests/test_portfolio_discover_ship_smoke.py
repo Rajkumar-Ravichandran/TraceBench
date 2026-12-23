@@ -47,6 +47,14 @@ SHIP_CASES: list[tuple[str, list[str], str]] = [
         "hold",
     ),
     (
+        "verdict-credit-card",
+        [
+            "verdict-discover-import",
+            str(ROOT / "examples/verdict/credit-card-sketch.json"),
+        ],
+        "hold",
+    ),
+    (
         "autofa-kga",
         [
             "autofa-discover-import",

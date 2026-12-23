@@ -23,6 +23,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../dab/summary-sketch.json`](../dab/summary-sketch.json) | `dab-discover-import` | [DAB_DISCOVER.md](../../integrations/DAB_DISCOVER.md) |
 | [`../browsecomp/summary-sketch.json`](../browsecomp/summary-sketch.json) | `browsecomp-discover-import` | [BROWSECOMP_DISCOVER.md](../../integrations/BROWSECOMP_DISCOVER.md) |
 | [`../verdict/summary-sketch.json`](../verdict/summary-sketch.json) | `verdict-discover-import` | [VERDICT.md](../../integrations/VERDICT.md) |
+| [`../verdict/credit-card-sketch.json`](../verdict/credit-card-sketch.json) | `verdict-discover-import` | [CREDIT_CARD_VERDICT_COMPOSE.md](../../integrations/CREDIT_CARD_VERDICT_COMPOSE.md) |
 | [`../abstain/summary-sketch.json`](../abstain/summary-sketch.json) | `abstain-discover-import` | [ABSTAIN_DISCOVER.md](../../integrations/ABSTAIN_DISCOVER.md) |
 | [`../abstain/chartscope-gemma-sketch.json`](../abstain/chartscope-gemma-sketch.json) | `abstain-discover-import` | [CHARTSCOPE_ABSTAIN_COMPOSE.md](../../integrations/CHARTSCOPE_ABSTAIN_COMPOSE.md) (optional pinned row; same importer) |
 | [`../acg/summary-sketch.json`](../acg/summary-sketch.json) | `acg-discover-import` | [ACG.md](../../integrations/ACG.md) |
