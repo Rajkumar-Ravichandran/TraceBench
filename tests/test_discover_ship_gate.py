@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILL_FAIL = ROOT / "examples" / "skillevaluator" / "summary-sketch.json"
 AUTOFA_KGA = ROOT / "examples" / "autofa" / "kga-skillevaluator-tier1-sketch.json"
 CHARTSCOPE_ABSTAIN = ROOT / "examples" / "abstain" / "chartscope-gemma-sketch.json"
+FEED_HEALTH_RELAI = ROOT / "examples" / "feed-health" / "sketch-relai-audit.json"
 DSAL = ROOT.parent / "ds-decision-agents"
 
 
@@ -39,6 +40,14 @@ class DiscoverShipGateTests(unittest.TestCase):
                 main(["discover-ship-gate", str(discover)]),
                 1,
             )
+
+    def test_feed_health_relai_sketch_holds(self) -> None:
+        if not FEED_HEALTH_RELAI.is_file():
+            self.skipTest("feed-health sketch not checked in")
+        receipt = grade_relai_discover_for_ship(
+            json.loads(FEED_HEALTH_RELAI.read_text(encoding="utf-8"))
+        )
+        self.assertEqual(receipt.decision, "hold")
 
     def test_chartscope_abstain_sketch_holds(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
