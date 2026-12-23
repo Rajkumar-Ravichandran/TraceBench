@@ -1,6 +1,6 @@
 # SkillEvaluator discover import
 
-[NVIDIA/SkillEvaluator](https://github.com/NVIDIA/SkillEvaluator) (~5k★) tier-1 static gates (security, harness compatibility, overlap) run in [KGA CI](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent/blob/main/docs/integrations/SKILL_EVALUATOR_CI.md). Full native JSON reports are large; TraceBench imports a **portable per-skill rollup** for RELAI discover only.
+[NVIDIA/SkillEvaluator](https://github.com/NVIDIA/SkillEvaluator) (~5k★) tier-1 static gates (security, harness compatibility, overlap) run in [KGA CI](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent/blob/main/docs/integrations/SKILL_EVALUATOR_CI.md) via a **25-job matrix**, `eval/run_skillevaluator_tier1_matrix.py`, and `eval/compose_skillevaluator_discover.py`. Full native JSON reports are large; TraceBench imports a **portable per-skill rollup** for RELAI discover only.
 
 ## Portable shape (schema_version 1)
 
