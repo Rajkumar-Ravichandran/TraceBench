@@ -118,6 +118,14 @@ SHIP_CASES: list[tuple[str, list[str], str]] = [
         ],
         "hold",
     ),
+    (
+        "agent-skills-eval-with-skill-regression",
+        [
+            "agent-skills-eval-discover-import",
+            str(ROOT / "examples/agent-skills-eval/report-sketch.json"),
+        ],
+        "hold",
+    ),
 ]
 
 
