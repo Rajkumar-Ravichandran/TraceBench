@@ -47,6 +47,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | TraceRecheck release manifest | [TRACERECHECK_DISCOVER.md](TRACERECHECK_DISCOVER.md) | `tracerecheck-discover-import` (portable recheck verdict) |
 | Agent Eval Contract bundle | [AEC_DISCOVER.md](AEC_DISCOVER.md) | `aec-discover-import` (eval_run + eval_failures) |
 | Tool Eval Bench rollup | [TEB_DISCOVER.md](TEB_DISCOVER.md) | `teb-discover-import` (scenario failure rollup) |
+| Microsoft Waza skill eval | [WAZA_DISCOVER.md](WAZA_DISCOVER.md) | `waza-discover-import` (grader-weighted task rollup) |
 
 ## Local smoke (CI mirror)
 

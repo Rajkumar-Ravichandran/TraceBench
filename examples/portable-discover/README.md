@@ -36,6 +36,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../tracerecheck/recheck-sketch.json`](../tracerecheck/recheck-sketch.json) | `tracerecheck-discover-import` | [TRACERECHECK_DISCOVER.md](../../integrations/TRACERECHECK_DISCOVER.md) |
 | [`../agent-eval-contract/hold-sketch.json`](../agent-eval-contract/hold-sketch.json) | `aec-discover-import` | [AEC_DISCOVER.md](../../integrations/AEC_DISCOVER.md) |
 | [`../tool-eval-bench/hold-sketch.json`](../tool-eval-bench/hold-sketch.json) | `teb-discover-import` | [TEB_DISCOVER.md](../../integrations/TEB_DISCOVER.md) |
+| [`../waza/hold-sketch.json`](../waza/hold-sketch.json) | `waza-discover-import` | [WAZA_DISCOVER.md](../../integrations/WAZA_DISCOVER.md) |
 
 ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json`](../acg/summary-portfolio.json), same CLI) — covered by `tests.test_acg_discover_import`.
 
