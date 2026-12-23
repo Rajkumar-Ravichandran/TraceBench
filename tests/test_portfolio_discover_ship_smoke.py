@@ -78,6 +78,14 @@ SHIP_CASES: list[tuple[str, list[str], str]] = [
         ],
         "hold",
     ),
+    (
+        "langextract-alignment-failures",
+        [
+            "langextract-discover-import",
+            str(ROOT / "examples/langextract/run-summary-sketch.json"),
+        ],
+        "hold",
+    ),
 ]
 
 
