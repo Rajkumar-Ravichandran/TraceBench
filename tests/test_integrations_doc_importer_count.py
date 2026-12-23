@@ -10,9 +10,9 @@ from tests.test_portfolio_discover_smoke import EXPECTED_DISCOVER_IMPORTERS
 ROOT = Path(__file__).resolve().parents[1]
 
 # Locked for portfolio_weekly_tick.sh (unittest tests.test_integrations_doc_importer_count).
-EXPECTED_INTEGRATION_DOC_TEST_METHODS = 142
-EXPECTED_HUB_TREND_COMPOSE_GUIDES = 53
-EXPECTED_HUB_MANIFEST_SKETCHES = 63
+EXPECTED_INTEGRATION_DOC_TEST_METHODS = 145
+EXPECTED_HUB_TREND_COMPOSE_GUIDES = 54
+EXPECTED_HUB_MANIFEST_SKETCHES = 64
 
 
 class IntegrationsDocImporterCountTests(unittest.TestCase):
@@ -522,6 +522,19 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
     def test_shannon_integration_compose_link(self) -> None:
         text = (ROOT / "integrations" / "SHANNON_DISCOVER.md").read_text(encoding="utf-8")
         self.assertIn("SHANNON_DISCOVER_COMPOSE.md", text)
+
+    def test_websitebench_discover_integration_doc(self) -> None:
+        text = (ROOT / "integrations" / "WEBSITEBENCH_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("websitebench-discover-import", text)
+        self.assertIn("discover-ship-gate", text)
+
+    def test_portfolio_relai_stack_lists_websitebench_discover(self) -> None:
+        text = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
+        self.assertIn("websitebench-discover-import", text)
+
+    def test_websitebench_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "WEBSITEBENCH_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("WEBSITEBENCH_DISCOVER_COMPOSE.md", text)
 
     def test_resolvelab_discover_integration_doc(self) -> None:
         text = (ROOT / "integrations" / "RESOLVELAB_DISCOVER.md").read_text(encoding="utf-8")

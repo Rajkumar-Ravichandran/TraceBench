@@ -37,7 +37,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | DataAgentBench enterprise SQL | [DAB_DISCOVER.md](DAB_DISCOVER.md) | `dab-discover-import` (portable per-query `validate.py` summary) |
 | BrowseComp-Plus deep research | [BROWSECOMP_DISCOVER.md](BROWSECOMP_DISCOVER.md) | `browsecomp-discover-import` (offline judge aggregate + retriever label) |
 | Ledger abstain (GUI) | [EVIDENCE_LEDGERS.md](EVIDENCE_LEDGERS.md) | `evidence-ledger-baseline`, `evidence-ledger-score` |
-| Harness A/B | [WEBSITE_BENCH.md](WEBSITE_BENCH.md), [ROLLER.md](ROLLER.md), [CLAW_EVAL.md](CLAW_EVAL.md) | `harness-import-harbor-paired`, `harness-benchmark`, `claw-eval-discover-import` (Pass^3 portable summary) |
+| Harness A/B | [WEBSITE_BENCH.md](WEBSITE_BENCH.md), [WEBSITEBENCH_DISCOVER.md](WEBSITEBENCH_DISCOVER.md), [ROLLER.md](ROLLER.md), [CLAW_EVAL.md](CLAW_EVAL.md) | `harness-import-harbor-paired`, `websitebench-discover-import`, `harness-benchmark`, `claw-eval-discover-import` (Pass^3 portable summary) |
 | Session pairing | [AGENT_TRACE.md](AGENT_TRACE.md) | paste `context-pr-evidence` with agent-strace |
 | Skill static gates | [SKILL_EVALUATOR.md](SKILL_EVALUATOR.md), [SKILLEVALUATOR_DISCOVER.md](SKILLEVALUATOR_DISCOVER.md), [CLOUDFLARE_SECURITY_AUDIT.md](CLOUDFLARE_SECURITY_AUDIT.md) | `skillevaluator-discover-import` (portable tier-1 failure rollup), `cloudflare-security-audit-import` (finding verdicts and source locations) |
 | QA agent findings | [VERDICT.md](VERDICT.md) | `verdict-discover-import` (portable Verdict open-finding rollup) |
