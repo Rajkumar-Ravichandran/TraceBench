@@ -29,4 +29,4 @@ tracebench abstain-discover-import examples/abstain/chartscope-gemma-sketch.json
 tracebench discover-ship-gate /tmp/chart-abstain-discover.json
 ```
 
-CI in ChartScope: `.github/workflows/chartscope-abstain-compose.yml`.
+CI in ChartScope: `.github/workflows/chartscope-abstain-compose.yml`. Hub manifest case **`chartscope-abstain`**: [`DISCOVER_SHIP_MANIFEST_INDEX.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_SHIP_MANIFEST_INDEX.md). Gate: [`portfolio_goal_verify.sh`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/scripts/portfolio_goal_verify.sh).
