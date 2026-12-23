@@ -83,6 +83,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../openlit/hold-sketch.json`](../openlit/hold-sketch.json) | `openlit-discover-import` | [OPENLIT_DISCOVER.md](../../integrations/OPENLIT_DISCOVER.md) |
 | [`../mlflow/hold-sketch.json`](../mlflow/hold-sketch.json) | `mlflow-discover-import` | [MLFLOW_DISCOVER.md](../../integrations/MLFLOW_DISCOVER.md) |
 | [`../laminar/hold-sketch.json`](../laminar/hold-sketch.json) | `laminar-discover-import` | [LAMINAR_DISCOVER.md](../../integrations/LAMINAR_DISCOVER.md) |
+| [`../helicone/hold-sketch.json`](../helicone/hold-sketch.json) | `helicone-discover-import` | [HELICONE_DISCOVER.md](../../integrations/HELICONE_DISCOVER.md) |
 
 ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json`](../acg/summary-portfolio.json), same CLI) — covered by `tests.test_acg_discover_import`.
 
