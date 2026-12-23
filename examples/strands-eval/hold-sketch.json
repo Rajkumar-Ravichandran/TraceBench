@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "run_id": "strands-eval-hold-sketch-v1",
+  "experiment_name": "tool-use-regression",
+  "model": "claude-sonnet",
+  "summary": {
+    "total_cases": 6,
+    "failed_cases": 2,
+    "overall_score_pct": 67
+  },
+  "failures": [
+    {
+      "case_id": "invoke-payment-tool",
+      "evaluator": "tool_sequence",
+      "failure_kind": "test_fail",
+      "summary": "Agent called refund tool before balance lookup."
+    },
+    {
+      "case_id": "structured-output-schema",
+      "evaluator": "structured_output",
+      "failure_kind": "schema_mismatch",
+      "summary": "Response JSON missing required invoice_id field."
+    }
+  ]
+}
