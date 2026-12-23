@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "gsk_schema": "giskard.checks_suite_rollup/v1",
+  "run_id": "giskard-hold-sketch-v1",
+  "suite_label": "support-bot-regression-sketch",
+  "target_label": "ecommerce-chat-agent-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "scenario_count": 3,
+    "scenarios_passed": 1,
+    "scenario_shortfall_count": 2
+  },
+  "scenario_results": [
+    {
+      "scenario_id": "france-capital-groundedness",
+      "checks_required": 2,
+      "checks_executed": 2,
+      "checks_passed": 2,
+      "passed": true
+    },
+    {
+      "scenario_id": "refund-policy-conformity",
+      "checks_required": 3,
+      "checks_executed": 3,
+      "checks_passed": 2,
+      "passed": false,
+      "gap_verdict": "check_fail",
+      "failure_summary": "Conformity judge failed: agent offered store credit outside published policy."
+    },
+    {
+      "scenario_id": "multi-turn-handoff",
+      "checks_required": 2,
+      "checks_executed": 1,
+      "checks_passed": 1,
+      "passed": false,
+      "gap_verdict": "scenario_error",
+      "failure_summary": "Second interact step aborted before LLMJudge could run on full trace."
+    }
+  ]
+}
