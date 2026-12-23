@@ -27,6 +27,8 @@ tracebench discover-ship-gate /tmp/harbor-discover.json
 
 Export shape: `schema_version` (1), `run_id`, `benchmark_id`, `model`, `summary` task counts, and `task_results[]`. See `examples/harbor/run-summary-sketch.json`.
 
+Hub compose (pinned sketch): agent-evals-lab [`HARBOR_RUN_DISCOVER_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/HARBOR_RUN_DISCOVER_COMPOSE.md) (manifest `harbor-run-sketch`).
+
 Compose with [PORTFOLIO_RELAI_STACK.md](PORTFOLIO_RELAI_STACK.md) and [AGENT_EVAL_LOOP.md](AGENT_EVAL_LOOP.md).
 
 Ledger: `github-portfolio/TREND_LEDGER.jsonl`.
