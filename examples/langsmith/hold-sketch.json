@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "ls_schema": "langsmith.evaluator_rollup/v1",
+  "run_id": "langsmith-hold-sketch-v1",
+  "project_name": "support-agent-rc",
+  "dataset_name": "tier1-qa-golden",
+  "experiment_name": "langsmith-offline-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_pass_rate_milli": 850,
+    "evaluator_count": 3,
+    "evaluators_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "evaluator_results": [
+    {
+      "evaluator_key": "correctness",
+      "examples_required": 50,
+      "examples_observed": 50,
+      "pass_count": 46,
+      "pass_rate_milli": 920,
+      "passed": true
+    },
+    {
+      "evaluator_key": "hallucination",
+      "examples_required": 50,
+      "examples_observed": 50,
+      "pass_count": 24,
+      "pass_rate_milli": 480,
+      "passed": false,
+      "gap_verdict": "pass_rate_floor",
+      "failure_summary": "LangSmith hallucination evaluator pass rate fell below 850 milli on the RC dataset experiment."
+    },
+    {
+      "evaluator_key": "conciseness",
+      "examples_required": 50,
+      "examples_observed": 41,
+      "pass_count": 40,
+      "pass_rate_milli": 975,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only forty-one LangSmith dataset rows scored conciseness; fifty required before ship."
+    }
+  ]
+}
