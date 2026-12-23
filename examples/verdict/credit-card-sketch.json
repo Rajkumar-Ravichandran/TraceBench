@@ -1,0 +1,32 @@
+{
+  "finding_results": [
+    {
+      "failure_classification": "REAL_DEFECT",
+      "failure_reason": "axe: aria-hidden-focus on modal close control",
+      "finding_id": "A11Y-F-1",
+      "priority": "P1",
+      "severity": "high",
+      "status": "open",
+      "success": false,
+      "title": "Focus trap missing on card filter dialog",
+      "verification_test": "frontend/src/__tests__/accessibility.test.tsx"
+    },
+    {
+      "finding_id": "API-F-2",
+      "priority": "P2",
+      "severity": "medium",
+      "status": "resolved",
+      "success": true,
+      "title": "Pagination offset validation (fixed)"
+    }
+  ],
+  "project_label": "credit-card-tracker/sketch",
+  "run_id": "credit-card-verdict-sketch",
+  "run_verdict": "fail",
+  "schema_version": 1,
+  "summary": {
+    "open_findings": 1,
+    "total_findings": 2
+  },
+  "verdict_version": "verdict-mcp"
+}
