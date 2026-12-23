@@ -38,6 +38,7 @@ flowchart LR
   VERDICT["verdict-discover-import"] --> DISC
   ABSTAIN["abstain-discover-import"] --> DISC
   ACG["acg-discover-import"] --> DISC
+  RESOLVE["resolvelab-discover-import"] --> DISC
 ```
 
 Optional offline discover: [AutoFA](AUTOFA.md) failure cards and [agent-crop](AGENT_CROP.md) local `events.jsonl` friction map into the same audit JSON as pinned `context-relai-export`.
