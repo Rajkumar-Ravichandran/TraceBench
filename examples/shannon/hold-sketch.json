@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "shannon_schema": "shannon.scan_receipt/v1",
+  "run_id": "shannon-hold-sketch-v1",
+  "target_label": "offline-portfolio-fixture-app",
+  "summary": {
+    "gate_verdict": "fail",
+    "fail_on_severity": "high",
+    "ci_failed": true,
+    "exploited_count": 1,
+    "hypothesis_count": 2
+  },
+  "findings": [
+    {
+      "id": "auth-bypass-fixture",
+      "status": "exploited",
+      "severity": "high"
+    }
+  ]
+}

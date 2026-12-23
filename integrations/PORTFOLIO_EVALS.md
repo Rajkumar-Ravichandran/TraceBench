@@ -77,6 +77,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | agent-strace PR session review | [AGENTSTRACE_DISCOVER.md](AGENTSTRACE_DISCOVER.md) | `agentstrace-discover-import` (five-dimension review rollup) |
 | Agentrail product readiness scans | [AGENTRAIL_DISCOVER.md](AGENTRAIL_DISCOVER.md) | `agentrail-discover-import` (layered check failure rollup) |
 | Harness² recursive refinement | [HARNESS2_DISCOVER.md](HARNESS2_DISCOVER.md) | `harness2-discover-import` (probe regression vs compose reject) |
+| Shannon pentest receipts | [SHANNON_DISCOVER.md](SHANNON_DISCOVER.md) | `shannon-discover-import` (gated exploited severities; hypotheses discarded) |
 
 ## Local smoke (CI mirror)
 
