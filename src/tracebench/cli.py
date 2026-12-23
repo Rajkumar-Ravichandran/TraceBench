@@ -23,6 +23,7 @@ from .cloudflare_security_audit_import import (
 from .context_benchmark import evaluate_benchmark, load_benchmark, render_context_html
 from .context_mode_report import evaluate_context_mode_report, render_context_mode_html
 from .dab_discover_import import relai_audit_from_dab_summary
+from .discover_ship_receipt import grade_relai_discover_for_ship
 from .errors import InputError, TraceBenchError
 from .evaluate import capabilities, compare, evaluate_file, load_suite
 from .evalview_discover_import import relai_audit_from_evalview_diff
@@ -276,6 +277,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     autofa_discover_import.add_argument("export", type=Path)
     autofa_discover_import.add_argument("--json-out", type=Path, required=True)
+
+    discover_ship_gate = commands.add_parser(
+        "discover-ship-gate",
+        help="grade RELAI discover audit for ship/hold/abstain_review (pairs ds-decision-agents)",
+    )
+    discover_ship_gate.add_argument("audit", type=Path, help="RELAI discover JSON from *-discover-import")
+    discover_ship_gate.add_argument("--json-out", type=Path, help="optional ship receipt JSON")
 
     agent_crop_discover_import = commands.add_parser(
         "agent-crop-discover-import",
@@ -901,6 +909,38 @@ def main(argv: list[str] | None = None) -> int:
                 "out": str(args.json_out),
             }, sort_keys=True))
             return 0
+        if args.command == "discover-ship-gate":
+            _validate_output_paths(args.json_out, None, None, {"audit": args.audit})
+            try:
+                raw = json.loads(
+                    args.audit.read_text(encoding="utf-8"),
+                    object_pairs_hook=reject_duplicate_keys,
+                )
+            except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
+                raise InputError(f"cannot read discover audit {args.audit}: {exc}") from exc
+            receipt = grade_relai_discover_for_ship(raw)
+            body = {
+                "schema_version": 1,
+                "producer": "tracebench.discover-ship-gate",
+                "decision": receipt.decision,
+                "passed": receipt.passed,
+                "reasons": receipt.reasons,
+                "high_confidence_findings": receipt.high_confidence_findings,
+            }
+            if args.json_out:
+                try:
+                    write_atomic(args.json_out, json.dumps(body, indent=2, sort_keys=True) + "\n")
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(
+                        f"cannot write ship receipt {args.json_out}: {reason}"
+                    ) from exc
+            print(json.dumps({
+                "status": "ok" if receipt.passed else "fail",
+                "decision": receipt.decision,
+                "passed": receipt.passed,
+            }, sort_keys=True))
+            return 0 if receipt.passed else 1
         if args.command == "agent-crop-discover-import":
             _validate_output_paths(args.json_out, None, None, {"--events": args.events})
             try:

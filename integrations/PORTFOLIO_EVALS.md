@@ -22,7 +22,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | Local agent session usage | [FREEHAND.md](FREEHAND.md) | `freehand-session-report` (offline budgets and redacted usage summary) |
 | Need graphs (no judge) | [PROACTIVE_INQUIRER.md](PROACTIVE_INQUIRER.md) | optional `evidence_need_graph` on cases |
 | Discover audits | [AGENT_EVAL_LOOP.md](AGENT_EVAL_LOOP.md), [PORTFOLIO_RELAI_STACK.md](PORTFOLIO_RELAI_STACK.md) | `context-relai-export`, Alerts-compatible JSON |
-| AutoFA / agent-crop cards | [AUTOFA.md](AUTOFA.md), [AGENT_CROP.md](AGENT_CROP.md) | `autofa-discover-import`, `agent-crop-discover-import` |
+| AutoFA / agent-crop cards | [AUTOFA.md](AUTOFA.md), [AUTOFA_COMPOSE.md](AUTOFA_COMPOSE.md), [AGENT_CROP.md](AGENT_CROP.md) | KGA tier-1 rows → card export; `autofa-discover-import`, `agent-crop-discover-import` |
 | OpenClaw security reports | [TINMAN_OPENCLAW.md](TINMAN_OPENCLAW.md), [CLAW_EVAL.md](CLAW_EVAL.md) | `tinman-openclaw-discover-import` + Pass^3 harness |
 | MCP task regressions | [MCPMARK.md](MCPMARK.md) | `mcpmark-discover-import` (portable summary JSON) |
 | Golden tool snapshots | [EVALVIEW.md](EVALVIEW.md) | `evalview-discover-import` (portable golden diff JSON) |
@@ -70,7 +70,8 @@ tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch
 tracebench cloudflare-security-audit-import examples/cloudflare-security-audit/findings-sketch.json --json-out /tmp/cloudflare-security-discover.json
 tracebench verdict-discover-import examples/verdict/summary-sketch.json --json-out /tmp/verdict-discover.json
 tracebench abstain-discover-import examples/abstain/summary-sketch.json --json-out /tmp/abstain-discover.json
-# unittest: tests.test_portfolio_discover_smoke (all discover sketches; index: examples/portable-discover/README.md)
+# unittest: tests.test_portfolio_discover_smoke (20 discover sketches; examples/portable-discover/README.md)
+# unittest: tests.test_discover_ship_gate (discover-ship-gate CLI; DISCOVER_SHIP_COMPOSE.md)
 ```
 
 **Cross-repo abstain compose:** ds-decision + ChartScope `abstain_portfolio_export` + `evidence-ledger-score` share `false_successes` gates — tracker `github-portfolio/ABSTAIN_GATE_COMPOSE.md`.
