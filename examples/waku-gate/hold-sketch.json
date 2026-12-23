@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "waku_gate_schema": "waku.release_gate/v1",
+  "run_id": "waku-gate-hold-sketch-v1",
+  "project": "waku-agent-sketch",
+  "summary": {
+    "deterministic_verdict": "fail",
+    "judge_verdict": "not_run",
+    "deterministic_failed": 2,
+    "deterministic_passed": 14
+  },
+  "failures": [
+    {
+      "suite": "deterministic",
+      "case_id": "calendar-create-tool",
+      "failure_kind": "pytest_fail",
+      "summary": "Expected create_event tool call; harness invoked memory_search only."
+    },
+    {
+      "suite": "deterministic",
+      "case_id": "turn-budget-chip",
+      "failure_kind": "pytest_fail",
+      "summary": "under_budget turn check failed on traced spend above WAKU_TURN_BUDGET_USD."
+    }
+  ]
+}
