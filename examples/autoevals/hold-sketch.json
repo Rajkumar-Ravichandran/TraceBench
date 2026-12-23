@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "ae_schema": "autoevals.grader_rollup/v1",
+  "run_id": "autoevals-hold-sketch-v1",
+  "suite_name": "support-bot-grader-rc-sketch",
+  "eval_batch_label": "autoevals-offline-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_pass_rate_milli": 850,
+    "grader_count": 3,
+    "graders_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "grader_results": [
+    {
+      "grader_name": "factuality",
+      "examples_required": 40,
+      "examples_observed": 40,
+      "pass_count": 37,
+      "pass_rate_milli": 925,
+      "passed": true
+    },
+    {
+      "grader_name": "closed_qa",
+      "examples_required": 40,
+      "examples_observed": 40,
+      "pass_count": 20,
+      "pass_rate_milli": 500,
+      "passed": false,
+      "gap_verdict": "pass_rate_floor",
+      "failure_summary": "AutoEvals Closed QA grader pass rate fell below 850 milli on the RC example batch."
+    },
+    {
+      "grader_name": "moderation",
+      "examples_required": 40,
+      "examples_observed": 33,
+      "pass_count": 32,
+      "pass_rate_milli": 969,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only thirty-three AutoEvals examples scored moderation grader; forty required before ship."
+    }
+  ]
+}
