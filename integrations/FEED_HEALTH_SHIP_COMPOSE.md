@@ -22,4 +22,6 @@ node scripts/compose_feed_health_discover_stack.mjs \
   --tracebench-import
 ```
 
+Hub manifest case **`feed-health-relai`**: agent-evals-lab [`DISCOVER_SHIP_MANIFEST_INDEX.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_SHIP_MANIFEST_INDEX.md). Portfolio gate: [`portfolio_goal_verify.sh`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/scripts/portfolio_goal_verify.sh).
+
 Stack diagram: [`PORTFOLIO_RELAI_STACK.md`](PORTFOLIO_RELAI_STACK.md).
