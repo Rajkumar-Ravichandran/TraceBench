@@ -198,6 +198,24 @@ SHIP_CASES: list[tuple[str, list[str], str]] = [
         ],
         "hold",
     ),
+    (
+        "agent-crop-friction-ship",
+        [
+            "agent-crop-discover-import",
+            str(ROOT / "examples/agent-crop/events-sketch.jsonl"),
+            "--export-id",
+            "portfolio-discover-smoke",
+        ],
+        "ship",
+    ),
+    (
+        "autofa-discover-cards",
+        [
+            "autofa-discover-import",
+            str(ROOT / "examples/autofa/discover-sketch.json"),
+        ],
+        "abstain_review",
+    ),
 ]
 
 
