@@ -166,6 +166,14 @@ SHIP_CASES: list[tuple[str, list[str], str]] = [
         ],
         "hold",
     ),
+    (
+        "mcpmark-task-verification-failures",
+        [
+            "mcpmark-discover-import",
+            str(ROOT / "examples/mcpmark/report-sketch.json"),
+        ],
+        "hold",
+    ),
 ]
 
 
