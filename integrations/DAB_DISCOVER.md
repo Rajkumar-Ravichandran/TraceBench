@@ -24,6 +24,8 @@ tracebench dab-discover-import examples/dab/summary-sketch.json \
   --json-out /tmp/dab-discover.json
 ```
 
+Hub compose (row builder parity): agent-evals-lab [`DAB_DISCOVER_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DAB_DISCOVER_COMPOSE.md). Pinned sketch: [`examples/dab/summary-sketch.json`](../examples/dab/summary-sketch.json).
+
 ## Portfolio pairing
 
 | Layer | Repo / doc |
