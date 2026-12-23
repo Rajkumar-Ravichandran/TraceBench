@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "vrf_schema": "verifiers.rollout_rollup/v1",
+  "run_id": "verifiers-hold-sketch-v1",
+  "env_id": "agentic-judge+gsm8k-sketch",
+  "harness_label": "prime-verifiers-eval-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "task_count": 3,
+    "tasks_fulfilled": 1,
+    "rollout_shortfall_count": 2
+  },
+  "task_results": [
+    {
+      "task_id": "gsm8k-001-sketch",
+      "rollouts_required": 2,
+      "rollouts_completed": 2,
+      "rollouts_ok": 2,
+      "passed": true
+    },
+    {
+      "task_id": "gsm8k-014-sketch",
+      "rollouts_required": 2,
+      "rollouts_completed": 1,
+      "rollouts_ok": 1,
+      "passed": false,
+      "gap_verdict": "rollout_shortfall",
+      "failure_summary": "plan_rollouts left one accepted episode missing for the task hash."
+    },
+    {
+      "task_id": "gsm8k-027-sketch",
+      "rollouts_required": 2,
+      "rollouts_completed": 2,
+      "rollouts_ok": 1,
+      "passed": false,
+      "gap_verdict": "episode_not_ok",
+      "failure_summary": "Second rollout episode.ok=false after env finalize timeout."
+    }
+  ]
+}
