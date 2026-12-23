@@ -1,0 +1,25 @@
+# Inspect AI eval summaries (discover)
+
+[UKGovernmentBEIS/inspect_ai](https://github.com/UKGovernmentBEIS/inspect_ai) (~3.6k★, fast-growing agent/LLM eval framework from UK AISI) runs composable eval tasks with scorers and sandboxes. TraceBench does **not** call `inspect eval` in CI. It imports a **portable run summary** (per-sample scorer pass/fail) and emits RELAI-shaped discover audits via `inspect-eval-discover-import`.
+
+| Inspect | TraceBench portable |
+|---------|---------------------|
+| Eval task + samples | `eval_id`, `sample_results[]` |
+| Scorer outcome | `success` boolean + `scorer` name |
+| Multi-epoch runs | optional `epoch` on samples |
+
+## Workflow
+
+```bash
+python -m pip install -e .
+tracebench inspect-eval-discover-import examples/inspect/run-summary-sketch.json \
+  --json-out /tmp/inspect-discover.json
+tracebench discover-ship-gate /tmp/inspect-discover.json
+# pinned sketch → hold (2/3 samples failed)
+```
+
+Export shape: `schema_version` (1), `run_id`, `eval_id`, `model`, `summary` sample counts, and `sample_results[]`. See `examples/inspect/run-summary-sketch.json`.
+
+Compose with [DISCOVER_SHIP_COMPOSE.md](DISCOVER_SHIP_COMPOSE.md) and agent-evals-lab hub manifest (`inspect-eval-sketch`).
+
+Ledger: `github-portfolio/TREND_LEDGER.jsonl`.

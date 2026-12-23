@@ -70,6 +70,14 @@ SHIP_CASES: list[tuple[str, list[str], str]] = [
         ],
         "hold",
     ),
+    (
+        "inspect-eval-failures",
+        [
+            "inspect-eval-discover-import",
+            str(ROOT / "examples/inspect/run-summary-sketch.json"),
+        ],
+        "hold",
+    ),
 ]
 
 

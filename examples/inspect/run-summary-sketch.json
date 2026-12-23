@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "run_id": "inspect-portable-sketch-v1",
+  "eval_id": "inspect_evals/gaia",
+  "model": "sketch/model",
+  "summary": {
+    "total_samples": 3,
+    "successful_samples": 1,
+    "failed_samples": 2
+  },
+  "sample_results": [
+    {
+      "sample_id": "gaia__level1_tool_lookup",
+      "success": true,
+      "scorer": "match",
+      "epoch": 1
+    },
+    {
+      "sample_id": "gaia__level2_multistep_plan",
+      "success": false,
+      "scorer": "model_graded_fact",
+      "failure_reason": "rubric: missing citation to source document",
+      "epoch": 1
+    },
+    {
+      "sample_id": "gaia__level3_sandbox_code",
+      "success": false,
+      "scorer": "python_exec",
+      "failure_reason": "exit code 1: NameError in user cell",
+      "epoch": 2
+    }
+  ]
+}

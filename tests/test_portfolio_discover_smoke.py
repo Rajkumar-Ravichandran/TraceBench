@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 20
+EXPECTED_DISCOVER_IMPORTERS = 21
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -58,6 +58,13 @@ CASES: list[tuple[str, list[str]]] = [
     (
         "harbor-run",
         ["harbor-run-discover-import", str(ROOT / "examples/harbor/run-summary-sketch.json")],
+    ),
+    (
+        "inspect-eval",
+        [
+            "inspect-eval-discover-import",
+            str(ROOT / "examples/inspect/run-summary-sketch.json"),
+        ],
     ),
     (
         "tau2",
