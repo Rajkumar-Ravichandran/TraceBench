@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "olm_schema": "openllmetry.gen_ai_eval_span_rollup/v1",
+  "run_id": "openllmetry-hold-sketch-v1",
+  "service_name": "genai-router-rc-sketch",
+  "otel_tracer_label": "traceloop-shadow-offline",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_eval_coverage_rate_milli": 850,
+    "instrumentation_count": 3,
+    "instrumentations_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "instrumentation_results": [
+    {
+      "instrumentation_key": "openai",
+      "spans_required": 50,
+      "spans_observed": 50,
+      "eval_span_count": 48,
+      "eval_coverage_rate_milli": 960,
+      "passed": true
+    },
+    {
+      "instrumentation_key": "langchain",
+      "spans_required": 50,
+      "spans_observed": 50,
+      "eval_span_count": 21,
+      "eval_coverage_rate_milli": 420,
+      "passed": false,
+      "gap_verdict": "eval_coverage_floor",
+      "failure_summary": "LangChain instrumentation GenAI eval-attribute coverage fell below 850 milli on the RC span window."
+    },
+    {
+      "instrumentation_key": "anthropic",
+      "spans_required": 50,
+      "spans_observed": 37,
+      "eval_span_count": 37,
+      "eval_coverage_rate_milli": 1000,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only thirty-seven spans exported for Anthropic instrumentation; fifty required before ship."
+    }
+  ]
+}

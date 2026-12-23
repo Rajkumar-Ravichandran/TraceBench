@@ -90,6 +90,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | Confident AI DeepEval golden tests | [DEEPEVAL_DISCOVER.md](DEEPEVAL_DISCOVER.md) | `deepeval-discover-import` (per-metric golden test-case coverage + pass-rate floor) |
 | TruLens feedback tracking | [TRULENS_DISCOVER.md](TRULENS_DISCOVER.md) | `trulens-discover-import` (per-feedback record coverage + pass-rate floor) |
 | OpenLit OTel guardrails | [OPENLIT_DISCOVER.md](OPENLIT_DISCOVER.md) | `openlit-discover-import` (per-guardrail span coverage + pass-rate floor) |
+| OpenLLMetry GenAI eval spans | [OPENLLMETRY_DISCOVER.md](OPENLLMETRY_DISCOVER.md) | `openllmetry-discover-import` (per-instrumentation eval-attribute coverage) |
 | MLflow GenAI scorers | [MLFLOW_DISCOVER.md](MLFLOW_DISCOVER.md) | `mlflow-discover-import` (per-scorer assessment coverage + pass-rate floor) |
 | Laminar eval suites | [LAMINAR_DISCOVER.md](LAMINAR_DISCOVER.md) | `laminar-discover-import` (per-case run coverage + pass-rate floor) |
 | Helicone gateway eval properties | [HELICONE_DISCOVER.md](HELICONE_DISCOVER.md) | `helicone-discover-import` (per-property request-log coverage + pass-rate floor) |
