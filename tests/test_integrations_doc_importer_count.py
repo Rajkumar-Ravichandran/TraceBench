@@ -10,9 +10,9 @@ from tests.test_portfolio_discover_smoke import EXPECTED_DISCOVER_IMPORTERS
 ROOT = Path(__file__).resolve().parents[1]
 
 # Locked for portfolio_weekly_tick.sh (unittest tests.test_integrations_doc_importer_count).
-EXPECTED_INTEGRATION_DOC_TEST_METHODS = 232
-EXPECTED_HUB_TREND_COMPOSE_GUIDES = 83
-EXPECTED_HUB_MANIFEST_SKETCHES = 93
+EXPECTED_INTEGRATION_DOC_TEST_METHODS = 235
+EXPECTED_HUB_TREND_COMPOSE_GUIDES = 84
+EXPECTED_HUB_MANIFEST_SKETCHES = 94
 
 
 class IntegrationsDocImporterCountTests(unittest.TestCase):
@@ -912,6 +912,19 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
     def test_lm_eval_harness_integration_compose_link(self) -> None:
         text = (ROOT / "integrations" / "LM_EVAL_HARNESS_DISCOVER.md").read_text(encoding="utf-8")
         self.assertIn("LM_EVAL_HARNESS_DISCOVER_COMPOSE.md", text)
+
+    def test_evalscope_discover_integration_doc(self) -> None:
+        text = (ROOT / "integrations" / "EVALSCOPE_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("evalscope-discover-import", text)
+        self.assertIn("discover-ship-gate", text)
+
+    def test_portfolio_relai_stack_lists_evalscope_discover(self) -> None:
+        text = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
+        self.assertIn("evalscope-discover-import", text)
+
+    def test_evalscope_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "EVALSCOPE_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("EVALSCOPE_DISCOVER_COMPOSE.md", text)
 
     def test_resolvelab_discover_integration_doc(self) -> None:
         text = (ROOT / "integrations" / "RESOLVELAB_DISCOVER.md").read_text(encoding="utf-8")

@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "es_schema": "evalscope.benchmark_task_rollup/v1",
+  "run_id": "evalscope-hold-sketch-v1",
+  "model_name": "qwen2.5-7b-instruct",
+  "eval_suite": "evalscope-native-v2",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_pass_rate_milli": 850,
+    "task_count": 3,
+    "tasks_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "task_results": [
+    {
+      "task_key": "cmmlu",
+      "samples_required": 42,
+      "samples_observed": 42,
+      "pass_count": 39,
+      "pass_rate_milli": 928,
+      "passed": true
+    },
+    {
+      "task_key": "mmlu_pro",
+      "samples_required": 42,
+      "samples_observed": 42,
+      "pass_count": 15,
+      "pass_rate_milli": 357,
+      "passed": false,
+      "gap_verdict": "pass_rate_floor",
+      "failure_summary": "EvalScope mmlu_pro score fell below 850 milli on the native-v2 suite."
+    },
+    {
+      "task_key": "livecodebench_lite",
+      "samples_required": 42,
+      "samples_observed": 36,
+      "pass_count": 34,
+      "pass_rate_milli": 944,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only thirty-six livecodebench_lite rows scored; forty-two required before ship."
+    }
+  ]
+}
