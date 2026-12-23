@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "lt_schema": "litellm.router_deployment_rollup/v1",
+  "run_id": "litellm-hold-sketch-v1",
+  "team_name": "agent-platform-rc",
+  "router_profile_label": "multi-provider-shadow",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_success_rate_milli": 850,
+    "deployment_count": 3,
+    "deployments_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "deployment_results": [
+    {
+      "deployment_key": "gpt-4o-primary",
+      "requests_required": 200,
+      "requests_observed": 200,
+      "success_count": 188,
+      "success_rate_milli": 940,
+      "passed": true
+    },
+    {
+      "deployment_key": "claude-3-5-fallback",
+      "requests_required": 200,
+      "requests_observed": 200,
+      "success_count": 92,
+      "success_rate_milli": 460,
+      "passed": false,
+      "gap_verdict": "success_rate_floor",
+      "failure_summary": "Claude fallback deployment success rate fell below 850 milli on the RC router window."
+    },
+    {
+      "deployment_key": "gemini-flash-burst",
+      "requests_required": 200,
+      "requests_observed": 163,
+      "success_count": 163,
+      "success_rate_milli": 1000,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only 163 LiteLLM requests routed to gemini-flash-burst; 200 required before ship."
+    }
+  ]
+}

@@ -92,6 +92,7 @@ flowchart LR
   MlD["mlflow-discover-import"] --> DISC
   LaD["laminar-discover-import"] --> DISC
   HeD["helicone-discover-import"] --> DISC
+  LtD["litellm-discover-import"] --> DISC
   AeD["autoevals-discover-import"] --> DISC
   LsD["langsmith-discover-import"] --> DISC
   WvD["weave-discover-import"] --> DISC
