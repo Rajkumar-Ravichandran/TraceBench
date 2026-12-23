@@ -28,4 +28,4 @@ Requires Node **^22.22.2** (promptfoo engine constraint). On older Node, use `tr
 
 Add LLM rubrics or red-team (`promptfoo redteam`) only for **exploratory** scans. Pinned regression stays in TraceBench JSON/HTML/JUnit outputs so results stay reproducible.
 
-Ledger: `github-portfolio/TREND_LEDGER.jsonl`. Composes with [agent-trace](AGENT_TRACE.md) (session vs regression layers).
+Portable assertion rollup discover gate: [PROMPTFOO_DISCOVER.md](PROMPTFOO_DISCOVER.md) (`promptfoo-discover-import`). Ledger: `github-portfolio/TREND_LEDGER.jsonl`. Composes with [agent-trace](AGENT_TRACE.md) (session vs regression layers).
