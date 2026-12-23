@@ -62,6 +62,11 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
         self.assertIn("BLOOM_COMPOSE.md", text)
         self.assertIn("run-summary-sketch.json", text)
 
+    def test_harness_eval_verdict_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "HARNESS_EVAL_VERDICT.md").read_text(encoding="utf-8")
+        self.assertIn("HARNESS_EVAL_DISCOVER_COMPOSE.md", text)
+        self.assertIn("verdict-sketch.json", text)
+
     def test_discover_ship_compose_importer_count(self) -> None:
         text = (ROOT / "integrations" / "DISCOVER_SHIP_COMPOSE.md").read_text(encoding="utf-8")
         self.assertIn(f"**{EXPECTED_DISCOVER_IMPORTERS}**", text)
