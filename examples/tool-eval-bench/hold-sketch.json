@@ -1,0 +1,25 @@
+{
+  "failures": [
+    {
+      "failure_kind": "tool_call_mismatch",
+      "scenario_id": "B03_strict_json_args",
+      "status": "fail",
+      "summary": "Model emitted a tool call with an extra required field."
+    },
+    {
+      "failure_kind": "degenerate_loop",
+      "scenario_id": "C11_parallel_tools",
+      "status": "fail",
+      "summary": "Assistant repeated the same tool invocation without progress."
+    }
+  ],
+  "model": "Qwen/Qwen3-8B",
+  "run_id": "teb-hold-sketch-v1",
+  "schema_version": 1,
+  "stack_label": "openai-compatible-mock",
+  "summary": {
+    "failed_scenarios": 2,
+    "final_score": 58,
+    "total_scenarios": 15
+  }
+}
