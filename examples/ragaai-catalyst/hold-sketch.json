@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "rc_schema": "ragaai_catalyst.experiment_metric_rollup/v1",
+  "run_id": "ragaai-catalyst-hold-sketch-v1",
+  "project_name": "Test-RAG-App-1",
+  "dataset_name": "MyDataset",
+  "experiment_name": "faith-halluc-rc-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_pass_rate_milli": 850,
+    "metric_count": 3,
+    "metrics_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "metric_results": [
+    {
+      "metric_key": "Faithfulness_v1",
+      "rows_required": 40,
+      "rows_observed": 40,
+      "pass_count": 38,
+      "pass_rate_milli": 950,
+      "passed": true
+    },
+    {
+      "metric_key": "Hallucination_lte",
+      "rows_required": 40,
+      "rows_observed": 40,
+      "pass_count": 12,
+      "pass_rate_milli": 300,
+      "passed": false,
+      "gap_verdict": "pass_rate_floor",
+      "failure_summary": "Hallucination_lte threshold pass rate fell below 850 milli on MyDataset."
+    },
+    {
+      "metric_key": "ContextPrecision_gte",
+      "rows_required": 40,
+      "rows_observed": 33,
+      "pass_count": 32,
+      "pass_rate_milli": 969,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only thirty-three dataset rows scored for ContextPrecision_gte; forty required."
+    }
+  ]
+}
