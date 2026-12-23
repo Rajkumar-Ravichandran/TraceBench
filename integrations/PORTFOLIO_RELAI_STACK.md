@@ -102,6 +102,7 @@ flowchart LR
   EsD["evalscope-discover-import"] --> DISC
   RlD["routellm-discover-import"] --> DISC
   RcD["ragaai-catalyst-discover-import"] --> DISC
+  AgD2["agno-discover-import"] --> DISC
   AeD["autoevals-discover-import"] --> DISC
   LsD["langsmith-discover-import"] --> DISC
   WvD["weave-discover-import"] --> DISC

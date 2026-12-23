@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "ag_schema": "agno.session_eval_rollup/v1",
+  "run_id": "agno-hold-sketch-v1",
+  "agent_name": "company-os-router",
+  "team_mode": "coordinate",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_pass_rate_milli": 850,
+    "session_count": 3,
+    "sessions_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "session_results": [
+    {
+      "session_key": "slack-goal-fix-bugs",
+      "steps_required": 12,
+      "steps_observed": 12,
+      "pass_count": 11,
+      "pass_rate_milli": 916,
+      "passed": true
+    },
+    {
+      "session_key": "github-doc-sync",
+      "steps_required": 12,
+      "steps_observed": 12,
+      "pass_count": 4,
+      "pass_rate_milli": 333,
+      "passed": false,
+      "gap_verdict": "pass_rate_floor",
+      "failure_summary": "Coordinate team session github-doc-sync tool-step pass rate fell below 850 milli."
+    },
+    {
+      "session_key": "help-article-draft",
+      "steps_required": 12,
+      "steps_observed": 9,
+      "pass_count": 9,
+      "pass_rate_milli": 1000,
+      "passed": false,
+      "gap_verdict": "step_shortfall",
+      "failure_summary": "Only nine Agno session steps traced; twelve required before ship."
+    }
+  ]
+}
