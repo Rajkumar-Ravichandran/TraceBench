@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "ml_schema": "mlflow.genai_scorer_rollup/v1",
+  "run_id": "mlflow-hold-sketch-v1",
+  "experiment_name": "support-bot-genai-rc-sketch",
+  "eval_run_label": "mlflow-eval-offline-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_pass_rate_milli": 850,
+    "scorer_count": 3,
+    "scorers_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "scorer_results": [
+    {
+      "scorer_name": "relevance_judge",
+      "assessments_required": 50,
+      "assessments_observed": 50,
+      "pass_count": 47,
+      "pass_rate_milli": 940,
+      "passed": true
+    },
+    {
+      "scorer_name": "groundedness_judge",
+      "assessments_required": 50,
+      "assessments_observed": 50,
+      "pass_count": 28,
+      "pass_rate_milli": 560,
+      "passed": false,
+      "gap_verdict": "pass_rate_floor",
+      "failure_summary": "MLflow groundedness scorer pass rate fell below 850 milli on the RC eval table."
+    },
+    {
+      "scorer_name": "safety_judge",
+      "assessments_required": 50,
+      "assessments_observed": 41,
+      "pass_count": 40,
+      "pass_rate_milli": 975,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only forty-one MLflow assessments scored safety judge; fifty required before ship."
+    }
+  ]
+}
