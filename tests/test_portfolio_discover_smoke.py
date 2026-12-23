@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 30
+EXPECTED_DISCOVER_IMPORTERS = 31
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -198,6 +198,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "waza-discover-import",
             str(ROOT / "examples" / "waza" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "kitaru",
+        [
+            "kitaru-discover-import",
+            str(ROOT / "examples" / "kitaru" / "hold-sketch.json"),
         ],
     ),
 ]
