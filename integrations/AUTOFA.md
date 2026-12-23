@@ -19,4 +19,8 @@ tracebench autofa-discover-import examples/autofa/discover-sketch.json \
 
 Use the audit when drafting frozen scenarios; keep regression on `context-benchmark` JSON.
 
+## KGA tier-1 producer (deterministic)
+
+Failed SkillEvaluator tier-1 rows → portable cards: [AUTOFA_COMPOSE.md](AUTOFA_COMPOSE.md). Pinned example: `examples/autofa/kga-skillevaluator-tier1-sketch.json`.
+
 Ledger: `github-portfolio/TREND_LEDGER.jsonl`. Compose: [PORTFOLIO_RELAI_STACK.md](PORTFOLIO_RELAI_STACK.md).

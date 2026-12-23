@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "export_id": "kga-skillevaluator-tier1-sketch",
+  "cards": [
+    {
+      "id": "kg-resolver",
+      "pattern": "harness_description_budget",
+      "confidence": "high",
+      "excerpts": [
+        {
+          "role": "failure_evidence",
+          "redacted_text": "skill=kg-resolver; tier=1; source=kga.skillevaluator.tier1; description exceeds harness byte budget"
+        }
+      ]
+    }
+  ]
+}
