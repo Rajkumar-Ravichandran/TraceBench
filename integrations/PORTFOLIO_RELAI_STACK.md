@@ -54,6 +54,7 @@ flowchart LR
   HS["hindsight-session-discover-import"] --> DISC
   SL["safelabs-eval-discover-import"] --> DISC
   CPB["clawprobench-discover-import"] --> DISC
+  ADJ["agentdojo-discover-import"] --> DISC
 ```
 
 Optional offline discover: [AutoFA](AUTOFA.md) failure cards and [agent-crop](AGENT_CROP.md) local `events.jsonl` friction map into the same audit JSON as pinned `context-relai-export`.
