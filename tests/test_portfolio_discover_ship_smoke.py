@@ -62,6 +62,14 @@ SHIP_CASES: list[tuple[str, list[str], str]] = [
         ],
         "abstain_review",
     ),
+    (
+        "harbor-run-failures",
+        [
+            "harbor-run-discover-import",
+            str(ROOT / "examples/harbor/run-summary-sketch.json"),
+        ],
+        "hold",
+    ),
 ]
 
 

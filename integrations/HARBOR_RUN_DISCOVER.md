@@ -21,6 +21,8 @@ For summaries exported via [RSI Eval](https://github.com/Danielxu0208/rsi_eval) 
 python -m pip install -e .
 tracebench harbor-run-discover-import examples/harbor/run-summary-sketch.json \
   --json-out /tmp/harbor-discover.json
+tracebench discover-ship-gate /tmp/harbor-discover.json
+# pinned sketch → hold (2/3 tasks failed; see test_portfolio_discover_ship_smoke)
 ```
 
 Export shape: `schema_version` (1), `run_id`, `benchmark_id`, `model`, `summary` task counts, and `task_results[]`. See `examples/harbor/run-summary-sketch.json`.
