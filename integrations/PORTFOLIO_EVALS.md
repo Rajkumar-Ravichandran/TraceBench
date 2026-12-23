@@ -55,6 +55,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | Roller bench_report/v1 | [ROLLER_BENCH_DISCOVER.md](ROLLER_BENCH_DISCOVER.md) | `roller-bench-discover-import` (unscored sample rollup; paired stats: [ROLLER.md](ROLLER.md)) |
 | Microsoft ASSERT spec eval | [ASSERT_EVAL_DISCOVER.md](ASSERT_EVAL_DISCOVER.md) | `assert-eval-discover-import` (scores.jsonl dimension-flag rollup) |
 | Waku Agent release gate | [WAKU_GATE_DISCOVER.md](WAKU_GATE_DISCOVER.md) | `waku-gate-discover-import` (make gate eval_report rollup) |
+| Hindsight session feedback | [HINDSIGHT_SESSION_DISCOVER.md](HINDSIGHT_SESSION_DISCOVER.md) | `hindsight-session-discover-import` (session detail thought gate rollup) |
 
 ## Local smoke (CI mirror)
 
@@ -83,7 +84,7 @@ tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch
 tracebench cloudflare-security-audit-import examples/cloudflare-security-audit/findings-sketch.json --json-out /tmp/cloudflare-security-discover.json
 tracebench verdict-discover-import examples/verdict/summary-sketch.json --json-out /tmp/verdict-discover.json
 tracebench abstain-discover-import examples/abstain/summary-sketch.json --json-out /tmp/abstain-discover.json
-# unittest: tests.test_portfolio_discover_smoke (37 offline discover-import rows; examples/portable-discover/README.md)
+# unittest: tests.test_portfolio_discover_smoke (38 offline discover-import rows; examples/portable-discover/README.md)
 # unittest: tests.test_discover_ship_gate (discover-ship-gate CLI; DISCOVER_SHIP_COMPOSE.md)
 ```
 

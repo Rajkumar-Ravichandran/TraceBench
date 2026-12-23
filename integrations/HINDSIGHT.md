@@ -60,7 +60,7 @@ tracebench hindsight-benchmark-report examples/hindsight-benchmark-results.json 
 | Hindsight | TraceBench |
 |-----------|------------|
 | Live banks + recall API | Synthetic OTLP + session JSON only |
-| OTEL spans, session exports, and benchmark snapshots | `evaluate`, `hindsight-session-report`, and `hindsight-benchmark-report` |
+| OTEL spans, session exports, and benchmark snapshots | `evaluate`, `hindsight-session-report`, `hindsight-benchmark-report`, and [`hindsight-session-discover-import`](HINDSIGHT_SESSION_DISCOVER.md) |
 | Product memory UX | Complements `context-benchmark` evidence gates and [EVIDENCE_LEDGERS.md](EVIDENCE_LEDGERS.md) abstain checks |
 
 Pair memory recall checks with warehouse context exports ([KGA_TOOL_OUTPUT.md](KGA_TOOL_OUTPUT.md)) when agents mix SQL tool output and long-term memory.

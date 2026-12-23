@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 37
+EXPECTED_DISCOVER_IMPORTERS = 38
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -247,6 +247,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "waku-gate-discover-import",
             str(ROOT / "examples" / "waku-gate" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "hindsight-session",
+        [
+            "hindsight-session-discover-import",
+            str(ROOT / "examples" / "hindsight-session" / "hold-sketch.json"),
         ],
     ),
 ]
