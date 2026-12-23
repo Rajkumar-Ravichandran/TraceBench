@@ -80,7 +80,7 @@ node scripts/feed_health_gates.mjs --report /tmp/source-health.json \
 | Gate status | `gate_status` | `gate_status` |
 | Findings | `findings[]` with `excerpts[].redacted_text` | same |
 | Producer | `tracebench.context-relai-export` | `alerts.feed-health-relai-export` |
-| Offline discover cards | 29 `*-discover-import` producers including `tracebench.acg-discover-import` ([ACG.md](ACG.md)); full list in [`examples/portable-discover/README.md`](../examples/portable-discover/README.md) | — |
+| Offline discover cards | 30 `*-discover-import` producers including `tracebench.acg-discover-import` ([ACG.md](ACG.md)); full list in [`examples/portable-discover/README.md`](../examples/portable-discover/README.md) | — |
 
 Neither bundle replaces Harbor frozen evals ([AGENT_EVAL_LOOP.md](AGENT_EVAL_LOOP.md)). They give discover workflows **redacted, deterministic** evidence to cite when drafting scenarios.
 
