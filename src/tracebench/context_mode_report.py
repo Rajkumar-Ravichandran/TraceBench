@@ -336,15 +336,14 @@ def render_context_mode_html(report: dict[str, Any]) -> str:
         f'<td>{row["minimum_case_median"]:,.2f}</td><td>{row["maximum_case_median"]:,.2f}</td></tr>'
         for row in summary["metric_summary_by_group"]
     )
-    def _byte_saving_cell(row: dict) -> str:
-        weighted = row["byte_saving_weighted_by_raw_bytes"]
-        if weighted is None:
+    def _pct_cell(value: float | None, *, signed: bool = False) -> str:
+        if value is None:
             return "Not measured"
-        return f"{weighted:.1%}"
+        return f"{value:+.1%}" if signed else f"{value:.1%}"
 
     byte_rows = "".join(
         f'<tr><td>{html.escape(row["group"])}</td><td>{row["byte_comparison_case_count"]:,}</td>'
-        f'<td>{_byte_saving_cell(row)}</td>'
+        f'<td>{_pct_cell(row["byte_saving_weighted_by_raw_bytes"])}</td>'
         f'<td>{row["negative_saving_case_count"]:,}</td></tr>'
         for row in summary["byte_saving_by_group"]
     )
@@ -359,19 +358,21 @@ def render_context_mode_html(report: dict[str, Any]) -> str:
         byte_changes = "".join(
             f'<tr><td>{html.escape(row["group"])}</td><td>{row["case_count"]:,}</td>'
             f'<td>{row["context_bytes_delta_candidate_minus_baseline"]:+,.0f}</td>'
-            f'<td>{"Not measured" if row["context_bytes_change_pct"] is None else f"{row["context_bytes_change_pct"]:+.1%}"}</td></tr>'
+            f'<td>{_pct_cell(row["context_bytes_change_pct"], signed=True)}</td></tr>'
             for row in comparison["context_bytes_change_by_group"]
         )
+        no_metric_rows = '<tr><td colspan="4">No compatible metric pairs</td></tr>'
+        no_byte_rows = '<tr><td colspan="4">No compatible byte pairs</td></tr>'
         comparison_html = (
             "<section><h2>Matched comparison</h2>"
             f"<p>{comparison['matched_cases']:,} cases matched by case ID, fixture hashes, and synthetic-data status.</p>"
             f"<p>Timing deltas are included only when platform, architecture, and Node version match.</p>"
             f'<div class="table-wrap"><table><caption>Median metric changes by group</caption>'
             f'<thead><tr><th scope="col">Group</th><th scope="col">Metric</th><th scope="col">Cases</th><th scope="col">Candidate minus baseline</th></tr></thead>'
-            f'<tbody>{changes or "<tr><td colspan=\"4\">No compatible metric pairs</td></tr>"}</tbody></table></div>'
+            f'<tbody>{changes or no_metric_rows}</tbody></table></div>'
             f'<div class="table-wrap"><table><caption>Context byte changes by group</caption>'
             f'<thead><tr><th scope="col">Group</th><th scope="col">Cases</th><th scope="col">Byte change</th><th scope="col">Percent change</th></tr></thead>'
-            f'<tbody>{byte_changes or "<tr><td colspan=\"4\">No compatible byte pairs</td></tr>"}</tbody></table></div></section>'
+            f'<tbody>{byte_changes or no_byte_rows}</tbody></table></div></section>'
         )
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
