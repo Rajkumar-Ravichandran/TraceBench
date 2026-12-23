@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "run_id": "langextract-portable-sketch-v1",
+  "task_id": "clinical-entities-v1",
+  "model": "sketch/gemini",
+  "summary": {
+    "total_chunks": 3,
+    "successful_chunks": 1,
+    "failed_chunks": 2
+  },
+  "chunk_results": [
+    {
+      "chunk_id": "note-42-chunk-0",
+      "alignment_ok": true,
+      "extraction_count": 5
+    },
+    {
+      "chunk_id": "note-42-chunk-1",
+      "alignment_ok": false,
+      "extraction_count": 2,
+      "failure_reason": "prompt alignment: extraction_text not verbatim in chunk"
+    },
+    {
+      "chunk_id": "note-42-chunk-2",
+      "alignment_ok": false,
+      "extraction_count": 0,
+      "failure_reason": "empty extraction set on non-empty source span"
+    }
+  ]
+}
