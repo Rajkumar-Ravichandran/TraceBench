@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "rg_schema": "ragas.sample_metric_rollup/v1",
+  "run_id": "ragas-hold-sketch-v1",
+  "dataset_label": "support-rag-eval-rc",
+  "evaluation_run_label": "ragas-offline-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_pass_rate_milli": 850,
+    "metric_count": 3,
+    "metrics_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "metric_results": [
+    {
+      "metric_name": "answer_relevancy",
+      "samples_required": 30,
+      "samples_observed": 30,
+      "pass_count": 28,
+      "pass_rate_milli": 933,
+      "passed": true
+    },
+    {
+      "metric_name": "faithfulness",
+      "samples_required": 30,
+      "samples_observed": 30,
+      "pass_count": 15,
+      "pass_rate_milli": 500,
+      "passed": false,
+      "gap_verdict": "pass_rate_floor",
+      "failure_summary": "Ragas faithfulness score pass rate fell below 850 milli on the RC sample batch."
+    },
+    {
+      "metric_name": "context_precision",
+      "samples_required": 30,
+      "samples_observed": 24,
+      "pass_count": 23,
+      "pass_rate_milli": 958,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only twenty-four Ragas dataset samples scored context_precision; thirty required before ship."
+    }
+  ]
+}
