@@ -102,6 +102,14 @@ SHIP_CASES: list[tuple[str, list[str], str]] = [
         ],
         "hold",
     ),
+    (
+        "claw-eval-pass3-failures",
+        [
+            "claw-eval-discover-import",
+            str(ROOT / "examples/claw-eval/pass3-summary-sketch.json"),
+        ],
+        "hold",
+    ),
 ]
 
 
