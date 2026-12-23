@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "run_id": "vercel-agent-eval-hold-sketch-v1",
+  "experiment_name": "cc-framework",
+  "agent": "claude-code",
+  "model": "sonnet",
+  "summary": {
+    "total_evals": 4,
+    "failed_evals": 2,
+    "aggregate_pass_rate_pct": 55
+  },
+  "failures": [
+    {
+      "eval_name": "form-ssr-boundary",
+      "pass_rate_pct": 0,
+      "failure_kind": "eval_ts_fail",
+      "summary": "EVAL.ts harness rejected server component boundary output."
+    },
+    {
+      "eval_name": "middleware-cache",
+      "pass_rate_pct": 33,
+      "failure_kind": "pass_rate_below_threshold",
+      "summary": "Pass rate 33% below experiment threshold after 3 runs."
+    }
+  ]
+}
