@@ -1,0 +1,25 @@
+"""Integration docs stay aligned with portable-discover smoke CASES."""
+
+from __future__ import annotations
+
+import unittest
+from pathlib import Path
+
+from tests.test_portfolio_discover_smoke import EXPECTED_DISCOVER_IMPORTERS
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class IntegrationsDocImporterCountTests(unittest.TestCase):
+    def test_terminal_bench_compose_portable_count(self) -> None:
+        text = (ROOT / "integrations" / "TERMINAL_BENCH_COMPOSE.md").read_text(encoding="utf-8")
+        self.assertIn(f"({EXPECTED_DISCOVER_IMPORTERS})", text)
+        self.assertNotIn("(17)", text)
+
+    def test_portable_discover_readme_footer_count(self) -> None:
+        text = (ROOT / "examples" / "portable-discover" / "README.md").read_text(encoding="utf-8")
+        self.assertIn(str(EXPECTED_DISCOVER_IMPORTERS), text)
+
+
+if __name__ == "__main__":
+    unittest.main()
