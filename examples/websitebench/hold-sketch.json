@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "wb_schema": "websitebench.rebuild_rollup/v1",
+  "run_id": "websitebench-hold-sketch-v1",
+  "dataset_label": "websitebench-lite-sketch",
+  "agent_label": "rebuild-agent-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "task_count": 3,
+    "passed_tasks": 1,
+    "hidden_case_fail_count": 2
+  },
+  "task_results": [
+    {
+      "task_id": "medium-leetcode-sketch",
+      "site_label": "leetcode-clone-sketch",
+      "reward_pct": 74,
+      "passed": true,
+      "hidden_cases_passed": 298,
+      "hidden_cases_total": 402
+    },
+    {
+      "task_id": "medium-ubereats-sketch",
+      "site_label": "food-delivery-sketch",
+      "reward_pct": 12,
+      "passed": false,
+      "hidden_cases_passed": 39,
+      "hidden_cases_total": 338,
+      "dominant_fail_group": "browser",
+      "gap_verdict": "browser_ssim_fail",
+      "failure_summary": "Landing viewport SSIM below 0.99; browser L1 checkpoint failed on main feed layout."
+    },
+    {
+      "task_id": "medium-resy-sketch",
+      "site_label": "reservations-sketch",
+      "reward_pct": 5,
+      "passed": false,
+      "hidden_cases_passed": 18,
+      "hidden_cases_total": 392,
+      "dominant_fail_group": "request",
+      "gap_verdict": "request_match_fail",
+      "failure_summary": "GET table-search response text similarity 0.61 versus reference capture."
+    }
+  ]
+}
