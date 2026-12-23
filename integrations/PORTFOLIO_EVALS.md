@@ -15,7 +15,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | Layer | Doc | CLI / artifact |
 |-------|-----|----------------|
 | OTLP trace regression | README | `tracebench evaluate` |
-| Agent gateway cost caps | [AGENTBUS.md](AGENTBUS.md) | `max_total_cost_usd` on `agentbus.cost.usd` spans |
+| Agent gateway cost caps | [AGENTBUS.md](AGENTBUS.md), [AGENTBUS_COMPOSE.md](AGENTBUS_COMPOSE.md) | Receipt grade (agent-evals-lab) → OTLP; `max_total_cost_usd` + `required_tool` |
 | Computer-use sandboxes | [NOCA.md](NOCA.md) | `noca-import` → ATIF → `score` / `compare` |
 | Context + evidence gates | [HEADROOM.md](HEADROOM.md), [KGA_TOOL_OUTPUT.md](KGA_TOOL_OUTPUT.md), [AGENT_EVAL_PLATFORM.md](AGENT_EVAL_PLATFORM.md) | `context-benchmark`, `general-case-context-import` |
 | Memory bank recall and system benchmarks | [HINDSIGHT.md](HINDSIGHT.md) | `evaluate` (OTLP suites), `hindsight-session-report`, `hindsight-benchmark-report` |
