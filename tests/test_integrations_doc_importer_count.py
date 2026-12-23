@@ -146,7 +146,7 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
         text = (ROOT / "integrations" / "DISCOVER_SHIP_COMPOSE.md").read_text(encoding="utf-8")
         self.assertIn("DISCOVER_COMPOSE_CATALOG", text)
         self.assertIn("**28**", text)
-        self.assertIn("test_portfolio_compose_guide_links", text)
+        self.assertIn("portfolio_goal_verify.sh", text)
 
 
 if __name__ == "__main__":
