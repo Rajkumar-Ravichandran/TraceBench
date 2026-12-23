@@ -1,0 +1,37 @@
+{
+  "benchmark_id": "clinical-entities-v1:langextract-portable-sketch-v1",
+  "findings": [
+    {
+      "confidence": "high",
+      "excerpts": [
+        {
+          "redacted_text": "chunk=note-42-chunk-1; model=sketch/gemini; extractions=2; prompt alignment: extraction_text not verbatim in chunk",
+          "role": "failure_evidence"
+        }
+      ],
+      "id": "note-42-chunk-1",
+      "kind": "risk",
+      "mechanism": "Portable LangExtract rollup import (offline); no lx.extract / API in TraceBench CI.",
+      "pattern": "langextract-chunk:clinical-entities-v1",
+      "source": "tracebench.langextract-discover-import"
+    },
+    {
+      "confidence": "high",
+      "excerpts": [
+        {
+          "redacted_text": "chunk=note-42-chunk-2; model=sketch/gemini; extractions=0; empty extraction set on non-empty source span",
+          "role": "failure_evidence"
+        }
+      ],
+      "id": "note-42-chunk-2",
+      "kind": "risk",
+      "mechanism": "Portable LangExtract rollup import (offline); no lx.extract / API in TraceBench CI.",
+      "pattern": "langextract-chunk:clinical-entities-v1",
+      "source": "tracebench.langextract-discover-import"
+    }
+  ],
+  "gate_status": "fail",
+  "producer": "tracebench.langextract-discover-import",
+  "relai_discover_hint": "Pair grounding QA with ds-decision evidence receipts; live Gemini extraction stays outside CI.",
+  "schema_version": 1
+}
