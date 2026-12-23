@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "as_schema": "agentstrace.session_review_rollup/v1",
+  "review_id": "agentstrace-hold-sketch-v1",
+  "linked_branch": "feat/portfolio-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "dimension_fail_count": 1
+  },
+  "dimensions": [
+    {
+      "name": "rationale",
+      "status": "present",
+      "confidence": "high",
+      "fails_gate": false
+    },
+    {
+      "name": "scope",
+      "status": "present",
+      "confidence": "medium",
+      "fails_gate": false
+    },
+    {
+      "name": "validation",
+      "status": "missing",
+      "confidence": "medium",
+      "fails_gate": true,
+      "failure_summary": "No test or check command captured in the linked session at medium threshold."
+    },
+    {
+      "name": "stewardship",
+      "status": "partial",
+      "confidence": "medium",
+      "fails_gate": false
+    },
+    {
+      "name": "evidence",
+      "status": "present",
+      "confidence": "high",
+      "fails_gate": false
+    }
+  ]
+}

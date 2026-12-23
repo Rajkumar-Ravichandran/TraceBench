@@ -42,4 +42,6 @@ Export a warehouse SQL case from [knowledge-graph-data-agent](https://github.com
 
 Optional third layer: local [agent-crop](AGENT_CROP.md) JSONL (`no-evidence` blocked reports) → `tracebench agent-crop-discover-import` for discover-shaped audits when drafting new benchmark cases.
 
+Discover import: [AGENTSTRACE_DISCOVER.md](AGENTSTRACE_DISCOVER.md) (`agentstrace-discover-import` on portable session-review rollup).
+
 Ledger: portfolio `TREND_LEDGER.jsonl` entry for `Siddhant-K-code/agent-trace`.
