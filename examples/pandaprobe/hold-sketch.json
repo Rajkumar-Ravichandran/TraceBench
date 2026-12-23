@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "pp_schema": "pandaprobe.eval_run_rollup/v1",
+  "run_id": "pandaprobe-hold-sketch-v1",
+  "project_name": "portfolio-agent-sketch",
+  "eval_run_name": "nightly-trace-judge-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "trace_count": 3,
+    "passed_traces": 1,
+    "metric_fail_count": 1
+  },
+  "trace_results": [
+    {
+      "trace_id": "tr_8f2a-checkout-flow",
+      "session_id": "sess_weekly-sketch",
+      "passed": true,
+      "metrics_failed": []
+    },
+    {
+      "trace_id": "tr_91bb-tool-loop",
+      "session_id": "sess_weekly-sketch",
+      "passed": false,
+      "metrics_failed": ["accuracy", "tool_selection"],
+      "gap_verdict": "metric_threshold",
+      "failure_summary": "Programmatic scores below threshold after eval run batch."
+    },
+    {
+      "trace_id": "tr_c104-span-error",
+      "passed": false,
+      "metrics_failed": [],
+      "gap_verdict": "span_error",
+      "failure_summary": "Trace ended with ERROR status before judge metrics completed."
+    }
+  ]
+}

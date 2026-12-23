@@ -72,6 +72,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | NeMo Gym environment eval | [NEMOGYM_DISCOVER.md](NEMOGYM_DISCOVER.md) | `nemogym-discover-import` (repeat-aware eval rollup) |
 | AgentEnv bundle tasks | [AGENTENV_DISCOVER.md](AGENTENV_DISCOVER.md) | `agentenv-discover-import` (verifier episode rollup) |
 | ClawBench live-site browser tasks | [CLAWBENCH_DISCOVER.md](CLAWBENCH_DISCOVER.md) | `clawbench-discover-import` (request-check + judge rollup) |
+| PandaProbe trace eval runs | [PANDAPROBE_DISCOVER.md](PANDAPROBE_DISCOVER.md) | `pandaprobe-discover-import` (eval-run metric rollup) |
 
 ## Local smoke (CI mirror)
 
@@ -100,12 +101,12 @@ tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch
 tracebench cloudflare-security-audit-import examples/cloudflare-security-audit/findings-sketch.json --json-out /tmp/cloudflare-security-discover.json
 tracebench verdict-discover-import examples/verdict/summary-sketch.json --json-out /tmp/verdict-discover.json
 tracebench abstain-discover-import examples/abstain/summary-sketch.json --json-out /tmp/abstain-discover.json
-# unittest: tests.test_portfolio_discover_smoke (54 offline discover-import rows; examples/portable-discover/README.md)
+# unittest: tests.test_portfolio_discover_smoke (55 offline discover-import rows; examples/portable-discover/README.md)
 # unittest: tests.test_discover_ship_gate (discover-ship-gate CLI; DISCOVER_SHIP_COMPOSE.md)
 ```
 
 **Cross-repo abstain compose:** ds-decision + ChartScope `abstain_portfolio_export` + `evidence-ledger-score` share `false_successes` gates — tracker `github-portfolio/ABSTAIN_GATE_COMPOSE.md`.
 
-**Hub discover compose:** agent-evals-lab [`DISCOVER_COMPOSE_CATALOG.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_COMPOSE_CATALOG.md) (**46** trend + **4** portfolio compose guides); **56** sketch manifest (`verify_discover_ship_sketches.py`) — owners [`DISCOVER_SHIP_MANIFEST_INDEX.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_SHIP_MANIFEST_INDEX.md); gate [`portfolio_goal_verify.sh`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/scripts/portfolio_goal_verify.sh) — see [DISCOVER_SHIP_COMPOSE.md](DISCOVER_SHIP_COMPOSE.md).
+**Hub discover compose:** agent-evals-lab [`DISCOVER_COMPOSE_CATALOG.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_COMPOSE_CATALOG.md) (**47** trend + **4** portfolio compose guides); **57** sketch manifest (`verify_discover_ship_sketches.py`) — owners [`DISCOVER_SHIP_MANIFEST_INDEX.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_SHIP_MANIFEST_INDEX.md); gate [`portfolio_goal_verify.sh`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/scripts/portfolio_goal_verify.sh) — see [DISCOVER_SHIP_COMPOSE.md](DISCOVER_SHIP_COMPOSE.md).
 
 Trend intake: improvement workspace `github-portfolio/TREND_LEDGER.jsonl` and `WEEKLY_TREND_SCAN.md`.
