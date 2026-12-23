@@ -23,4 +23,6 @@ Use the audit when drafting frozen scenarios; keep regression on `context-benchm
 
 Failed SkillEvaluator tier-1 rows → portable cards: [AUTOFA_COMPOSE.md](AUTOFA_COMPOSE.md). Pinned example: `examples/autofa/kga-skillevaluator-tier1-sketch.json`.
 
+Hub compose (card rows): agent-evals-lab [`AUTOFA_DISCOVER_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/AUTOFA_DISCOVER_COMPOSE.md). Pinned card sketch: [`examples/autofa/discover-sketch.json`](../examples/autofa/discover-sketch.json).
+
 Ledger: `github-portfolio/TREND_LEDGER.jsonl`. Compose: [PORTFOLIO_RELAI_STACK.md](PORTFOLIO_RELAI_STACK.md).
