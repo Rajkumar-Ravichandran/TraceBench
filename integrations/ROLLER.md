@@ -4,7 +4,7 @@
 
 ## Portfolio twist: paired harness stats without SFT in CI
 
-TraceBench does **not** run Roller containers or import `sft.jsonl` in CI. It reuses the existing **Harbor paired trial** bridge: map each Roller task’s repeated samples (`RUNS_PER_TASK` / QwenClawBench replicates) into `success`, `cost_usd`, and `duration_seconds` per harness, then compare with `harness-benchmark` (bootstrap + optional Pass^3 when ≥3 trials/task).
+TraceBench does **not** run Roller containers or import `sft.jsonl` in CI. For **discover ship** gates on unscored bench samples, use portable `roller.bench_report/v1` rollups: [`ROLLER_BENCH_DISCOVER.md`](ROLLER_BENCH_DISCOVER.md) (`roller-bench-discover-import`). For **paired harness A/B** stats it reuses the **Harbor paired trial** bridge: map each Roller task’s repeated samples (`RUNS_PER_TASK` / QwenClawBench replicates) into `success`, `cost_usd`, and `duration_seconds` per harness, then compare with `harness-benchmark` (bootstrap + optional Pass^3 when ≥3 trials/task).
 
 ```bash
 # Offline sketch (shape only — build the JSON from your run's sample info.json + scores)
