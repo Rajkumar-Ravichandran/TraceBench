@@ -19,6 +19,7 @@ flowchart LR
 | Rows rollup | [`run_skillevaluator_tier1_matrix.py`](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent/blob/main/eval/run_skillevaluator_tier1_matrix.py) |
 | AutoFA export | [`build_autofa_discover_export.py`](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent/blob/main/eval/build_autofa_discover_export.py) |
 | RELAI discover | `tracebench autofa-discover-import` ([`autofa_discover_import.py`](../src/tracebench/autofa_discover_import.py)) |
+| Ship gate | KGA [`compose_tier1_discover_stack.py`](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent/blob/main/eval/compose_tier1_discover_stack.py) → **`discover-ship-gate`** (failure cards → **abstain_review**) |
 
 Pinned sketch (one failed skill row): [`examples/autofa/kga-skillevaluator-tier1-sketch.json`](../examples/autofa/kga-skillevaluator-tier1-sketch.json).
 
