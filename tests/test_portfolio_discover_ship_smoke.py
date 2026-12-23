@@ -110,6 +110,14 @@ SHIP_CASES: list[tuple[str, list[str], str]] = [
         ],
         "hold",
     ),
+    (
+        "tau2-run-failures",
+        [
+            "tau2-discover-import",
+            str(ROOT / "examples/tau2/run-summary-sketch.json"),
+        ],
+        "hold",
+    ),
 ]
 
 
