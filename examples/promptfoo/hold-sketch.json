@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "pf_schema": "promptfoo.assertion_rollup/v1",
+  "run_id": "promptfoo-hold-sketch-v1",
+  "config_label": "deterministic-gates-rc",
+  "eval_run_label": "promptfoo-offline-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_pass_rate_milli": 850,
+    "assertion_count": 3,
+    "assertions_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "assertion_results": [
+    {
+      "assertion_key": "trace-contains-tool",
+      "prompts_required": 12,
+      "prompts_observed": 12,
+      "pass_count": 11,
+      "pass_rate_milli": 916,
+      "passed": true
+    },
+    {
+      "assertion_key": "javascript-context-benchmark",
+      "prompts_required": 12,
+      "prompts_observed": 12,
+      "pass_count": 5,
+      "pass_rate_milli": 416,
+      "passed": false,
+      "gap_verdict": "pass_rate_floor",
+      "failure_summary": "Promptfoo javascript assertion pass rate fell below 850 milli on the RC eval matrix."
+    },
+    {
+      "assertion_key": "trace-latency-floor",
+      "prompts_required": 12,
+      "prompts_observed": 9,
+      "pass_count": 9,
+      "pass_rate_milli": 1000,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only nine Promptfoo prompt rows scored trace-latency-floor; twelve required before ship."
+    }
+  ]
+}
