@@ -134,6 +134,14 @@ SHIP_CASES: list[tuple[str, list[str], str]] = [
         ],
         "hold",
     ),
+    (
+        "frontier-harness-task-failures",
+        [
+            "frontier-harness-discover-import",
+            str(ROOT / "examples/frontier-harness/run-summary-sketch.json"),
+        ],
+        "hold",
+    ),
 ]
 
 
