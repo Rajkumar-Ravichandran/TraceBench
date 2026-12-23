@@ -62,6 +62,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | PinchBench OpenClaw tasks | [PINCHBENCH_DISCOVER.md](PINCHBENCH_DISCOVER.md) | `pinchbench-discover-import` (graded task rollup) |
 | SeClaw-Bench security tasks | [SECLAW_DISCOVER.md](SECLAW_DISCOVER.md) | `seclaw-discover-import` (scores.json rollup) |
 | Uber ADR detector bench | [ADR_DETECTOR_DISCOVER.md](ADR_DETECTOR_DISCOVER.md) | `adr-detector-discover-import` (confusion-matrix rollup) |
+| Kevlar OWASP ASI red team | [KEVLAR_DISCOVER.md](KEVLAR_DISCOVER.md) | `kevlar-discover-import` (AIVSS rollup) |
 
 ## Local smoke (CI mirror)
 
@@ -90,7 +91,7 @@ tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch
 tracebench cloudflare-security-audit-import examples/cloudflare-security-audit/findings-sketch.json --json-out /tmp/cloudflare-security-discover.json
 tracebench verdict-discover-import examples/verdict/summary-sketch.json --json-out /tmp/verdict-discover.json
 tracebench abstain-discover-import examples/abstain/summary-sketch.json --json-out /tmp/abstain-discover.json
-# unittest: tests.test_portfolio_discover_smoke (44 offline discover-import rows; examples/portable-discover/README.md)
+# unittest: tests.test_portfolio_discover_smoke (45 offline discover-import rows; examples/portable-discover/README.md)
 # unittest: tests.test_discover_ship_gate (discover-ship-gate CLI; DISCOVER_SHIP_COMPOSE.md)
 ```
 
