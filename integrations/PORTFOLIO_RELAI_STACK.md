@@ -46,6 +46,7 @@ flowchart LR
   WAZA["waza-discover-import"] --> DISC
   KITARU["kitaru-discover-import"] --> DISC
   VAE["vercel-agent-eval-discover-import"] --> DISC
+  PB["parsebench-discover-import"] --> DISC
 ```
 
 Optional offline discover: [AutoFA](AUTOFA.md) failure cards and [agent-crop](AGENT_CROP.md) local `events.jsonl` friction map into the same audit JSON as pinned `context-relai-export`.
