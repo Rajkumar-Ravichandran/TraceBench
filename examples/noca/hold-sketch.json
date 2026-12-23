@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "noca_schema": "noca.task_eval_rollup/v1",
+  "run_id": "noca-hold-sketch-v1",
+  "benchmark_label": "osworld-2.1-offline-sketch",
+  "sandbox_profile": "openshell-agent-isolated",
+  "summary": {
+    "gate_verdict": "fail",
+    "task_count": 3,
+    "passed_tasks": 1,
+    "approval_denial_count": 1,
+    "requirement_gap_count": 1
+  },
+  "task_results": [
+    {
+      "task_id": "calendar-sync-basic",
+      "passed": true
+    },
+    {
+      "task_id": "browser-form-submit",
+      "passed": false,
+      "gap_verdict": "approval_denied",
+      "failure_summary": "Operator denied browser file-upload tool; proposal never executed."
+    },
+    {
+      "task_id": "spreadsheet-export-evidence",
+      "passed": false,
+      "gap_verdict": "requirement_unmet",
+      "failure_summary": "Completion requirement lacked eligible observation citation for exported file hash."
+    }
+  ]
+}
