@@ -182,6 +182,14 @@ SHIP_CASES: list[tuple[str, list[str], str]] = [
         ],
         "hold",
     ),
+    (
+        "browsecomp-judge-failures",
+        [
+            "browsecomp-discover-import",
+            str(ROOT / "examples/browsecomp/summary-sketch.json"),
+        ],
+        "hold",
+    ),
 ]
 
 
