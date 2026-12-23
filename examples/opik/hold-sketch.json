@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "op_schema": "opik.experiment_rollup/v1",
+  "run_id": "opik-hold-sketch-v1",
+  "experiment_label": "rag-agent-rc-sketch",
+  "dataset_label": "support-faq-gold-v2",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_pass_rate_milli": 850,
+    "metric_count": 3,
+    "metrics_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "metric_results": [
+    {
+      "metric_name": "answer_relevance",
+      "items_required": 24,
+      "items_observed": 24,
+      "pass_count": 22,
+      "pass_rate_milli": 916,
+      "passed": true
+    },
+    {
+      "metric_name": "hallucination",
+      "items_required": 24,
+      "items_observed": 24,
+      "pass_count": 16,
+      "pass_rate_milli": 666,
+      "passed": false,
+      "gap_verdict": "pass_rate_floor",
+      "failure_summary": "Hallucination judge pass rate fell below 850 milli on the RC experiment window."
+    },
+    {
+      "metric_name": "context_precision",
+      "items_required": 24,
+      "items_observed": 15,
+      "pass_count": 14,
+      "pass_rate_milli": 933,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only fifteen dataset items scored for context precision; twenty-four required before ship."
+    }
+  ]
+}

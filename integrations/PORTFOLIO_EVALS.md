@@ -84,6 +84,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | Giskard v3 Checks suites | [GISKARD_DISCOVER.md](GISKARD_DISCOVER.md) | `giskard-discover-import` (full scenario check coverage vs static SkillEvaluator tier-1) |
 | Future AGI Simulate personas | [FUTUREAGI_DISCOVER.md](FUTUREAGI_DISCOVER.md) | `futureagi-discover-import` (goal-by-goal simulation fulfillment) |
 | Langfuse trace eval scores | [LANGFUSE_DISCOVER.md](LANGFUSE_DISCOVER.md) | `langfuse-discover-import` (named-score sample coverage + pass-rate floor) |
+| Opik dataset experiments | [OPIK_DISCOVER.md](OPIK_DISCOVER.md) | `opik-discover-import` (per-metric dataset item coverage + pass-rate floor) |
 
 ## Local smoke (CI mirror)
 
@@ -118,6 +119,6 @@ tracebench abstain-discover-import examples/abstain/summary-sketch.json --json-o
 
 **Cross-repo abstain compose:** ds-decision + ChartScope `abstain_portfolio_export` + `evidence-ledger-score` share `false_successes` gates — tracker `github-portfolio/ABSTAIN_GATE_COMPOSE.md`.
 
-**Hub discover compose:** agent-evals-lab [`DISCOVER_COMPOSE_CATALOG.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_COMPOSE_CATALOG.md) (**60** trend + **4** portfolio compose guides); **70** sketch manifest (`verify_discover_ship_sketches.py`) — owners [`DISCOVER_SHIP_MANIFEST_INDEX.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_SHIP_MANIFEST_INDEX.md); gate [`portfolio_goal_verify.sh`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/scripts/portfolio_goal_verify.sh) — see [DISCOVER_SHIP_COMPOSE.md](DISCOVER_SHIP_COMPOSE.md).
+**Hub discover compose:** agent-evals-lab [`DISCOVER_COMPOSE_CATALOG.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_COMPOSE_CATALOG.md) (**61** trend + **4** portfolio compose guides); **71** sketch manifest (`verify_discover_ship_sketches.py`) — owners [`DISCOVER_SHIP_MANIFEST_INDEX.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_SHIP_MANIFEST_INDEX.md); gate [`portfolio_goal_verify.sh`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/scripts/portfolio_goal_verify.sh) — see [DISCOVER_SHIP_COMPOSE.md](DISCOVER_SHIP_COMPOSE.md).
 
 Trend intake: improvement workspace `github-portfolio/TREND_LEDGER.jsonl` and `WEEKLY_TREND_SCAN.md`.
