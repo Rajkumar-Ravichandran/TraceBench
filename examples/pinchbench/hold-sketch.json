@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "pinchbench_schema": "pinchbench.run_report/v1",
+  "run_id": "pinchbench-hold-sketch-v1",
+  "model": "openrouter/portfolio/sketch-agent",
+  "benchmark_version": "0.1.0",
+  "summary": {
+    "gate_verdict": "fail",
+    "task_count": 4,
+    "failed_count": 2,
+    "mean_normalized_score": 0.65
+  },
+  "failures": [
+    {
+      "task_id": "task_calendar_create",
+      "category": "productivity",
+      "normalized_score": 0.42,
+      "pass_threshold": 0.6,
+      "summary": "Judge penalized missing timezone on calendar invite after OpenClaw tool_use."
+    },
+    {
+      "task_id": "task_email_triage",
+      "category": "email",
+      "normalized_score": 0.55,
+      "pass_threshold": 0.6,
+      "summary": "Inbox archive action skipped high-priority thread flagged in rubric."
+    }
+  ]
+}
