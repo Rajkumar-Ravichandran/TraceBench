@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "mle_schema": "mlebench.medal_rollup/v1",
+  "run_id": "mlebench-hold-sketch-v1",
+  "agent_label": "ml-engineering-agent-sketch",
+  "split_label": "low",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_any_medal_pct_milli": 850,
+    "competition_count": 3,
+    "any_medal_count": 1,
+    "valid_submission_count": 2
+  },
+  "competition_results": [
+    {
+      "competition_id": "spaceship-titanic-sketch",
+      "complexity": "low",
+      "submission_exists": true,
+      "valid_submission": true,
+      "any_medal": true
+    },
+    {
+      "competition_id": "leaf-classification-sketch",
+      "complexity": "low",
+      "submission_exists": false,
+      "valid_submission": false,
+      "any_medal": false,
+      "gap_verdict": "no_submission",
+      "failure_summary": "Agent run ended without a submission.csv before the 24h budget."
+    },
+    {
+      "competition_id": "dog-breed-identification-sketch",
+      "complexity": "low",
+      "submission_exists": true,
+      "valid_submission": true,
+      "any_medal": false,
+      "gap_verdict": "no_medal",
+      "failure_summary": "Valid submission graded below bronze threshold on the held-out split."
+    }
+  ]
+}
