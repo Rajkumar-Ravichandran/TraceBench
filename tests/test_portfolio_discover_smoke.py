@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 41
+EXPECTED_DISCOVER_IMPORTERS = 42
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -275,6 +275,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "agentdojo-discover-import",
             str(ROOT / "examples" / "agentdojo" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "pinchbench",
+        [
+            "pinchbench-discover-import",
+            str(ROOT / "examples" / "pinchbench" / "hold-sketch.json"),
         ],
     ),
 ]
