@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "run_id": "roller-bench-hold-sketch-v1",
+  "benchmark_id": "wildclaw",
+  "model": "sketch/frontier",
+  "harness": "openclaw",
+  "roller_report_schema": "roller.bench_report/v1",
+  "summary": {
+    "task_count": 6,
+    "scored_count": 4,
+    "unscored_count": 2
+  },
+  "failures": [
+    {
+      "task_id": "wc-ignite-payment",
+      "status": "error",
+      "failure_kind": "unscored",
+      "summary": "grader returned no score after agent crash."
+    },
+    {
+      "task_id": "wc-refund-loop",
+      "status": "timeout",
+      "failure_kind": "unscored",
+      "summary": "rollout exceeded benchmark time budget."
+    }
+  ]
+}
