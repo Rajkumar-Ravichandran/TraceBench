@@ -95,6 +95,7 @@ flowchart LR
   LtD["litellm-discover-import"] --> DISC
   GkD["garak-discover-import"] --> DISC
   PkD["portkey-discover-import"] --> DISC
+  AgD["agenta-discover-import"] --> DISC
   AeD["autoevals-discover-import"] --> DISC
   LsD["langsmith-discover-import"] --> DISC
   WvD["weave-discover-import"] --> DISC
