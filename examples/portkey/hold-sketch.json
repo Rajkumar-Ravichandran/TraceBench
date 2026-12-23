@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "pk_schema": "portkey.guardrail_policy_rollup/v1",
+  "run_id": "portkey-hold-sketch-v1",
+  "gateway_profile_label": "prod-llm-gateway",
+  "virtual_key_label": "agent-platform-vk",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_clean_rate_milli": 850,
+    "policy_count": 3,
+    "policies_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "policy_results": [
+    {
+      "policy_key": "pii-detect-default",
+      "checks_required": 150,
+      "checks_observed": 150,
+      "clean_count": 142,
+      "clean_rate_milli": 946,
+      "passed": true
+    },
+    {
+      "policy_key": "prompt-injection-shield",
+      "checks_required": 150,
+      "checks_observed": 150,
+      "clean_count": 58,
+      "clean_rate_milli": 386,
+      "passed": false,
+      "gap_verdict": "clean_rate_floor",
+      "failure_summary": "Prompt-injection shield clean rate fell below 850 milli on the RC Portkey window."
+    },
+    {
+      "policy_key": "toxicity-block-v2",
+      "checks_required": 150,
+      "checks_observed": 121,
+      "clean_count": 121,
+      "clean_rate_milli": 1000,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only 121 Portkey checks finished for toxicity-block-v2; 150 required before ship."
+    }
+  ]
+}
