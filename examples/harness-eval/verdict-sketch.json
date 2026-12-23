@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "run_id": "harness-eval-verdict-sketch-v1",
+  "target_label": "agent/candidate-sketch",
+  "task_id": "fix-login-bug",
+  "summary": {
+    "total_evaluators": 3,
+    "passed": 2,
+    "failed": 1,
+    "inconclusive": 0,
+    "errors": 0
+  },
+  "evaluator_results": [
+    {
+      "evaluator_id": "unit-tests",
+      "status": "pass",
+      "required": true
+    },
+    {
+      "evaluator_id": "no-test-modification",
+      "status": "pass",
+      "required": true
+    },
+    {
+      "evaluator_id": "token-budget",
+      "status": "fail",
+      "required": true,
+      "explain": "usage.outputTokens exceeded configured max"
+    }
+  ]
+}
