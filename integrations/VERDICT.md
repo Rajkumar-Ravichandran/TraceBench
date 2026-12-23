@@ -30,4 +30,6 @@ tracebench verdict-discover-import examples/verdict/summary-sketch.json \
 | Ship/abstain decisions | [ds-decision-agents](https://github.com/Rajkumar-Ravichandran/ds-decision-agents) abstain exports |
 | Agent trace evidence | `agent-strace` + TraceBench `context-pr-evidence` |
 
+Hub compose (pricer sketch + CCT credit-card slice): agent-evals-lab [`VERDICT_DISCOVER_COMPOSE.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/VERDICT_DISCOVER_COMPOSE.md). Pinned pricer sketch: [`examples/verdict/summary-sketch.json`](../examples/verdict/summary-sketch.json) (manifest `verdict-pricer-sketch`).
+
 Compose index: [`examples/portable-discover/README.md`](../examples/portable-discover/README.md).
