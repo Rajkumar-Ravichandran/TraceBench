@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "agentbus-compose-v1",
+  "cases": [
+    {
+      "id": "delegation-under-budget",
+      "assertions": [
+        {
+          "id": "cost-ceiling",
+          "type": "max_total_cost_usd",
+          "limit": 0.15,
+          "attribute": "agentbus.cost.usd"
+        },
+        {
+          "id": "required-tool-0",
+          "type": "required_tool",
+          "tool": "delegate_review"
+        }
+      ]
+    }
+  ]
+}

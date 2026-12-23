@@ -34,6 +34,10 @@ Export AgentBus model-call records into OTLP JSON (your adapter or future upstre
 tracebench score --suite examples/agentbus-cost-suite.json --traces examples/agentbus-delegation.otlp.json
 ```
 
+## Two-layer compose (agent-evals-lab)
+
+For session receipts that must pass **boundary grading** and **OTLP regression**, use [AGENTBUS_COMPOSE.md](AGENTBUS_COMPOSE.md). Pinned exports: `examples/agentbus-aevallab-delegation.otlp.json` + `examples/agentbus-aevallab-suite.json`.
+
 ## Twist vs AgentBus
 
 AgentBus optimizes **live** visibility and cockpit UX. TraceBench adds **versioned, CI-friendly** cost envelopes on frozen traces—no API keys, no LLM judge—alongside evidence and tool-order gates already in the portfolio.
