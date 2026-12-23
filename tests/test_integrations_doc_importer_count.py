@@ -20,6 +20,11 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
         text = (ROOT / "examples" / "portable-discover" / "README.md").read_text(encoding="utf-8")
         self.assertIn(str(EXPECTED_DISCOVER_IMPORTERS), text)
 
+    def test_portfolio_evals_smoke_comment_count(self) -> None:
+        text = (ROOT / "integrations" / "PORTFOLIO_EVALS.md").read_text(encoding="utf-8")
+        self.assertIn(str(EXPECTED_DISCOVER_IMPORTERS), text)
+        self.assertNotIn("22 discover sketches", text)
+
 
 if __name__ == "__main__":
     unittest.main()
