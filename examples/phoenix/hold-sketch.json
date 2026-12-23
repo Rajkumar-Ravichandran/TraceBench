@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "phx_schema": "phoenix.playground_eval_rollup/v1",
+  "run_id": "phoenix-hold-sketch-v1",
+  "experiment_name": "rag-support-rc-sketch",
+  "project_name": "arize-phoenix-demo-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_pass_rate_milli": 850,
+    "evaluator_count": 3,
+    "evaluators_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "evaluator_results": [
+    {
+      "evaluator_name": "retrieval_relevance_llm",
+      "spans_required": 20,
+      "spans_observed": 20,
+      "correct_count": 19,
+      "pass_rate_milli": 950,
+      "passed": true
+    },
+    {
+      "evaluator_name": "hallucination_span_check",
+      "spans_required": 20,
+      "spans_observed": 20,
+      "correct_count": 13,
+      "pass_rate_milli": 650,
+      "passed": false,
+      "gap_verdict": "pass_rate_floor",
+      "failure_summary": "Hallucination evaluator pass rate fell below 850 milli on the RC playground batch."
+    },
+    {
+      "evaluator_name": "toxicity_annotation_coverage",
+      "spans_required": 20,
+      "spans_observed": 12,
+      "correct_count": 11,
+      "pass_rate_milli": 916,
+      "passed": false,
+      "gap_verdict": "sample_shortfall",
+      "failure_summary": "Only twelve spans received toxicity labels; twenty required before ship."
+    }
+  ]
+}
