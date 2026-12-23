@@ -54,6 +54,33 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
         self.assertIn("resolvelab-discover-import", text)
         self.assertIn("RESOLVELAB_DISCOVER_COMPOSE.md", text)
 
+    def test_evalview_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "EVALVIEW.md").read_text(encoding="utf-8")
+        self.assertIn("EVALVIEW_DISCOVER_COMPOSE.md", text)
+        self.assertIn("diff-sketch.json", text)
+
+    def test_abstain_discover_portfolio_compose_paths(self) -> None:
+        text = (ROOT / "integrations" / "ABSTAIN_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("ABSTAIN_COMPOSE.md", text)
+        self.assertIn("summary-sketch.json", text)
+
+    def test_agentbus_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "AGENTBUS.md").read_text(encoding="utf-8")
+        self.assertIn("AGENTBUS_COMPOSE.md", text)
+
+    def test_credit_card_verdict_compose_manifest_link(self) -> None:
+        text = (ROOT / "integrations" / "CREDIT_CARD_VERDICT_COMPOSE.md").read_text(encoding="utf-8")
+        self.assertIn("verdict-credit-card-sketch", text)
+        self.assertIn("VERDICT_DISCOVER_COMPOSE.md", text)
+        self.assertIn("DISCOVER_SHIP_MANIFEST_INDEX.md", text)
+        self.assertIn("credit-card-sketch.json", text)
+
+    def test_chartscope_abstain_compose_manifest_link(self) -> None:
+        text = (ROOT / "integrations" / "CHARTSCOPE_ABSTAIN_COMPOSE.md").read_text(encoding="utf-8")
+        self.assertIn("chartscope-abstain", text)
+        self.assertIn("DISCOVER_SHIP_MANIFEST_INDEX.md", text)
+        self.assertIn("chartscope-gemma-sketch.json", text)
+
     def test_inspect_discover_integration_compose_link(self) -> None:
         text = (ROOT / "integrations" / "INSPECT_EVAL_DISCOVER.md").read_text(encoding="utf-8")
         self.assertIn("INSPECT_EVAL_COMPOSE.md", text)
