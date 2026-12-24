@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "bu_schema": "browser_use.navigation_step_rollup/v1",
+  "run_id": "browser-use-hold-sketch-v1",
+  "session_id": "bu-session-checkout-flow",
+  "browser_profile": "chromium+cdp-local",
+  "start_url": "https://example.com/shop/catalog",
+  "summary": {
+    "gate_verdict": "fail",
+    "max_fallback_count": 2,
+    "step_count": 3,
+    "steps_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "navigation_step_results": [
+    {
+      "step_key": "open_product_detail",
+      "actions_required": 2,
+      "actions_executed": 2,
+      "selector_misses": 0,
+      "screenshot_fallbacks": 1,
+      "passed": true
+    },
+    {
+      "step_key": "add_to_cart_submit",
+      "actions_required": 4,
+      "actions_executed": 2,
+      "selector_misses": 0,
+      "screenshot_fallbacks": 0,
+      "passed": false,
+      "gap_verdict": "action_shortfall",
+      "failure_summary": "Navigation step add_to_cart_submit executed two of four DOM actions before ship."
+    },
+    {
+      "step_key": "checkout_confirm",
+      "actions_required": 3,
+      "actions_executed": 3,
+      "selector_misses": 5,
+      "screenshot_fallbacks": 1,
+      "passed": false,
+      "gap_verdict": "selector_miss_spike",
+      "failure_summary": "checkout_confirm logged five selector misses on the pinned browser profile."
+    }
+  ]
+}
