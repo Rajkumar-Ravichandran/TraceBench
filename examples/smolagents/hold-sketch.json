@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "smol_schema": "smolagents.code_step_rollup/v1",
+  "run_id": "smolagents-hold-sketch-v1",
+  "agent_id": "code-research-agent",
+  "model_id": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+  "sandbox_profile": "local-python+e2b",
+  "summary": {
+    "gate_verdict": "fail",
+    "max_retry_count": 3,
+    "step_count": 3,
+    "steps_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "code_step_results": [
+    {
+      "step_key": "fetch_hf_dataset",
+      "code_blocks_required": 2,
+      "code_blocks_executed": 2,
+      "interpreter_errors": 0,
+      "retry_count": 1,
+      "passed": true
+    },
+    {
+      "step_key": "pandas_feature_join",
+      "code_blocks_required": 4,
+      "code_blocks_executed": 2,
+      "interpreter_errors": 0,
+      "retry_count": 1,
+      "passed": false,
+      "gap_verdict": "block_shortfall",
+      "failure_summary": "Code step pandas_feature_join executed two of four interpreter blocks before ship."
+    },
+    {
+      "step_key": "matplotlib_report",
+      "code_blocks_required": 3,
+      "code_blocks_executed": 3,
+      "interpreter_errors": 6,
+      "retry_count": 1,
+      "passed": false,
+      "gap_verdict": "interpreter_spike",
+      "failure_summary": "matplotlib_report logged six interpreter errors on the pinned sandbox profile."
+    }
+  ]
+}
