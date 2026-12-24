@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "pai_schema": "pydantic_ai.tool_validation_rollup/v1",
+  "run_id": "pydantic-ai-hold-sketch-v1",
+  "agent_name": "support-triage-agent",
+  "model_name": "openai:gpt-4o-mini",
+  "deps_profile": "postgres+httpx",
+  "summary": {
+    "gate_verdict": "fail",
+    "max_retry_count": 3,
+    "tool_call_count": 3,
+    "tools_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "tool_call_results": [
+    {
+      "tool_call_key": "lookup_customer",
+      "validations_required": 8,
+      "validations_passed": 8,
+      "schema_violations": 0,
+      "retry_count": 1,
+      "passed": true
+    },
+    {
+      "tool_call_key": "patch_ticket",
+      "validations_required": 8,
+      "validations_passed": 3,
+      "schema_violations": 2,
+      "retry_count": 1,
+      "passed": false,
+      "gap_verdict": "validation_shortfall",
+      "failure_summary": "Tool patch_ticket left five Pydantic schema validations unmet before ship."
+    },
+    {
+      "tool_call_key": "emit_summary",
+      "validations_required": 8,
+      "validations_passed": 8,
+      "schema_violations": 0,
+      "retry_count": 5,
+      "passed": false,
+      "gap_verdict": "retry_ceiling",
+      "failure_summary": "emit_summary hit five retries; ceiling is three on this deps profile."
+    }
+  ]
+}
