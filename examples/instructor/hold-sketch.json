@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "instructor_schema": "instructor.response_validation_rollup/v1",
+  "run_id": "instructor-hold-sketch-v1",
+  "model_id": "openai/gpt-4o-mini-2024-07-18",
+  "response_model": "InvoiceExtraction",
+  "schema_hash": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "summary": {
+    "gate_verdict": "fail",
+    "max_validation_errors": 0,
+    "max_repair_attempts": 3,
+    "field_count": 4,
+    "fields_passed": 1,
+    "coverage_shortfall_count": 3
+  },
+  "field_results": [
+    {
+      "field_key": "vendor_name",
+      "fields_required": 12,
+      "fields_validated": 12,
+      "validation_errors": 0,
+      "repair_attempts": 1,
+      "passed": true
+    },
+    {
+      "field_key": "line_items",
+      "fields_required": 12,
+      "fields_validated": 5,
+      "validation_errors": 0,
+      "repair_attempts": 2,
+      "passed": false,
+      "gap_verdict": "validation_shortfall",
+      "failure_summary": "Field line_items validated five of twelve Pydantic checks before Instructor ship gate."
+    },
+    {
+      "field_key": "tax_total",
+      "fields_required": 12,
+      "fields_validated": 12,
+      "validation_errors": 3,
+      "repair_attempts": 2,
+      "passed": false,
+      "gap_verdict": "schema_drift",
+      "failure_summary": "tax_total met field count but logged three schema coercion errors on InvoiceExtraction."
+    },
+    {
+      "field_key": "currency_code",
+      "fields_required": 12,
+      "fields_validated": 12,
+      "validation_errors": 0,
+      "repair_attempts": 5,
+      "passed": false,
+      "gap_verdict": "repair_ceiling",
+      "failure_summary": "currency_code exhausted five Instructor repair attempts; ceiling is three on this model."
+    }
+  ]
+}
