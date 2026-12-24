@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "llama_index_schema": "llama_index.workflow_step_rollup/v1",
+  "run_id": "llama-index-hold-sketch-v1",
+  "workflow_id": "agentic-support-rag",
+  "index_profile": "pgvector-hybrid-1536",
+  "tenant_id": "tenant-acme-42",
+  "summary": {
+    "gate_verdict": "fail",
+    "max_retrieval_misses": 0,
+    "max_rerank_drops": 2,
+    "step_count": 3,
+    "steps_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "workflow_step_results": [
+    {
+      "step_key": "index_warmup",
+      "steps_required": 2,
+      "steps_executed": 2,
+      "retrieval_misses": 0,
+      "rerank_drops": 0,
+      "passed": true
+    },
+    {
+      "step_key": "agentic_retrieve",
+      "steps_required": 5,
+      "steps_executed": 2,
+      "retrieval_misses": 0,
+      "rerank_drops": 1,
+      "passed": false,
+      "gap_verdict": "step_shortfall",
+      "failure_summary": "Workflow step agentic_retrieve executed two of five required steps before ship."
+    },
+    {
+      "step_key": "context_rerank",
+      "steps_required": 4,
+      "steps_executed": 4,
+      "retrieval_misses": 3,
+      "rerank_drops": 1,
+      "passed": false,
+      "gap_verdict": "retrieval_miss_spike",
+      "failure_summary": "context_rerank logged three retrieval misses on the pinned index profile."
+    }
+  ]
+}
