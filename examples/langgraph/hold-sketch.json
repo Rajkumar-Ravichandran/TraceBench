@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "langgraph_schema": "langgraph.graph_node_rollup/v1",
+  "run_id": "langgraph-hold-sketch-v1",
+  "graph_id": "support-triage-graph",
+  "checkpoint_policy": "thread-saver",
+  "thread_id": "thread-support-8842",
+  "summary": {
+    "gate_verdict": "fail",
+    "max_interrupts": 0,
+    "max_retry_loops": 2,
+    "node_count": 3,
+    "nodes_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "graph_node_results": [
+    {
+      "node_key": "intake_router",
+      "edges_required": 2,
+      "edges_taken": 2,
+      "interrupts": 0,
+      "retry_loops": 1,
+      "passed": true
+    },
+    {
+      "node_key": "policy_lookup",
+      "edges_required": 4,
+      "edges_taken": 2,
+      "interrupts": 0,
+      "retry_loops": 0,
+      "passed": false,
+      "gap_verdict": "edge_shortfall",
+      "failure_summary": "Graph node policy_lookup traversed two of four conditional edges before ship."
+    },
+    {
+      "node_key": "human_review",
+      "edges_required": 3,
+      "edges_taken": 3,
+      "interrupts": 2,
+      "retry_loops": 1,
+      "passed": false,
+      "gap_verdict": "interrupt_spike",
+      "failure_summary": "human_review hit two interrupts on the pinned checkpoint thread."
+    }
+  ]
+}
