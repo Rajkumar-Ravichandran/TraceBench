@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "autogen_schema": "autogen.agent_chat_rollup/v1",
+  "run_id": "autogen-hold-sketch-v1",
+  "team_id": "research-codegen-team",
+  "chat_pattern": "round-robin",
+  "orchestrator": "gpt-4o-mini",
+  "summary": {
+    "gate_verdict": "fail",
+    "max_tool_calls_failed": 0,
+    "max_handoff_misses": 2,
+    "agent_count": 3,
+    "agents_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "agent_chat_results": [
+    {
+      "agent_key": "planner",
+      "turns_required": 3,
+      "turns_taken": 3,
+      "tool_calls_failed": 0,
+      "handoff_misses": 0,
+      "passed": true
+    },
+    {
+      "agent_key": "researcher",
+      "turns_required": 5,
+      "turns_taken": 2,
+      "tool_calls_failed": 0,
+      "handoff_misses": 0,
+      "passed": false,
+      "gap_verdict": "turn_shortfall",
+      "failure_summary": "Agent researcher completed two of five required turns before ship."
+    },
+    {
+      "agent_key": "executor",
+      "turns_required": 4,
+      "turns_taken": 4,
+      "tool_calls_failed": 3,
+      "handoff_misses": 1,
+      "passed": false,
+      "gap_verdict": "tool_fail_spike",
+      "failure_summary": "executor logged three failed tool calls on the pinned orchestrator."
+    }
+  ]
+}
