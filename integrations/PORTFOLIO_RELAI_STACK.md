@@ -109,6 +109,7 @@ flowchart LR
   CrD["crewai-discover-import"] --> DISC
   LgD["langgraph-discover-import"] --> DISC
   AuD["autogen-discover-import"] --> DISC
+  LiD["llama-index-discover-import"] --> DISC
   AeD["autoevals-discover-import"] --> DISC
   LsD["langsmith-discover-import"] --> DISC
   WvD["weave-discover-import"] --> DISC
