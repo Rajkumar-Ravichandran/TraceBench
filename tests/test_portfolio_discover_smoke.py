@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 96
+EXPECTED_DISCOVER_IMPORTERS = 97
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -660,6 +660,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "pydantic-ai-discover-import",
             str(ROOT / "examples" / "pydantic-ai" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "smolagents",
+        [
+            "smolagents-discover-import",
+            str(ROOT / "examples" / "smolagents" / "hold-sketch.json"),
         ],
     ),
 ]
