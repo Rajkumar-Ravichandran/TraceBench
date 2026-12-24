@@ -106,6 +106,7 @@ flowchart LR
   PaD["pydantic-ai-discover-import"] --> DISC
   SmD["smolagents-discover-import"] --> DISC
   BuD["browser-use-discover-import"] --> DISC
+  CrD["crewai-discover-import"] --> DISC
   AeD["autoevals-discover-import"] --> DISC
   LsD["langsmith-discover-import"] --> DISC
   WvD["weave-discover-import"] --> DISC
