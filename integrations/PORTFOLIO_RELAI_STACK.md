@@ -105,6 +105,7 @@ flowchart LR
   AgD2["agno-discover-import"] --> DISC
   PaD["pydantic-ai-discover-import"] --> DISC
   SmD["smolagents-discover-import"] --> DISC
+  BuD["browser-use-discover-import"] --> DISC
   AeD["autoevals-discover-import"] --> DISC
   LsD["langsmith-discover-import"] --> DISC
   WvD["weave-discover-import"] --> DISC
