@@ -111,6 +111,7 @@ flowchart LR
   AuD["autogen-discover-import"] --> DISC
   LiD["llama-index-discover-import"] --> DISC
   DyD["dspy-discover-import"] --> DISC
+  InD["instructor-discover-import"] --> DISC
   AeD["autoevals-discover-import"] --> DISC
   LsD["langsmith-discover-import"] --> DISC
   WvD["weave-discover-import"] --> DISC
