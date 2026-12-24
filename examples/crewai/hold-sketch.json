@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "crewai_schema": "crewai.crew_task_rollup/v1",
+  "run_id": "crewai-hold-sketch-v1",
+  "crew_id": "product-research-crew",
+  "process": "hierarchical",
+  "manager_llm": "gpt-4o-mini",
+  "summary": {
+    "gate_verdict": "fail",
+    "max_human_input_blocks": 2,
+    "task_count": 3,
+    "tasks_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "crew_task_results": [
+    {
+      "task_key": "market_scan",
+      "tasks_required": 2,
+      "tasks_delegated": 2,
+      "tool_errors": 0,
+      "human_input_blocks": 1,
+      "passed": true
+    },
+    {
+      "task_key": "competitive_analysis",
+      "tasks_required": 4,
+      "tasks_delegated": 2,
+      "tool_errors": 0,
+      "human_input_blocks": 0,
+      "passed": false,
+      "gap_verdict": "delegation_shortfall",
+      "failure_summary": "Crew task competitive_analysis delegated two of four subtasks before ship."
+    },
+    {
+      "task_key": "synthesis_report",
+      "tasks_required": 3,
+      "tasks_delegated": 3,
+      "tool_errors": 4,
+      "human_input_blocks": 1,
+      "passed": false,
+      "gap_verdict": "tool_error_spike",
+      "failure_summary": "synthesis_report logged four tool errors on the pinned manager LLM."
+    }
+  ]
+}
