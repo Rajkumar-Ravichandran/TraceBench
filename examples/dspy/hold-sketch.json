@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "dspy_schema": "dspy.program_module_rollup/v1",
+  "run_id": "dspy-hold-sketch-v1",
+  "program_id": "gepa-email-classifier",
+  "optimizer": "bootstrap-fewshot",
+  "lm_profile": "gpt-4o-mini-0125",
+  "summary": {
+    "gate_verdict": "fail",
+    "max_metric_misses": 0,
+    "max_bootstrap_fails": 2,
+    "module_count": 3,
+    "modules_passed": 1,
+    "coverage_shortfall_count": 2
+  },
+  "module_results": [
+    {
+      "module_key": "signature_compile",
+      "examples_required": 12,
+      "examples_scored": 12,
+      "metric_misses": 0,
+      "bootstrap_fails": 0,
+      "passed": true
+    },
+    {
+      "module_key": "teleprompter_bootstrap",
+      "examples_required": 40,
+      "examples_scored": 18,
+      "metric_misses": 0,
+      "bootstrap_fails": 1,
+      "passed": false,
+      "gap_verdict": "score_shortfall",
+      "failure_summary": "Module teleprompter_bootstrap scored eighteen of forty compile/eval examples before ship."
+    },
+    {
+      "module_key": "metric_eval",
+      "examples_required": 25,
+      "examples_scored": 25,
+      "metric_misses": 4,
+      "bootstrap_fails": 1,
+      "passed": false,
+      "gap_verdict": "metric_miss_spike",
+      "failure_summary": "metric_eval logged four metric misses on the pinned gepa-email-classifier program."
+    }
+  ]
+}
