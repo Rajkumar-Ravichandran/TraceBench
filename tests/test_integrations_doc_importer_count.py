@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # Locked for portfolio_weekly_tick.sh (unittest tests.test_integrations_doc_importer_count).
 EXPECTED_INTEGRATION_DOC_TEST_METHODS = 250
-EXPECTED_HUB_TREND_COMPOSE_GUIDES = 88
-EXPECTED_HUB_MANIFEST_SKETCHES = 98
+EXPECTED_HUB_TREND_COMPOSE_GUIDES = 89
+EXPECTED_HUB_MANIFEST_SKETCHES = 99
 
 
 class IntegrationsDocImporterCountTests(unittest.TestCase):
