@@ -116,6 +116,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | run-llama/llama_parse document API | [LLAMAPARSE_DISCOVER.md](LLAMAPARSE_DISCOVER.md) | `llamaparse-discover-import` (per-document page parse coverage; vs Unstructured partition rows or ParseBench dimensions) |
 | pathway-ai/pathway streaming RAG ingest | [PATHWAY_DISCOVER.md](PATHWAY_DISCOVER.md) | `pathway-discover-import` (per-stream-operator batch commit and watermark lag coverage; vs LlamaParse document pages or Haystack RAG components) |
 | docling-project/docling PDF/layout conversion | [DOCLING_DISCOVER.md](DOCLING_DISCOVER.md) | `docling-discover-import` (per-conversion-stage layout coverage; vs Pathway stream operators or LlamaParse document pages) |
+| opendatalab/MinerU PDF-to-markdown extraction | [MINERU_DISCOVER.md](MINERU_DISCOVER.md) | `mineru-discover-import` (per-content-block-type extraction coverage; vs Docling conversion stages or Unstructured partition rows) |
 | DSPy programmatic LM opt | [DSPY_DISCOVER.md](DSPY_DISCOVER.md) | `dspy-discover-import` (per-module compile/eval coverage; vs LlamaIndex retrieval steps or LangGraph node interrupts) |
 | Instructor structured outputs | [INSTRUCTOR_DISCOVER.md](INSTRUCTOR_DISCOVER.md) | `instructor-discover-import` (per-response-field Pydantic validation; vs DSPy module scoring) |
 | Microsoft Semantic Kernel plugins | [SEMANTIC_KERNEL_DISCOVER.md](SEMANTIC_KERNEL_DISCOVER.md) | `semantic-kernel-discover-import` (per-plugin-function invoke coverage; vs Instructor field validation) |
@@ -183,7 +184,7 @@ tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch
 tracebench cloudflare-security-audit-import examples/cloudflare-security-audit/findings-sketch.json --json-out /tmp/cloudflare-security-discover.json
 tracebench verdict-discover-import examples/verdict/summary-sketch.json --json-out /tmp/verdict-discover.json
 tracebench abstain-discover-import examples/abstain/summary-sketch.json --json-out /tmp/abstain-discover.json
-# unittest: tests.test_portfolio_discover_smoke (141 offline discover-import rows; examples/portable-discover/README.md)
+# unittest: tests.test_portfolio_discover_smoke (142 offline discover-import rows; examples/portable-discover/README.md)
 # unittest: tests.test_discover_ship_gate (discover-ship-gate CLI; DISCOVER_SHIP_COMPOSE.md)
 ```
 
