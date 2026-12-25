@@ -135,6 +135,7 @@ flowchart LR
   ZpD["zep-discover-import"] --> DISC
   LtD["letta-discover-import"] --> DISC
   CgD["cognee-discover-import"] --> DISC
+  FcD["firecrawl-discover-import"] --> DISC
   GdD["guidance-discover-import"] --> DISC
   AeD["autoevals-discover-import"] --> DISC
   LsD["langsmith-discover-import"] --> DISC

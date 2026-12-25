@@ -1,0 +1,60 @@
+{
+  "crawl_id": "crawl_portfolio_docs_eval_09",
+  "firecrawl_schema": "firecrawl.crawl_rollup/v1",
+  "page_results": [
+    {
+      "blocked_hits": 1,
+      "crawl_depth": 2,
+      "links_discovered": 48,
+      "page_key": "page_root_docs",
+      "pages_budget": 12,
+      "pages_fetched": 12,
+      "passed": true
+    },
+    {
+      "blocked_hits": 0,
+      "crawl_depth": 3,
+      "failure_summary": "page_blog_index fetched 7 of 12 budgeted pages before Firecrawl crawl ship gate.",
+      "gap_verdict": "fetch_shortfall",
+      "links_discovered": 22,
+      "page_key": "page_blog_index",
+      "pages_budget": 12,
+      "pages_fetched": 7,
+      "passed": false
+    },
+    {
+      "blocked_hits": 14,
+      "crawl_depth": 2,
+      "failure_summary": "page_api_refs blocked_hits 14 exceeded block spike ceiling of 5 during crawl rollup.",
+      "gap_verdict": "block_spike",
+      "links_discovered": 9,
+      "page_key": "page_api_refs",
+      "pages_budget": 8,
+      "pages_fetched": 8,
+      "passed": false
+    },
+    {
+      "blocked_hits": 2,
+      "crawl_depth": 9,
+      "failure_summary": "page_changelog crawl depth 9 exceeded ship ceiling of 4 without site_profile tightening.",
+      "gap_verdict": "depth_ceiling",
+      "links_discovered": 31,
+      "page_key": "page_changelog",
+      "pages_budget": 6,
+      "pages_fetched": 6,
+      "passed": false
+    }
+  ],
+  "render_profile": "playwright_chromium_v1",
+  "run_id": "firecrawl-hold-sketch-v1",
+  "schema_version": 1,
+  "site_profile": "docs_firecrawl_dev_v2",
+  "summary": {
+    "block_spike_ceiling": 5,
+    "depth_ceiling": 4,
+    "fetch_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "page_count": 4,
+    "pages_passed": 1
+  }
+}
