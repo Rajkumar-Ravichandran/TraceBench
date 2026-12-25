@@ -1,0 +1,62 @@
+{
+  "browserbase_schema": "browserbase.session_rollup/v1",
+  "project_id": "proj-portfolio-browserbase-173",
+  "region_profile": "us-west-2",
+  "run_id": "browserbase-hold-sketch-v1",
+  "schema_version": 1,
+  "sdk_profile": "browserbase-mcp-v1",
+  "session_results": [
+    {
+      "concurrent_tabs": 2,
+      "connect_latency_budget_ms": 5000,
+      "connect_latency_ms": 1200,
+      "page_load_budget_ms": 8000,
+      "page_load_ms": 3200,
+      "passed": true,
+      "session_key": "checkout_agent",
+      "tab_ceiling": 5
+    },
+    {
+      "concurrent_tabs": 1,
+      "connect_latency_budget_ms": 5000,
+      "connect_latency_ms": 9200,
+      "failure_summary": "scrape_worker connect latency 9200 ms exceeded budget 5000 ms before first navigation.",
+      "gap_verdict": "connect_latency_spike",
+      "page_load_budget_ms": 8000,
+      "page_load_ms": 4100,
+      "passed": false,
+      "session_key": "scrape_worker",
+      "tab_ceiling": 5
+    },
+    {
+      "concurrent_tabs": 3,
+      "connect_latency_budget_ms": 5000,
+      "connect_latency_ms": 2100,
+      "failure_summary": "form_fill_bot page_load_ms 15000 exceeded budget 8000 ms after connect within budget.",
+      "gap_verdict": "page_load_shortfall",
+      "page_load_budget_ms": 8000,
+      "page_load_ms": 15000,
+      "passed": false,
+      "session_key": "form_fill_bot",
+      "tab_ceiling": 5
+    },
+    {
+      "concurrent_tabs": 8,
+      "connect_latency_budget_ms": 5000,
+      "connect_latency_ms": 1800,
+      "failure_summary": "multi_tab_crawl opened 8 concurrent tabs above ceiling 5 with connect and page load within budget.",
+      "gap_verdict": "tab_ceiling",
+      "page_load_budget_ms": 8000,
+      "page_load_ms": 5200,
+      "passed": false,
+      "session_key": "multi_tab_crawl",
+      "tab_ceiling": 5
+    }
+  ],
+  "summary": {
+    "gate_verdict": "fail",
+    "readiness_shortfall_count": 3,
+    "session_count": 4,
+    "sessions_passed": 1
+  }
+}
