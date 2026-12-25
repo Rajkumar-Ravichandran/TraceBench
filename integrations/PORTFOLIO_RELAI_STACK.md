@@ -140,6 +140,7 @@ flowchart LR
   MODAL["modal-discover-import"] --> DISC
   AoD["agentops-discover-import"] --> DISC
   RpD["runpod-discover-import"] --> DISC
+  NfD["northflank-discover-import"] --> DISC
   RaD["rag-anything-discover-import"] --> DISC
   DyD["dspy-discover-import"] --> DISC
   InD["instructor-discover-import"] --> DISC

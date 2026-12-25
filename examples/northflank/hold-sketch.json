@@ -1,0 +1,62 @@
+{
+  "deploy_env": "prod-ship-gate",
+  "northflank_schema": "northflank.service_rollup/v1",
+  "project_id": "proj-portfolio-northflank-169",
+  "region": "eu-west",
+  "run_id": "northflank-hold-sketch-v1",
+  "schema_version": 1,
+  "service_results": [
+    {
+      "autoscale_headroom_budget": 12,
+      "autoscale_headroom_units": 28,
+      "health_check_pass_rate_budget_milli": 99000,
+      "health_check_pass_rate_milli": 99850,
+      "passed": true,
+      "revision_lag_ceiling_ms": 120000,
+      "revision_lag_ms": 45000,
+      "service_key": "api_gateway"
+    },
+    {
+      "autoscale_headroom_budget": 15,
+      "autoscale_headroom_units": 20,
+      "failure_summary": "worker_pool health-check pass rate 94200 milli vs 99500 milli budget before Northflank ship gate.",
+      "gap_verdict": "health_check_shortfall",
+      "health_check_pass_rate_budget_milli": 99500,
+      "health_check_pass_rate_milli": 94200,
+      "passed": false,
+      "revision_lag_ceiling_ms": 180000,
+      "revision_lag_ms": 60000,
+      "service_key": "worker_pool"
+    },
+    {
+      "autoscale_headroom_budget": 10,
+      "autoscale_headroom_units": 22,
+      "failure_summary": "cron_runner revision lag 320000 ms exceeded ceiling 90000 ms with health-check budget satisfied.",
+      "gap_verdict": "revision_lag_spike",
+      "health_check_pass_rate_budget_milli": 98000,
+      "health_check_pass_rate_milli": 99900,
+      "passed": false,
+      "revision_lag_ceiling_ms": 90000,
+      "revision_lag_ms": 320000,
+      "service_key": "cron_runner"
+    },
+    {
+      "autoscale_headroom_budget": 18,
+      "autoscale_headroom_units": 4,
+      "failure_summary": "inference_svc autoscale headroom 4 units versus 18 required with health and revision budgets met.",
+      "gap_verdict": "autoscale_ceiling",
+      "health_check_pass_rate_budget_milli": 99200,
+      "health_check_pass_rate_milli": 99600,
+      "passed": false,
+      "revision_lag_ceiling_ms": 150000,
+      "revision_lag_ms": 72000,
+      "service_key": "inference_svc"
+    }
+  ],
+  "summary": {
+    "gate_verdict": "fail",
+    "readiness_shortfall_count": 3,
+    "service_count": 4,
+    "services_passed": 1
+  }
+}

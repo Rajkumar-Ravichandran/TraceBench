@@ -10,9 +10,9 @@ from tests.test_portfolio_discover_smoke import EXPECTED_DISCOVER_IMPORTERS
 ROOT = Path(__file__).resolve().parents[1]
 
 # Locked for portfolio_weekly_tick.sh (unittest tests.test_integrations_doc_importer_count).
-EXPECTED_INTEGRATION_DOC_TEST_METHODS = 463
-EXPECTED_HUB_TREND_COMPOSE_GUIDES = 160
-EXPECTED_HUB_MANIFEST_SKETCHES = 170
+EXPECTED_INTEGRATION_DOC_TEST_METHODS = 466
+EXPECTED_HUB_TREND_COMPOSE_GUIDES = 161
+EXPECTED_HUB_MANIFEST_SKETCHES = 171
 
 
 class IntegrationsDocImporterCountTests(unittest.TestCase):
@@ -1411,6 +1411,19 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
     def test_runpod_integration_compose_link(self) -> None:
         text = (ROOT / "integrations" / "RUNPOD_DISCOVER.md").read_text(encoding="utf-8")
         self.assertIn("RUNPOD_DISCOVER_COMPOSE.md", text)
+
+    def test_northflank_discover_integration_doc(self) -> None:
+        text = (ROOT / "integrations" / "NORTHFLANK_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("northflank-discover-import", text)
+        self.assertIn("discover-ship-gate", text)
+
+    def test_portfolio_relai_stack_lists_northflank_discover(self) -> None:
+        text = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
+        self.assertIn("northflank-discover-import", text)
+
+    def test_northflank_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "NORTHFLANK_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("NORTHFLANK_DISCOVER_COMPOSE.md", text)
 
     def test_llm_graph_builder_discover_integration_doc(self) -> None:
         text = (
