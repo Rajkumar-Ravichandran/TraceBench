@@ -118,6 +118,7 @@ flowchart LR
   GrD["guardrails-discover-import"] --> DISC
   BaD["baml-discover-import"] --> DISC
   MvD["marvin-discover-import"] --> DISC
+  SgD["sglang-discover-import"] --> DISC
   AeD["autoevals-discover-import"] --> DISC
   LsD["langsmith-discover-import"] --> DISC
   WvD["weave-discover-import"] --> DISC

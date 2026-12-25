@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "sglang_schema": "sglang.batch_rollup/v1",
+  "run_id": "sglang-hold-sketch-v1",
+  "cluster_id": "sgl-radix-west-2",
+  "model_id": "meta-llama-3.1-70b-instruct",
+  "schedule_profile": "continuous-batching-paged",
+  "summary": {
+    "gate_verdict": "fail",
+    "max_latency_ms": 95,
+    "batch_count": 4,
+    "batches_passed": 1,
+    "coverage_shortfall_count": 3
+  },
+  "batch_results": [
+    {
+      "batch_key": "prefill_wave_a",
+      "requests_planned": 32,
+      "requests_completed": 32,
+      "tokens_budget": 65536,
+      "tokens_used": 58112,
+      "latency_ms": 78,
+      "passed": true
+    },
+    {
+      "batch_key": "decode_burst_b",
+      "requests_planned": 48,
+      "requests_completed": 31,
+      "tokens_budget": 49152,
+      "tokens_used": 42240,
+      "latency_ms": 82,
+      "passed": false,
+      "gap_verdict": "batch_shortfall",
+      "failure_summary": "decode_burst_b completed 31 of 48 scheduled requests before serving ship gate."
+    },
+    {
+      "batch_key": "radix_reuse_c",
+      "requests_planned": 24,
+      "requests_completed": 24,
+      "tokens_budget": 32768,
+      "tokens_used": 38912,
+      "latency_ms": 71,
+      "passed": false,
+      "gap_verdict": "token_overrun",
+      "failure_summary": "radix_reuse_c used 38912 tokens; RadixAttention KV budget allows 32768."
+    },
+    {
+      "batch_key": "schedule_mix_d",
+      "requests_planned": 16,
+      "requests_completed": 16,
+      "tokens_budget": 16384,
+      "tokens_used": 15200,
+      "latency_ms": 142,
+      "passed": false,
+      "gap_verdict": "latency_ceiling",
+      "failure_summary": "schedule_mix_d p99 batch latency 142ms exceeds 95ms ceiling on continuous-batching-paged."
+    }
+  ]
+}

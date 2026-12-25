@@ -10,9 +10,9 @@ from tests.test_portfolio_discover_smoke import EXPECTED_DISCOVER_IMPORTERS
 ROOT = Path(__file__).resolve().parents[1]
 
 # Locked for portfolio_weekly_tick.sh (unittest tests.test_integrations_doc_importer_count).
-EXPECTED_INTEGRATION_DOC_TEST_METHODS = 289
-EXPECTED_HUB_TREND_COMPOSE_GUIDES = 102
-EXPECTED_HUB_MANIFEST_SKETCHES = 112
+EXPECTED_INTEGRATION_DOC_TEST_METHODS = 292
+EXPECTED_HUB_TREND_COMPOSE_GUIDES = 103
+EXPECTED_HUB_MANIFEST_SKETCHES = 113
 
 
 class IntegrationsDocImporterCountTests(unittest.TestCase):
@@ -1159,6 +1159,19 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
     def test_marvin_integration_compose_link(self) -> None:
         text = (ROOT / "integrations" / "MARVIN_DISCOVER.md").read_text(encoding="utf-8")
         self.assertIn("MARVIN_DISCOVER_COMPOSE.md", text)
+
+    def test_sglang_discover_integration_doc(self) -> None:
+        text = (ROOT / "integrations" / "SGLANG_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("sglang-discover-import", text)
+        self.assertIn("discover-ship-gate", text)
+
+    def test_portfolio_relai_stack_lists_sglang_discover(self) -> None:
+        text = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
+        self.assertIn("sglang-discover-import", text)
+
+    def test_sglang_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "SGLANG_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("SGLANG_DISCOVER_COMPOSE.md", text)
 
     def test_resolvelab_discover_integration_doc(self) -> None:
         text = (ROOT / "integrations" / "RESOLVELAB_DISCOVER.md").read_text(encoding="utf-8")
