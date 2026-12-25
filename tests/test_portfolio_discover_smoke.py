@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 115
+EXPECTED_DISCOVER_IMPORTERS = 116
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -786,6 +786,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "haystack-discover-import",
             str(ROOT / "examples" / "haystack" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "tensorrt-llm",
+        [
+            "tensorrt-llm-discover-import",
+            str(ROOT / "examples" / "tensorrt-llm" / "hold-sketch.json"),
         ],
     ),
     (
