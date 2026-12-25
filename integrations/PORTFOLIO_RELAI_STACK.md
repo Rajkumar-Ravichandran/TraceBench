@@ -122,6 +122,7 @@ flowchart LR
   PoD["paddleocr-discover-import"] --> DISC
   NgD["nougat-discover-import"] --> DISC
   DsD["deepseek-ocr-discover-import"] --> DISC
+  FmD["fastmcp-discover-import"] --> DISC
   RaD["rag-anything-discover-import"] --> DISC
   DyD["dspy-discover-import"] --> DISC
   InD["instructor-discover-import"] --> DISC
