@@ -144,6 +144,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../controlflow/hold-sketch.json`](../controlflow/hold-sketch.json) | `controlflow-discover-import` | [CONTROLFLOW_DISCOVER.md](../../integrations/CONTROLFLOW_DISCOVER.md) |
 | [`../agent-framework/hold-sketch.json`](../agent-framework/hold-sketch.json) | `agent-framework-discover-import` | [AGENT_FRAMEWORK_DISCOVER.md](../../integrations/AGENT_FRAMEWORK_DISCOVER.md) |
 | [`../composio/hold-sketch.json`](../composio/hold-sketch.json) | `composio-discover-import` | [COMPOSIO_DISCOVER.md](../../integrations/COMPOSIO_DISCOVER.md) |
+| [`../e2b/hold-sketch.json`](../e2b/hold-sketch.json) | `e2b-discover-import` | [E2B_DISCOVER.md](../../integrations/E2B_DISCOVER.md) |
 | [`../marvin/hold-sketch.json`](../marvin/hold-sketch.json) | `marvin-discover-import` | [MARVIN_DISCOVER.md](../../integrations/MARVIN_DISCOVER.md) |
 | [`../sglang/hold-sketch.json`](../sglang/hold-sketch.json) | `sglang-discover-import` | [SGLANG_DISCOVER.md](../../integrations/SGLANG_DISCOVER.md) |
 | [`../vllm/hold-sketch.json`](../vllm/hold-sketch.json) | `vllm-discover-import` | [VLLM_DISCOVER.md](../../integrations/VLLM_DISCOVER.md) |
@@ -177,7 +178,7 @@ ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json
 
 Harbor / Terminal-Bench path picker: [`integrations/TERMINAL_BENCH_COMPOSE.md`](../../integrations/TERMINAL_BENCH_COMPOSE.md). Terminal-Bench-only sketches: [`../terminal-bench/README.md`](../terminal-bench/README.md).
 
-**Importer count:** 163 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
+**Importer count:** 164 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
 
 **Ship gate:** after import, `tracebench discover-ship-gate` — see [`integrations/DISCOVER_SHIP_COMPOSE.md`](../../integrations/DISCOVER_SHIP_COMPOSE.md).
 

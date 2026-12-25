@@ -22,4 +22,4 @@ Fast-moving repos around [Terminal-Bench](https://www.tbench.ai) share **Harbor 
 
 Use [relai-ai/agent-eval-loop](https://github.com/relai-ai/agent-eval-loop) **discover** on merged PRs or traces, then freeze evals in Harbor. TraceBench mirrors discover outputs offline via [`AGENT_EVAL_LOOP.md`](AGENT_EVAL_LOOP.md) and `context-relai-export` — portfolio CI never runs Harbor discovery containers.
 
-Example sketches: [examples/terminal-bench/README.md](../examples/terminal-bench/README.md). All portable discover sketches (163): [examples/portable-discover/README.md](../examples/portable-discover/README.md). Ledger: `github-portfolio/TREND_LEDGER.jsonl`. Full discover list: [PORTFOLIO_EVALS.md](PORTFOLIO_EVALS.md).
+Example sketches: [examples/terminal-bench/README.md](../examples/terminal-bench/README.md). All portable discover sketches (164): [examples/portable-discover/README.md](../examples/portable-discover/README.md). Ledger: `github-portfolio/TREND_LEDGER.jsonl`. Full discover list: [PORTFOLIO_EVALS.md](PORTFOLIO_EVALS.md).
