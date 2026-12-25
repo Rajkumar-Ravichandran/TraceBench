@@ -1,0 +1,55 @@
+{
+  "agent_id": "research-composer-v1",
+  "atomic_agents_schema": "atomic_agents.capability_rollup/v1",
+  "capability_profile": "portfolio-atomic-agents-compose-v1",
+  "capability_results": [
+    {
+      "capability_key": "slot_init",
+      "passed": true,
+      "prompt_tokens_budget": 2048,
+      "prompt_tokens_used": 2560,
+      "slots_bound": 4,
+      "slots_budget": 4
+    },
+    {
+      "capability_key": "fanout_caps",
+      "failure_summary": "fanout_caps bound only 2 of 5 slot budget before ship gate.",
+      "gap_verdict": "slot_shortfall",
+      "passed": false,
+      "prompt_tokens_budget": 1536,
+      "prompt_tokens_used": 1536,
+      "slots_bound": 2,
+      "slots_budget": 5
+    },
+    {
+      "capability_key": "token_route",
+      "failure_summary": "token_route met slots but used 512 of 4096 prompt token budget.",
+      "gap_verdict": "token_overrun_spike",
+      "passed": false,
+      "prompt_tokens_budget": 4096,
+      "prompt_tokens_used": 512,
+      "slots_bound": 3,
+      "slots_budget": 3
+    },
+    {
+      "capability_key": "agg_cap",
+      "failure_summary": "agg_cap used 12000 prompt tokens above capability ceiling 8192 with slots met.",
+      "gap_verdict": "capability_ceiling",
+      "passed": false,
+      "prompt_tokens_budget": 2048,
+      "prompt_tokens_used": 12000,
+      "slots_bound": 2,
+      "slots_budget": 2
+    }
+  ],
+  "model_profile": "gpt-4.1-mini",
+  "run_id": "atomic-agents-hold-sketch-v1",
+  "schema_version": 1,
+  "summary": {
+    "capabilities_passed": 1,
+    "capability_count": 4,
+    "coverage_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "prompt_tokens_ceiling": 8192
+  }
+}
