@@ -1,0 +1,59 @@
+{
+  "dataset_id": "lakehouse-prod-west-2",
+  "fragment_results": [
+    {
+      "fragment_key": "frag_embeddings_shard_a",
+      "indices_built": 4,
+      "indices_required": 4,
+      "passed": true,
+      "rows_compacted": 250000,
+      "rows_required": 250000,
+      "staleness_hours": 6
+    },
+    {
+      "failure_summary": "frag_docs_shard_b compacted 180000 of 250000 required rows before table ship gate.",
+      "fragment_key": "frag_docs_shard_b",
+      "gap_verdict": "compaction_shortfall",
+      "indices_built": 3,
+      "indices_required": 4,
+      "passed": false,
+      "rows_compacted": 180000,
+      "rows_required": 250000,
+      "staleness_hours": 8
+    },
+    {
+      "failure_summary": "frag_hybrid_shard_c built 2 of 4 required vector indices after compaction.",
+      "fragment_key": "frag_hybrid_shard_c",
+      "gap_verdict": "index_gap",
+      "indices_built": 2,
+      "indices_required": 4,
+      "passed": false,
+      "rows_compacted": 250000,
+      "rows_required": 250000,
+      "staleness_hours": 10
+    },
+    {
+      "failure_summary": "frag_metrics_shard_d staleness 36h exceeds ship ceiling of 24h since last optimize.",
+      "fragment_key": "frag_metrics_shard_d",
+      "gap_verdict": "staleness_ceiling",
+      "indices_built": 4,
+      "indices_required": 4,
+      "passed": false,
+      "rows_compacted": 250000,
+      "rows_required": 250000,
+      "staleness_hours": 36
+    }
+  ],
+  "lancedb_schema": "lancedb.table_rollup/v1",
+  "run_id": "lancedb-hold-sketch-v1",
+  "schema_version": 1,
+  "storage_profile": "s3-object-store-v2",
+  "summary": {
+    "compaction_shortfall_count": 3,
+    "fragment_count": 4,
+    "fragments_passed": 1,
+    "gate_verdict": "fail",
+    "staleness_ceiling": 24
+  },
+  "table_name": "product-vectors-v4"
+}
