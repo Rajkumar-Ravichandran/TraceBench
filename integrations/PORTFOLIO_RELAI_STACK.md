@@ -142,6 +142,7 @@ flowchart LR
   RpD["runpod-discover-import"] --> DISC
   NfD["northflank-discover-import"] --> DISC
   BxD["blaxel-discover-import"] --> DISC
+  BrD["baserun-discover-import"] --> DISC
   RaD["rag-anything-discover-import"] --> DISC
   DyD["dspy-discover-import"] --> DISC
   InD["instructor-discover-import"] --> DISC

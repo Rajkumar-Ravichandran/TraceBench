@@ -1,0 +1,62 @@
+{
+  "baserun_schema": "baserun.experiment_rollup/v1",
+  "eval_suite_label": "prod-like-agent-rc",
+  "experiment_results": [
+    {
+      "cases_budget": 48,
+      "cases_run": 48,
+      "cost_cap_milli": 800,
+      "cost_milli": 450,
+      "experiment_key": "smoke_suite",
+      "latency_ceiling_ms": 3000,
+      "latency_p95_ms": 1200,
+      "passed": true
+    },
+    {
+      "cases_budget": 48,
+      "cases_run": 32,
+      "cost_cap_milli": 800,
+      "cost_milli": 520,
+      "experiment_key": "regression_gate",
+      "failure_summary": "Regression gate ran 32 of 48 budgeted cases before Baserun ship gate.",
+      "gap_verdict": "case_coverage_shortfall",
+      "latency_ceiling_ms": 3000,
+      "latency_p95_ms": 2100,
+      "passed": false
+    },
+    {
+      "cases_budget": 36,
+      "cases_run": 36,
+      "cost_cap_milli": 650,
+      "cost_milli": 410,
+      "experiment_key": "latency_watch",
+      "failure_summary": "Latency watch p95 4200 ms exceeded 3000 ms ceiling with full case coverage.",
+      "gap_verdict": "latency_p95_spike",
+      "latency_ceiling_ms": 3000,
+      "latency_p95_ms": 4200,
+      "passed": false
+    },
+    {
+      "cases_budget": 24,
+      "cases_run": 24,
+      "cost_cap_milli": 800,
+      "cost_milli": 950,
+      "experiment_key": "cost_guard",
+      "failure_summary": "Cost guard rollup 950 milli exceeded 800 milli cap after cases and latency passed.",
+      "gap_verdict": "cost_cap_exceeded",
+      "latency_ceiling_ms": 3500,
+      "latency_p95_ms": 2800,
+      "passed": false
+    }
+  ],
+  "project_slug": "org-portfolio-baserun-171",
+  "run_id": "baserun-hold-sketch-v1",
+  "schema_version": 1,
+  "summary": {
+    "experiment_count": 4,
+    "experiment_shortfall_count": 3,
+    "experiments_passed": 1,
+    "gate_verdict": "fail"
+  },
+  "workspace_id": "ws-ship-gate-eval"
+}
