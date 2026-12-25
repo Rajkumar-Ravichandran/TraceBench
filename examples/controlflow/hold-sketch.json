@@ -1,0 +1,55 @@
+{
+  "controlflow_schema": "controlflow.task_rollup/v1",
+  "flow_id": "customer-onboarding-flow-v1",
+  "model_profile": "gpt-4o-mini",
+  "run_id": "controlflow-hold-sketch-v1",
+  "runner_profile": "portfolio-controlflow-prefect-v1",
+  "schema_version": 1,
+  "summary": {
+    "coverage_shortfall_count": 3,
+    "fields_populated_ceiling": 32,
+    "gate_verdict": "fail",
+    "task_count": 4,
+    "tasks_passed": 1
+  },
+  "task_results": [
+    {
+      "downstream_deps_budget": 2,
+      "downstream_deps_satisfied": 3,
+      "fields_budget": 4,
+      "fields_populated": 6,
+      "passed": true,
+      "task_key": "collect_inputs"
+    },
+    {
+      "downstream_deps_budget": 3,
+      "downstream_deps_satisfied": 3,
+      "failure_summary": "enrich_context populated 3 of 8 required flow-task fields before ControlFlow ship gate.",
+      "fields_budget": 8,
+      "fields_populated": 3,
+      "gap_verdict": "field_shortfall",
+      "passed": false,
+      "task_key": "enrich_context"
+    },
+    {
+      "downstream_deps_budget": 4,
+      "downstream_deps_satisfied": 1,
+      "failure_summary": "wire_downstream satisfied only 1 of 4 downstream dependency edges on onboarding flow.",
+      "fields_budget": 6,
+      "fields_populated": 8,
+      "gap_verdict": "dependency_miss_spike",
+      "passed": false,
+      "task_key": "wire_downstream"
+    },
+    {
+      "downstream_deps_budget": 2,
+      "downstream_deps_satisfied": 4,
+      "failure_summary": "finalize_flow populated 48 fields above flow ceiling 32 with dependency graph satisfied.",
+      "fields_budget": 4,
+      "fields_populated": 48,
+      "gap_verdict": "flow_ceiling",
+      "passed": false,
+      "task_key": "finalize_flow"
+    }
+  ]
+}
