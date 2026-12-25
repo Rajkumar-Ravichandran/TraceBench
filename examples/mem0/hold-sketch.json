@@ -1,0 +1,59 @@
+{
+  "agent_id": "support_copilot_v3",
+  "mem0_schema": "mem0.memory_rollup/v1",
+  "memory_tier_profile": "tier_graph_vector_hybrid",
+  "memory_results": [
+    {
+      "facts_required": 48,
+      "facts_stored": 48,
+      "memory_key": "slot_session_prefs",
+      "passed": true,
+      "recall_hits_budget": 120,
+      "recall_hits_observed": 42,
+      "staleness_hours": 6
+    },
+    {
+      "facts_required": 32,
+      "facts_stored": 24,
+      "failure_summary": "slot_user_policies stored 24 of 32 required facts before mem0 retention ship gate.",
+      "gap_verdict": "fact_shortfall",
+      "memory_key": "slot_user_policies",
+      "passed": false,
+      "recall_hits_budget": 90,
+      "recall_hits_observed": 55,
+      "staleness_hours": 12
+    },
+    {
+      "facts_required": 16,
+      "facts_stored": 16,
+      "failure_summary": "slot_tool_memory recall hits observed 148 exceeded budget of 80 during rollup.",
+      "gap_verdict": "recall_overrun",
+      "memory_key": "slot_tool_memory",
+      "passed": false,
+      "recall_hits_budget": 80,
+      "recall_hits_observed": 148,
+      "staleness_hours": 8
+    },
+    {
+      "facts_required": 20,
+      "facts_stored": 20,
+      "failure_summary": "slot_episodic_archive staleness 192h above ship ceiling of 72h without refresh.",
+      "gap_verdict": "staleness_ceiling",
+      "memory_key": "slot_episodic_archive",
+      "passed": false,
+      "recall_hits_budget": 100,
+      "recall_hits_observed": 64,
+      "staleness_hours": 192
+    }
+  ],
+  "run_id": "mem0-hold-sketch-v1",
+  "schema_version": 1,
+  "summary": {
+    "fact_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "memory_slot_count": 4,
+    "slots_passed": 1,
+    "staleness_ceiling": 72
+  },
+  "user_id": "usr_portfolio_eval_042"
+}
