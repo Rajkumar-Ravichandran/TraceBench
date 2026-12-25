@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "camel_schema": "camel.role_rollup/v1",
+  "run_id": "camel-hold-sketch-v1",
+  "society_id": "research-code-society",
+  "coordinator_profile": "role-playing-coordinator",
+  "model_profile": "gpt-4o-society",
+  "summary": {
+    "gate_verdict": "fail",
+    "turns_completed_ceiling": 18,
+    "role_count": 4,
+    "roles_passed": 1,
+    "coverage_shortfall_count": 3
+  },
+  "role_results": [
+    {
+      "role_name": "task_planner",
+      "turns_budget": 4,
+      "turns_completed": 5,
+      "tool_calls_budget": 3,
+      "tool_calls_validated": 4,
+      "passed": true
+    },
+    {
+      "role_name": "domain_expert",
+      "turns_budget": 6,
+      "turns_completed": 2,
+      "tool_calls_budget": 2,
+      "tool_calls_validated": 2,
+      "passed": false,
+      "gap_verdict": "turn_shortfall",
+      "failure_summary": "Role domain_expert completed two of six required society turns before CAMEL ship gate."
+    },
+    {
+      "role_name": "tool_executor",
+      "turns_budget": 5,
+      "turns_completed": 6,
+      "tool_calls_budget": 4,
+      "tool_calls_validated": 1,
+      "passed": false,
+      "gap_verdict": "tool_call_spike",
+      "failure_summary": "Role tool_executor met turn budget but only one of four tool calls validated."
+    },
+    {
+      "role_name": "critic",
+      "turns_budget": 3,
+      "turns_completed": 22,
+      "tool_calls_budget": 2,
+      "tool_calls_validated": 3,
+      "passed": false,
+      "gap_verdict": "role_ceiling",
+      "failure_summary": "Role critic logged twenty-two turns above ceiling eighteen with tool budget satisfied."
+    }
+  ]
+}
