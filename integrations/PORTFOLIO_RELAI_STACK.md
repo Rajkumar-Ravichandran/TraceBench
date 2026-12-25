@@ -138,6 +138,7 @@ flowchart LR
   E2B["e2b-discover-import"] --> DISC
   DAYTONA["daytona-discover-import"] --> DISC
   MODAL["modal-discover-import"] --> DISC
+  AoD["agentops-discover-import"] --> DISC
   RaD["rag-anything-discover-import"] --> DISC
   DyD["dspy-discover-import"] --> DISC
   InD["instructor-discover-import"] --> DISC

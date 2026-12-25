@@ -1,0 +1,59 @@
+{
+  "agent_profile": "tool-agent-v2",
+  "agentops_schema": "agentops.session_rollup/v1",
+  "deploy_env": "prod-ship-gate",
+  "project_id": "proj-portfolio-agentops-167",
+  "run_id": "agentops-hold-sketch-v1",
+  "schema_version": 1,
+  "session_results": [
+    {
+      "duration_ms": 42000,
+      "passed": true,
+      "session_key": "checkout_flow",
+      "step_count": 12,
+      "step_coverage_budget": 8,
+      "tool_failure_rate_budget_milli": 50,
+      "tool_failure_rate_milli": 8
+    },
+    {
+      "duration_ms": 55000,
+      "failure_summary": "research_agent recorded 4 steps versus 10 required before AgentOps ship gate.",
+      "gap_verdict": "step_coverage_shortfall",
+      "passed": false,
+      "session_key": "research_agent",
+      "step_count": 4,
+      "step_coverage_budget": 10,
+      "tool_failure_rate_budget_milli": 40,
+      "tool_failure_rate_milli": 12
+    },
+    {
+      "duration_ms": 68000,
+      "failure_summary": "tool_router tool failure rate 220 milli exceeded budget 40 milli with step coverage satisfied.",
+      "gap_verdict": "tool_failure_spike",
+      "passed": false,
+      "session_key": "tool_router",
+      "step_count": 14,
+      "step_coverage_budget": 9,
+      "tool_failure_rate_budget_milli": 40,
+      "tool_failure_rate_milli": 220
+    },
+    {
+      "duration_ms": 185000,
+      "failure_summary": "long_orchestrator ran 185000 ms above session ceiling 120000 ms with steps and tool failure satisfied.",
+      "gap_verdict": "session_duration_ceiling",
+      "passed": false,
+      "session_key": "long_orchestrator",
+      "step_count": 11,
+      "step_coverage_budget": 8,
+      "tool_failure_rate_budget_milli": 35,
+      "tool_failure_rate_milli": 18
+    }
+  ],
+  "summary": {
+    "gate_verdict": "fail",
+    "readiness_shortfall_count": 3,
+    "session_count": 4,
+    "session_duration_ceiling_ms": 120000,
+    "sessions_passed": 1
+  }
+}
