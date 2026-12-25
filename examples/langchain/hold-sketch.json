@@ -1,0 +1,59 @@
+{
+  "chain_id": "support-rag-chain",
+  "langchain_schema": "langchain.runnable_rollup/v1",
+  "runnable_name": "lcel_support_compose",
+  "runnable_step_results": [
+    {
+      "latency_budget_ms": 450,
+      "latency_observed_ms": 312,
+      "passed": true,
+      "step_key": "step_retriever",
+      "steps_executed": 2,
+      "steps_required": 2,
+      "tool_invocations": 1
+    },
+    {
+      "failure_summary": "step_router executed two of four LCEL runnable hops before ship gate.",
+      "gap_verdict": "step_shortfall",
+      "latency_budget_ms": 380,
+      "latency_observed_ms": 290,
+      "passed": false,
+      "step_key": "step_router",
+      "steps_executed": 2,
+      "steps_required": 4,
+      "tool_invocations": 0
+    },
+    {
+      "failure_summary": "step_tools emitted twelve tool invocations above max_tool_invocations ceiling.",
+      "gap_verdict": "tool_spike",
+      "latency_budget_ms": 620,
+      "latency_observed_ms": 510,
+      "passed": false,
+      "step_key": "step_tools",
+      "steps_executed": 3,
+      "steps_required": 3,
+      "tool_invocations": 12
+    },
+    {
+      "failure_summary": "step_llm latency observed 940ms exceeded per-step budget of 600ms.",
+      "gap_verdict": "latency_ceiling",
+      "latency_budget_ms": 600,
+      "latency_observed_ms": 940,
+      "passed": false,
+      "step_key": "step_llm",
+      "steps_executed": 1,
+      "steps_required": 1,
+      "tool_invocations": 0
+    }
+  ],
+  "run_id": "langchain-hold-sketch-v1",
+  "runtime_profile": "sync_executor_v2",
+  "schema_version": 1,
+  "summary": {
+    "gate_verdict": "fail",
+    "max_tool_invocations": 8,
+    "step_count": 4,
+    "step_shortfall_count": 3,
+    "steps_passed": 1
+  }
+}

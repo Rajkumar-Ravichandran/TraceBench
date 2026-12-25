@@ -107,6 +107,7 @@ flowchart LR
   SmD["smolagents-discover-import"] --> DISC
   BuD["browser-use-discover-import"] --> DISC
   CrD["crewai-discover-import"] --> DISC
+  LcD["langchain-discover-import"] --> DISC
   LgD["langgraph-discover-import"] --> DISC
   AuD["autogen-discover-import"] --> DISC
   LiD["llama-index-discover-import"] --> DISC
