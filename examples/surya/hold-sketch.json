@@ -1,0 +1,55 @@
+{
+  "detector_profile": "layout-v2-lite-en",
+  "lang_profile": "multilingual-auto-v1",
+  "page_id": "scan-batch-west-8-p3",
+  "region_results": [
+    {
+      "boxes_budget": 24,
+      "boxes_detected": 26,
+      "confidence_floor": 850,
+      "confidence_floor_hits": 0,
+      "passed": true,
+      "region_type": "text"
+    },
+    {
+      "boxes_budget": 12,
+      "boxes_detected": 7,
+      "confidence_floor": 850,
+      "confidence_floor_hits": 0,
+      "failure_summary": "table region detected 7 boxes below budget of 12 before Surya ship gate.",
+      "gap_verdict": "detection_shortfall",
+      "passed": false,
+      "region_type": "table"
+    },
+    {
+      "boxes_budget": 6,
+      "boxes_detected": 8,
+      "confidence_floor": 850,
+      "confidence_floor_hits": 3,
+      "failure_summary": "figure region logged 3 boxes below 850 milli confidence floor with counts otherwise met.",
+      "gap_verdict": "low_confidence_spike",
+      "passed": false,
+      "region_type": "figure"
+    },
+    {
+      "boxes_budget": 4,
+      "boxes_detected": 52,
+      "confidence_floor": 850,
+      "confidence_floor_hits": 0,
+      "failure_summary": "header region detected 52 boxes above ceiling of 40 with confidence floor clear.",
+      "gap_verdict": "region_ceiling",
+      "passed": false,
+      "region_type": "header"
+    }
+  ],
+  "run_id": "surya-hold-sketch-v1",
+  "schema_version": 1,
+  "summary": {
+    "detection_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "region_boxes_ceiling": 40,
+    "region_type_count": 4,
+    "region_types_passed": 1
+  },
+  "surya_schema": "surya.detection_rollup/v1"
+}
