@@ -132,6 +132,7 @@ flowchart LR
   WaiD["weaviate-discover-import"] --> DISC
   MvD["milvus-discover-import"] --> DISC
   M0D["mem0-discover-import"] --> DISC
+  ZpD["zep-discover-import"] --> DISC
   GdD["guidance-discover-import"] --> DISC
   AeD["autoevals-discover-import"] --> DISC
   LsD["langsmith-discover-import"] --> DISC
