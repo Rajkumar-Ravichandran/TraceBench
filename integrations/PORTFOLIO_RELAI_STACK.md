@@ -119,6 +119,7 @@ flowchart LR
   BaD["baml-discover-import"] --> DISC
   MvD["marvin-discover-import"] --> DISC
   SgD["sglang-discover-import"] --> DISC
+  VlD["vllm-discover-import"] --> DISC
   AeD["autoevals-discover-import"] --> DISC
   LsD["langsmith-discover-import"] --> DISC
   WvD["weave-discover-import"] --> DISC
