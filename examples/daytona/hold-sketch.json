@@ -1,0 +1,55 @@
+{
+  "daytona_schema": "daytona.workspace_rollup/v1",
+  "image_profile": "daytona-python-3.12",
+  "region": "us-east-1",
+  "run_id": "daytona-hold-sketch-v1",
+  "schema_version": 1,
+  "service_results": [
+    {
+      "passed": true,
+      "ports_budget": 2,
+      "ports_open": 4,
+      "service_key": "api_gateway",
+      "sync_targets_budget": 3,
+      "sync_targets_reached": 5
+    },
+    {
+      "failure_summary": "devcontainer opened 1 of 3 required ports before Daytona ship gate.",
+      "gap_verdict": "port_shortfall",
+      "passed": false,
+      "ports_budget": 3,
+      "ports_open": 1,
+      "service_key": "devcontainer",
+      "sync_targets_budget": 4,
+      "sync_targets_reached": 6
+    },
+    {
+      "failure_summary": "preview_proxy synced 2 targets versus budget 5 with port budget satisfied.",
+      "gap_verdict": "sync_miss_spike",
+      "passed": false,
+      "ports_budget": 2,
+      "ports_open": 6,
+      "service_key": "preview_proxy",
+      "sync_targets_budget": 5,
+      "sync_targets_reached": 2
+    },
+    {
+      "failure_summary": "ssh_tunnel opened 40 ports above workspace ceiling 32 with sync satisfied.",
+      "gap_verdict": "workspace_ceiling",
+      "passed": false,
+      "ports_budget": 1,
+      "ports_open": 40,
+      "service_key": "ssh_tunnel",
+      "sync_targets_budget": 2,
+      "sync_targets_reached": 4
+    }
+  ],
+  "summary": {
+    "gate_verdict": "fail",
+    "ports_open_ceiling": 32,
+    "reachability_shortfall_count": 3,
+    "service_count": 4,
+    "services_passed": 1
+  },
+  "workspace_id": "ws-portfolio-daytona-165"
+}
