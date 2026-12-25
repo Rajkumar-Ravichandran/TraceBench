@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "guardrails_schema": "guardrails.validator_rollup/v1",
+  "run_id": "guardrails-hold-sketch-v1",
+  "pipeline_id": "support-ticket-guard-v2",
+  "guard_profile": "strict-enterprise",
+  "model_id": "gpt-4.1-mini",
+  "summary": {
+    "gate_verdict": "fail",
+    "max_override_count": 0,
+    "max_fail_open_hits": 2,
+    "validator_count": 4,
+    "validators_passed": 1,
+    "coverage_shortfall_count": 3
+  },
+  "validator_results": [
+    {
+      "validator_key": "toxic_language",
+      "checks_required": 8,
+      "checks_passed": 8,
+      "override_count": 0,
+      "fail_open_hits": 0,
+      "passed": true
+    },
+    {
+      "validator_key": "pii_redaction",
+      "checks_required": 8,
+      "checks_passed": 2,
+      "override_count": 0,
+      "fail_open_hits": 0,
+      "passed": false,
+      "gap_verdict": "check_shortfall",
+      "failure_summary": "pii_redaction cleared two of eight validator checks before Guardrails ship gate."
+    },
+    {
+      "validator_key": "json_schema",
+      "checks_required": 8,
+      "checks_passed": 8,
+      "override_count": 3,
+      "fail_open_hits": 0,
+      "passed": false,
+      "gap_verdict": "override_spike",
+      "failure_summary": "json_schema met check budget but logged three validator overrides on strict-enterprise profile."
+    },
+    {
+      "validator_key": "topic_relevance",
+      "checks_required": 8,
+      "checks_passed": 8,
+      "override_count": 0,
+      "fail_open_hits": 5,
+      "passed": false,
+      "gap_verdict": "fail_open_ceiling",
+      "failure_summary": "topic_relevance recorded five fail-open hits; ceiling is two on support-ticket pipeline."
+    }
+  ]
+}
