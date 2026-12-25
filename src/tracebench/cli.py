@@ -1140,6 +1140,13 @@ def _parser() -> argparse.ArgumentParser:
     graphiti_discover.add_argument("report", type=Path)
     graphiti_discover.add_argument("--json-out", type=Path, required=True)
 
+    lightrag_discover = commands.add_parser(
+        "lightrag-discover-import",
+        help="convert portable LightRAG community cluster rollup JSON into RELAI discover audit",
+    )
+    lightrag_discover.add_argument("report", type=Path)
+    lightrag_discover.add_argument("--json-out", type=Path, required=True)
+
     letta_discover = commands.add_parser(
         "letta-discover-import",
         help="convert portable Letta core memory block rollup JSON into RELAI discover audit",
@@ -4834,6 +4841,32 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
                 raise InputError(f"cannot read graphiti summary {args.report}: {exc}") from exc
             audit = relai_audit_from_graphiti_summary(raw)
+            payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(f"cannot write relai audit {args.json_out}: {reason}") from exc
+            print(json.dumps({
+                "status": "ok",
+                "gate_status": audit["gate_status"],
+                "findings": len(audit["findings"]),
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
+
+        if args.command == "lightrag-discover-import":
+            from .lightrag_discover_import import relai_audit_from_lightrag_summary
+
+            _validate_output_paths(args.json_out, None, None, {"report": args.report})
+            try:
+                raw = json.loads(
+                    args.report.read_text(encoding="utf-8"),
+                    object_pairs_hook=reject_duplicate_keys,
+                )
+            except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
+                raise InputError(f"cannot read lightrag summary {args.report}: {exc}") from exc
+            audit = relai_audit_from_lightrag_summary(raw)
             payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
             try:
                 write_atomic(args.json_out, payload)

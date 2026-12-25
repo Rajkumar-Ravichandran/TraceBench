@@ -140,6 +140,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | mem0ai/mem0 long-term memory layer for agents | [MEM0_DISCOVER.md](MEM0_DISCOVER.md) | `mem0-discover-import` (per-memory-slot fact/recall/staleness retention coverage; vs Milvus partition segments) |
 | getzep/zep temporal knowledge graph memory | [ZEP_DISCOVER.md](ZEP_DISCOVER.md) | `zep-discover-import` (per-session-episode fact/edge/temporal-drift graph coverage; vs LangChain LCEL runnable steps) |
 | getzep/graphiti temporal knowledge graph for agents | [GRAPHITI_DISCOVER.md](GRAPHITI_DISCOVER.md) | `graphiti-discover-import` (per-episode entity merge/edge-churn/temporal-conflict coverage; vs Zep session_rollup shards) |
+| HKUDS/LightRAG graph+vector dual-level RAG | [LIGHTRAG_DISCOVER.md](LIGHTRAG_DISCOVER.md) | `lightrag-discover-import` (per-community cluster dual-index node/vector-hit/drift coverage; vs Graphiti episode shards) |
 | letta-ai/letta stateful agents / MemGPT core memory | [LETTA_DISCOVER.md](LETTA_DISCOVER.md) | `letta-discover-import` (per-core-memory-block slots/tool/context coverage; vs Zep session episodes) |
 | topoteretes/cognee knowledge graph memory | [COGNEE_DISCOVER.md](COGNEE_DISCOVER.md) | `cognee-discover-import` (per-ingest-node triple/embed/graph-drift coverage; vs Letta core memory blocks) |
 | mendableai/firecrawl web crawl/scrape | [FIRECRAWL_DISCOVER.md](FIRECRAWL_DISCOVER.md) | `firecrawl-discover-import` (per-crawl-page fetch/block/depth coverage; vs Cognee ingest nodes) |
@@ -178,12 +179,12 @@ tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch
 tracebench cloudflare-security-audit-import examples/cloudflare-security-audit/findings-sketch.json --json-out /tmp/cloudflare-security-discover.json
 tracebench verdict-discover-import examples/verdict/summary-sketch.json --json-out /tmp/verdict-discover.json
 tracebench abstain-discover-import examples/abstain/summary-sketch.json --json-out /tmp/abstain-discover.json
-# unittest: tests.test_portfolio_discover_smoke (136 offline discover-import rows; examples/portable-discover/README.md)
+# unittest: tests.test_portfolio_discover_smoke (137 offline discover-import rows; examples/portable-discover/README.md)
 # unittest: tests.test_discover_ship_gate (discover-ship-gate CLI; DISCOVER_SHIP_COMPOSE.md)
 ```
 
 **Cross-repo abstain compose:** ds-decision + ChartScope `abstain_portfolio_export` + `evidence-ledger-score` share `false_successes` gates — tracker `github-portfolio/ABSTAIN_GATE_COMPOSE.md`.
 
-**Hub discover compose:** agent-evals-lab [`DISCOVER_COMPOSE_CATALOG.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_COMPOSE_CATALOG.md) (**128** trend + **4** portfolio compose guides); **138** sketch manifest (`verify_discover_ship_sketches.py`) — owners [`DISCOVER_SHIP_MANIFEST_INDEX.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_SHIP_MANIFEST_INDEX.md); gate [`portfolio_goal_verify.sh`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/scripts/portfolio_goal_verify.sh) — see [DISCOVER_SHIP_COMPOSE.md](DISCOVER_SHIP_COMPOSE.md).
+**Hub discover compose:** agent-evals-lab [`DISCOVER_COMPOSE_CATALOG.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_COMPOSE_CATALOG.md) (**129** trend + **4** portfolio compose guides); **139** sketch manifest (`verify_discover_ship_sketches.py`) — owners [`DISCOVER_SHIP_MANIFEST_INDEX.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_SHIP_MANIFEST_INDEX.md); gate [`portfolio_goal_verify.sh`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/scripts/portfolio_goal_verify.sh) — see [DISCOVER_SHIP_COMPOSE.md](DISCOVER_SHIP_COMPOSE.md).
 
 Trend intake: improvement workspace `github-portfolio/TREND_LEDGER.jsonl` and `WEEKLY_TREND_SCAN.md`.
