@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 149
+EXPECTED_DISCOVER_IMPORTERS = 150
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -478,6 +478,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "nougat-discover-import",
             str(ROOT / "examples" / "nougat" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "deepseek-ocr",
+        [
+            "deepseek-ocr-discover-import",
+            str(ROOT / "examples" / "deepseek-ocr" / "hold-sketch.json"),
         ],
     ),
     (

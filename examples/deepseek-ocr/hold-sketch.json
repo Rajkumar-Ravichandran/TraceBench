@@ -1,0 +1,55 @@
+{
+  "deepseek_ocr_schema": "deepseek_ocr.tile_rollup/v1",
+  "doc_id": "deepseek-ocr-invoice-pack-03",
+  "model_revision": "deepseek-ai/DeepSeek-OCR",
+  "run_id": "deepseek-ocr-hold-sketch-v1",
+  "schema_version": 1,
+  "summary": {
+    "coverage_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "text_span_recovered_ceiling": 1600,
+    "tile_count": 4,
+    "tiles_passed": 1
+  },
+  "tile_results": [
+    {
+      "passed": true,
+      "pixels_budget": 65536,
+      "pixels_covered": 68000,
+      "text_span_budget": 240,
+      "text_span_recovered": 255,
+      "tile_id": 0
+    },
+    {
+      "failure_summary": "tile 1 covered 42000 pixels below budget 65536 before DeepSeek-OCR ship gate.",
+      "gap_verdict": "coverage_shortfall",
+      "passed": false,
+      "pixels_budget": 65536,
+      "pixels_covered": 42000,
+      "text_span_budget": 300,
+      "text_span_recovered": 180,
+      "tile_id": 1
+    },
+    {
+      "failure_summary": "tile 2 pixel coverage met but text spans recovered 95 below budget 220.",
+      "gap_verdict": "span_miss_spike",
+      "passed": false,
+      "pixels_budget": 49152,
+      "pixels_covered": 52000,
+      "text_span_budget": 220,
+      "text_span_recovered": 95,
+      "tile_id": 2
+    },
+    {
+      "failure_summary": "tile 3 recovered 1850 text spans above ceiling of 1600 with pixel coverage met.",
+      "gap_verdict": "tile_ceiling",
+      "passed": false,
+      "pixels_budget": 32768,
+      "pixels_covered": 35000,
+      "text_span_budget": 80,
+      "text_span_recovered": 1850,
+      "tile_id": 3
+    }
+  ],
+  "tile_stride": "1024x1024-stride-512"
+}
