@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 121
+EXPECTED_DISCOVER_IMPORTERS = 122
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -828,6 +828,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "lancedb-discover-import",
             str(ROOT / "examples" / "lancedb" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "weaviate",
+        [
+            "weaviate-discover-import",
+            str(ROOT / "examples" / "weaviate" / "hold-sketch.json"),
         ],
     ),
     (

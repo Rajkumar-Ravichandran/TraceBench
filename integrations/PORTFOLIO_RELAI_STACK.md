@@ -128,6 +128,7 @@ flowchart LR
   ChD["chroma-discover-import"] --> DISC
   QdD["qdrant-discover-import"] --> DISC
   LnD["lancedb-discover-import"] --> DISC
+  WaiD["weaviate-discover-import"] --> DISC
   GdD["guidance-discover-import"] --> DISC
   AeD["autoevals-discover-import"] --> DISC
   LsD["langsmith-discover-import"] --> DISC

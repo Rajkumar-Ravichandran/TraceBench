@@ -1,0 +1,59 @@
+{
+  "class_name": "ProductArticle",
+  "run_id": "weaviate-hold-sketch-v1",
+  "schema_version": 1,
+  "shard_results": [
+    {
+      "bm25_hits_budget": 120,
+      "bm25_hits_observed": 88,
+      "hybrid_recall_observed": 91,
+      "objects_indexed": 48000,
+      "objects_required": 48000,
+      "passed": true,
+      "shard_key": "shard_en_us_primary"
+    },
+    {
+      "bm25_hits_budget": 120,
+      "bm25_hits_observed": 104,
+      "failure_summary": "shard_de_eu_west indexed 36200 of 48000 required objects before class ship gate.",
+      "gap_verdict": "object_shortfall",
+      "hybrid_recall_observed": 89,
+      "objects_indexed": 36200,
+      "objects_required": 48000,
+      "passed": false,
+      "shard_key": "shard_de_eu_west"
+    },
+    {
+      "bm25_hits_budget": 120,
+      "bm25_hits_observed": 188,
+      "failure_summary": "shard_fr_eu_central BM25 hits observed 188 exceeded budget of 120 during hybrid query.",
+      "gap_verdict": "bm25_overrun",
+      "hybrid_recall_observed": 90,
+      "objects_indexed": 48000,
+      "objects_required": 48000,
+      "passed": false,
+      "shard_key": "shard_fr_eu_central"
+    },
+    {
+      "bm25_hits_budget": 140,
+      "bm25_hits_observed": 118,
+      "failure_summary": "shard_jp_ap_northeast hybrid recall 81% below ship ceiling of 88% after reindex.",
+      "gap_verdict": "hybrid_recall_ceiling",
+      "hybrid_recall_observed": 81,
+      "objects_indexed": 48000,
+      "objects_required": 48000,
+      "passed": false,
+      "shard_key": "shard_jp_ap_northeast"
+    }
+  ],
+  "summary": {
+    "gate_verdict": "fail",
+    "hybrid_recall_ceiling": 88,
+    "object_shortfall_count": 3,
+    "shard_count": 4,
+    "shards_passed": 1
+  },
+  "tenant_id": "acme-retail-prod",
+  "vectorizer_profile": "text2vec-openai-hybrid-v3",
+  "weaviate_schema": "weaviate.class_rollup/v1"
+}
