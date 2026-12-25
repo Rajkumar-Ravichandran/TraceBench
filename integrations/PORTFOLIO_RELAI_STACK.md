@@ -111,6 +111,7 @@ flowchart LR
   LgD["langgraph-discover-import"] --> DISC
   AuD["autogen-discover-import"] --> DISC
   LiD["llama-index-discover-import"] --> DISC
+  LpD["llamaparse-discover-import"] --> DISC
   DyD["dspy-discover-import"] --> DISC
   InD["instructor-discover-import"] --> DISC
   SkD["semantic-kernel-discover-import"] --> DISC

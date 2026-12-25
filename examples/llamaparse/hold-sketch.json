@@ -1,0 +1,59 @@
+{
+  "doc_profile": "invoice-pdf-hires-v2",
+  "job_id": "llamaparse-batch-west-7",
+  "llamaparse_schema": "llamaparse.document_rollup/v1",
+  "output_mode": "markdown",
+  "page_results": [
+    {
+      "ocr_pages": 0,
+      "page_key": "doc_page_span_a",
+      "pages_parsed": 12,
+      "pages_required": 12,
+      "passed": true,
+      "tables_budget": 3,
+      "tables_extracted": 3
+    },
+    {
+      "failure_summary": "doc_page_span_b parsed 9 of 12 required pages before LlamaParse ship gate.",
+      "gap_verdict": "page_shortfall",
+      "ocr_pages": 0,
+      "page_key": "doc_page_span_b",
+      "pages_parsed": 9,
+      "pages_required": 12,
+      "passed": false,
+      "tables_budget": 2,
+      "tables_extracted": 2
+    },
+    {
+      "failure_summary": "doc_page_span_c extracted 1 table below budget of 4 on annex table grid.",
+      "gap_verdict": "table_miss_spike",
+      "ocr_pages": 1,
+      "page_key": "doc_page_span_c",
+      "pages_parsed": 8,
+      "pages_required": 8,
+      "passed": false,
+      "tables_budget": 4,
+      "tables_extracted": 1
+    },
+    {
+      "failure_summary": "doc_page_span_d routed 5 pages through OCR above ceiling of 2.",
+      "gap_verdict": "ocr_ceiling",
+      "ocr_pages": 5,
+      "page_key": "doc_page_span_d",
+      "pages_parsed": 6,
+      "pages_required": 6,
+      "passed": false,
+      "tables_budget": 0,
+      "tables_extracted": 0
+    }
+  ],
+  "run_id": "llamaparse-hold-sketch-v1",
+  "schema_version": 1,
+  "summary": {
+    "coverage_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "ocr_pages_ceiling": 2,
+    "page_count": 4,
+    "pages_passed": 1
+  }
+}
