@@ -1,0 +1,55 @@
+{
+  "agentscope_schema": "agentscope.pipeline_rollup/v1",
+  "distribution_profile": "portfolio-agentscope-msghub-v2",
+  "model_profile": "qwen-2.5-72b-instruct",
+  "pipeline_id": "multi-agent-dev-pipeline-v1",
+  "run_id": "agentscope-hold-sketch-v1",
+  "schema_version": 1,
+  "stage_results": [
+    {
+      "messages_budget": 80,
+      "messages_routed": 96,
+      "participants_active": 4,
+      "participants_budget": 4,
+      "passed": true,
+      "stage_key": "dist_init"
+    },
+    {
+      "failure_summary": "fanout_workers only activated 2 of 5 participant budget before ship gate.",
+      "gap_verdict": "participant_shortfall",
+      "messages_budget": 50,
+      "messages_routed": 50,
+      "participants_active": 2,
+      "participants_budget": 5,
+      "passed": false,
+      "stage_key": "fanout_workers"
+    },
+    {
+      "failure_summary": "msg_route met participants but routed 10 of 40 message budget.",
+      "gap_verdict": "routing_miss_spike",
+      "messages_budget": 40,
+      "messages_routed": 10,
+      "participants_active": 3,
+      "participants_budget": 3,
+      "passed": false,
+      "stage_key": "msg_route"
+    },
+    {
+      "failure_summary": "agg_reply routed 600 messages above pipeline ceiling 512 with budgets met.",
+      "gap_verdict": "pipeline_ceiling",
+      "messages_budget": 100,
+      "messages_routed": 600,
+      "participants_active": 2,
+      "participants_budget": 2,
+      "passed": false,
+      "stage_key": "agg_reply"
+    }
+  ],
+  "summary": {
+    "coverage_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "messages_routed_ceiling": 512,
+    "stage_count": 4,
+    "stages_passed": 1
+  }
+}
