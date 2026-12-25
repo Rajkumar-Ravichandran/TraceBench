@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "semantic_kernel_schema": "semantic_kernel.plugin_invoke_rollup/v1",
+  "run_id": "semantic-kernel-hold-sketch-v1",
+  "kernel_id": "travel-plugins-v2",
+  "service_profile": "azure-openai/gpt-4o-2024-08-06",
+  "planner_mode": "HandlebarsPlanner",
+  "summary": {
+    "gate_verdict": "fail",
+    "max_plugin_errors": 0,
+    "max_fallback_hits": 2,
+    "function_count": 4,
+    "functions_passed": 1,
+    "coverage_shortfall_count": 3
+  },
+  "function_results": [
+    {
+      "function_key": "TravelPlugin.search_flights",
+      "invokes_required": 8,
+      "invokes_executed": 8,
+      "plugin_errors": 0,
+      "fallback_hits": 1,
+      "passed": true
+    },
+    {
+      "function_key": "TravelPlugin.book_hotel",
+      "invokes_required": 8,
+      "invokes_executed": 3,
+      "plugin_errors": 0,
+      "fallback_hits": 0,
+      "passed": false,
+      "gap_verdict": "invoke_shortfall",
+      "failure_summary": "book_hotel executed three of eight planner invokes before Semantic Kernel ship gate."
+    },
+    {
+      "function_key": "EmailPlugin.send_itinerary",
+      "invokes_required": 8,
+      "invokes_executed": 8,
+      "plugin_errors": 2,
+      "fallback_hits": 0,
+      "passed": false,
+      "gap_verdict": "plugin_error_spike",
+      "failure_summary": "send_itinerary met invoke budget but logged two plugin exceptions on travel-plugins-v2."
+    },
+    {
+      "function_key": "FinancePlugin.quote_exchange_rate",
+      "invokes_required": 8,
+      "invokes_executed": 8,
+      "plugin_errors": 0,
+      "fallback_hits": 4,
+      "passed": false,
+      "gap_verdict": "fallback_ceiling",
+      "failure_summary": "quote_exchange_rate exhausted four planner fallbacks; ceiling is two on HandlebarsPlanner."
+    }
+  ]
+}
