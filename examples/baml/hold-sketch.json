@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "baml_schema": "baml.function_rollup/v1",
+  "run_id": "baml-hold-sketch-v1",
+  "baml_project": "ticket-triage-baml",
+  "client_profile": "azure-openai-structured",
+  "summary": {
+    "gate_verdict": "fail",
+    "max_retry_count": 2,
+    "max_parse_failures": 1,
+    "function_count": 4,
+    "functions_passed": 1,
+    "coverage_shortfall_count": 3
+  },
+  "function_results": [
+    {
+      "function_key": "ExtractTicket",
+      "schema_fields_required": 10,
+      "schema_fields_present": 10,
+      "retry_count": 0,
+      "parse_failures": 0,
+      "passed": true
+    },
+    {
+      "function_key": "ClassifyUrgency",
+      "schema_fields_required": 10,
+      "schema_fields_present": 4,
+      "retry_count": 0,
+      "parse_failures": 0,
+      "passed": false,
+      "gap_verdict": "schema_gap",
+      "failure_summary": "ClassifyUrgency surfaced four of ten BAML output fields before typed ship gate."
+    },
+    {
+      "function_key": "DraftReply",
+      "schema_fields_required": 10,
+      "schema_fields_present": 10,
+      "retry_count": 5,
+      "parse_failures": 0,
+      "passed": false,
+      "gap_verdict": "retry_spike",
+      "failure_summary": "DraftReply met schema budget but exhausted five client retries on azure-openai-structured profile."
+    },
+    {
+      "function_key": "SummarizeThread",
+      "schema_fields_required": 10,
+      "schema_fields_present": 10,
+      "retry_count": 1,
+      "parse_failures": 3,
+      "passed": false,
+      "gap_verdict": "parse_ceiling",
+      "failure_summary": "SummarizeThread logged three parse failures; ceiling is one on ticket-triage-baml project."
+    }
+  ]
+}
