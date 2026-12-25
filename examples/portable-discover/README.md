@@ -118,6 +118,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../pathway/hold-sketch.json`](../pathway/hold-sketch.json) | `pathway-discover-import` | [PATHWAY_DISCOVER.md](../../integrations/PATHWAY_DISCOVER.md) |
 | [`../docling/hold-sketch.json`](../docling/hold-sketch.json) | `docling-discover-import` | [DOCLING_DISCOVER.md](../../integrations/DOCLING_DISCOVER.md) |
 | [`../mineru/hold-sketch.json`](../mineru/hold-sketch.json) | `mineru-discover-import` | [MINERU_DISCOVER.md](../../integrations/MINERU_DISCOVER.md) |
+| [`../rag-anything/hold-sketch.json`](../rag-anything/hold-sketch.json) | `rag-anything-discover-import` | [RAG_ANYTHING_DISCOVER.md](../../integrations/RAG_ANYTHING_DISCOVER.md) |
 | [`../dspy/hold-sketch.json`](../dspy/hold-sketch.json) | `dspy-discover-import` | [DSPY_DISCOVER.md](../../integrations/DSPY_DISCOVER.md) |
 | [`../instructor/hold-sketch.json`](../instructor/hold-sketch.json) | `instructor-discover-import` | [INSTRUCTOR_DISCOVER.md](../../integrations/INSTRUCTOR_DISCOVER.md) |
 | [`../semantic-kernel/hold-sketch.json`](../semantic-kernel/hold-sketch.json) | `semantic-kernel-discover-import` | [SEMANTIC_KERNEL_DISCOVER.md](../../integrations/SEMANTIC_KERNEL_DISCOVER.md) |
@@ -156,7 +157,7 @@ ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json
 
 Harbor / Terminal-Bench path picker: [`integrations/TERMINAL_BENCH_COMPOSE.md`](../../integrations/TERMINAL_BENCH_COMPOSE.md). Terminal-Bench-only sketches: [`../terminal-bench/README.md`](../terminal-bench/README.md).
 
-**Importer count:** 142 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
+**Importer count:** 143 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
 
 **Ship gate:** after import, `tracebench discover-ship-gate` — see [`integrations/DISCOVER_SHIP_COMPOSE.md`](../../integrations/DISCOVER_SHIP_COMPOSE.md).
 
