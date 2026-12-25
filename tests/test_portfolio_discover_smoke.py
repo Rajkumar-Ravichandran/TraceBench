@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 148
+EXPECTED_DISCOVER_IMPORTERS = 149
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -471,6 +471,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "paddleocr-discover-import",
             str(ROOT / "examples" / "paddleocr" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "nougat",
+        [
+            "nougat-discover-import",
+            str(ROOT / "examples" / "nougat" / "hold-sketch.json"),
         ],
     ),
     (

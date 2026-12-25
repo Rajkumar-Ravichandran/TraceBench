@@ -1,0 +1,55 @@
+{
+  "block_results": [
+    {
+      "block_kind": "paragraph",
+      "blocks_budget": 3,
+      "blocks_decoded": 3,
+      "latex_token_budget": 180,
+      "latex_token_recovered": 195,
+      "passed": true
+    },
+    {
+      "block_kind": "equation",
+      "blocks_budget": 2,
+      "blocks_decoded": 1,
+      "failure_summary": "equation kind decoded 1 of 2 blocks before Nougat ship gate.",
+      "gap_verdict": "decode_shortfall",
+      "latex_token_budget": 120,
+      "latex_token_recovered": 45,
+      "passed": false
+    },
+    {
+      "block_kind": "figure_caption",
+      "blocks_budget": 1,
+      "blocks_decoded": 1,
+      "failure_summary": "figure_caption blocks met but LaTeX tokens recovered 42 below budget 90.",
+      "gap_verdict": "equation_miss_spike",
+      "latex_token_budget": 90,
+      "latex_token_recovered": 42,
+      "passed": false
+    },
+    {
+      "block_kind": "section_title",
+      "blocks_budget": 1,
+      "blocks_decoded": 1,
+      "failure_summary": "section_title recovered 1350 LaTeX tokens above ceiling of 1200 with block decode met.",
+      "gap_verdict": "block_ceiling",
+      "latex_token_budget": 40,
+      "latex_token_recovered": 1350,
+      "passed": false
+    }
+  ],
+  "checkpoint": "facebook/nougat-base",
+  "nougat_schema": "nougat.block_rollup/v1",
+  "page_crop_profile": "academic-margin-96dpi",
+  "paper_id": "nougat-arxiv-2308-13418-sample",
+  "run_id": "nougat-hold-sketch-v1",
+  "schema_version": 1,
+  "summary": {
+    "block_kind_count": 4,
+    "decode_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "kinds_passed": 1,
+    "latex_token_recovered_ceiling": 1200
+  }
+}
