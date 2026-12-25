@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 131
+EXPECTED_DISCOVER_IMPORTERS = 132
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -555,6 +555,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "promptfoo-discover-import",
             str(ROOT / "examples" / "promptfoo" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "jina-reader",
+        [
+            "jina-reader-discover-import",
+            str(ROOT / "examples" / "jina-reader" / "hold-sketch.json"),
         ],
     ),
     (

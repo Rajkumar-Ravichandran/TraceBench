@@ -144,6 +144,7 @@ flowchart LR
   WvD["weave-discover-import"] --> DISC
   RgD["ragas-discover-import"] --> DISC
   PfD["promptfoo-discover-import"] --> DISC
+  JrD["jina-reader-discover-import"] --> DISC
   JvD["judgeval-discover-import"] --> DISC
 ```
 
