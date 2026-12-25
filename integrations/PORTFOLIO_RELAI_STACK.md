@@ -112,6 +112,7 @@ flowchart LR
   AuD["autogen-discover-import"] --> DISC
   LiD["llama-index-discover-import"] --> DISC
   LpD["llamaparse-discover-import"] --> DISC
+  LgbD["llm-graph-builder-discover-import"] --> DISC
   PwD["pathway-discover-import"] --> DISC
   DlD["docling-discover-import"] --> DISC
   MuD["mineru-discover-import"] --> DISC

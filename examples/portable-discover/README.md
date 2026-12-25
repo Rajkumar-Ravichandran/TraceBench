@@ -115,6 +115,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../autogen/hold-sketch.json`](../autogen/hold-sketch.json) | `autogen-discover-import` | [AUTOGEN_DISCOVER.md](../../integrations/AUTOGEN_DISCOVER.md) |
 | [`../llama-index/hold-sketch.json`](../llama-index/hold-sketch.json) | `llama-index-discover-import` | [LLAMA_INDEX_DISCOVER.md](../../integrations/LLAMA_INDEX_DISCOVER.md) |
 | [`../llamaparse/hold-sketch.json`](../llamaparse/hold-sketch.json) | `llamaparse-discover-import` | [LLAMAPARSE_DISCOVER.md](../../integrations/LLAMAPARSE_DISCOVER.md) |
+| [`../llm-graph-builder/hold-sketch.json`](../llm-graph-builder/hold-sketch.json) | `llm-graph-builder-discover-import` | [LLM_GRAPH_BUILDER_DISCOVER.md](../../integrations/LLM_GRAPH_BUILDER_DISCOVER.md) |
 | [`../pathway/hold-sketch.json`](../pathway/hold-sketch.json) | `pathway-discover-import` | [PATHWAY_DISCOVER.md](../../integrations/PATHWAY_DISCOVER.md) |
 | [`../docling/hold-sketch.json`](../docling/hold-sketch.json) | `docling-discover-import` | [DOCLING_DISCOVER.md](../../integrations/DOCLING_DISCOVER.md) |
 | [`../mineru/hold-sketch.json`](../mineru/hold-sketch.json) | `mineru-discover-import` | [MINERU_DISCOVER.md](../../integrations/MINERU_DISCOVER.md) |

@@ -1,0 +1,55 @@
+{
+  "chunk_results": [
+    {
+      "chunk_id": "chunk-manual-sec-0",
+      "entities_budget": 12,
+      "entities_linked": 14,
+      "passed": true,
+      "relations_budget": 8,
+      "relations_materialized": 9
+    },
+    {
+      "chunk_id": "chunk-manual-sec-1",
+      "entities_budget": 18,
+      "entities_linked": 11,
+      "failure_summary": "chunk-manual-sec-1 linked 11 entities below budget of 18 on graph extract pass.",
+      "gap_verdict": "entity_link_shortfall",
+      "passed": false,
+      "relations_budget": 10,
+      "relations_materialized": 10
+    },
+    {
+      "chunk_id": "chunk-manual-sec-2",
+      "entities_budget": 15,
+      "entities_linked": 16,
+      "failure_summary": "chunk-manual-sec-2 materialized 6 relations below budget of 12 after entity linking.",
+      "gap_verdict": "relation_drop_spike",
+      "passed": false,
+      "relations_budget": 12,
+      "relations_materialized": 6
+    },
+    {
+      "chunk_id": "chunk-manual-sec-3",
+      "entities_budget": 20,
+      "entities_linked": 85,
+      "failure_summary": "chunk-manual-sec-3 linked 85 entities above ingest ceiling of 64 with budgets otherwise met.",
+      "gap_verdict": "ingest_ceiling",
+      "passed": false,
+      "relations_budget": 14,
+      "relations_materialized": 16
+    }
+  ],
+  "corpus_id": "corpus-neo4j-docs-eval-11",
+  "graph_profile": "entity_relation_llm_v4",
+  "llm_graph_builder_schema": "llm_graph_builder.ingest_rollup/v1",
+  "llm_profile": "gpt-4o-mini-neo4j-v2",
+  "run_id": "llm-graph-builder-hold-sketch-v1",
+  "schema_version": 1,
+  "summary": {
+    "chunk_count": 4,
+    "chunks_passed": 1,
+    "gate_verdict": "fail",
+    "ingest_ceiling": 64,
+    "materialization_shortfall_count": 3
+  }
+}
