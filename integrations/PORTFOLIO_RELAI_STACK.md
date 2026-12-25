@@ -123,6 +123,7 @@ flowchart LR
   NgD["nougat-discover-import"] --> DISC
   DsD["deepseek-ocr-discover-import"] --> DISC
   FmD["fastmcp-discover-import"] --> DISC
+  OhD["openhands-discover-import"] --> DISC
   RaD["rag-anything-discover-import"] --> DISC
   DyD["dspy-discover-import"] --> DISC
   InD["instructor-discover-import"] --> DISC
