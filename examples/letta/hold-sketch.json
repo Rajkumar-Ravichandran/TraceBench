@@ -1,0 +1,59 @@
+{
+  "agent_id": "portfolio_stateful_eval_01",
+  "block_results": [
+    {
+      "block_key": "persona_block",
+      "blocks_active": 12,
+      "blocks_required": 12,
+      "context_tokens": 2400,
+      "passed": true,
+      "tool_budget": 48,
+      "tool_used": 18
+    },
+    {
+      "block_key": "human_block",
+      "blocks_active": 6,
+      "blocks_required": 10,
+      "context_tokens": 1800,
+      "failure_summary": "human_block active 6 of 10 required core-memory rows before Letta ship gate.",
+      "gap_verdict": "block_shortfall",
+      "passed": false,
+      "tool_budget": 40,
+      "tool_used": 22
+    },
+    {
+      "block_key": "system_block",
+      "blocks_active": 8,
+      "blocks_required": 8,
+      "context_tokens": 2200,
+      "failure_summary": "system_block tool_used 96 exceeded budget of 32 during core-memory rollup.",
+      "gap_verdict": "tool_overrun",
+      "passed": false,
+      "tool_budget": 32,
+      "tool_used": 96
+    },
+    {
+      "block_key": "archival_block",
+      "blocks_active": 14,
+      "blocks_required": 14,
+      "context_tokens": 18432,
+      "failure_summary": "archival_block context_tokens 18432 above ship ceiling of 8192 without compaction.",
+      "gap_verdict": "context_ceiling",
+      "passed": false,
+      "tool_budget": 64,
+      "tool_used": 41
+    }
+  ],
+  "core_memory_profile": "memgpt_core_v1",
+  "letta_schema": "letta.agent_rollup/v1",
+  "persona_profile": "research_assistant_v2",
+  "run_id": "letta-hold-sketch-v1",
+  "schema_version": 1,
+  "summary": {
+    "block_count": 4,
+    "block_shortfall_count": 3,
+    "blocks_passed": 1,
+    "context_ceiling": 8192,
+    "gate_verdict": "fail"
+  }
+}
