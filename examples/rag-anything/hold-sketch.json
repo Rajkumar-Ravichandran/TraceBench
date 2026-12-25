@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "rag_anything_schema": "rag_anything.modality_rollup/v1",
+  "run_id": "rag-anything-hold-sketch-v1",
+  "corpus_id": "corpus_multimodal_eval_09",
+  "fusion_profile": "fusion_lightrag_mineru_v2",
+  "embed_profile": "embed_bge_m3_v1",
+  "summary": {
+    "gate_verdict": "fail",
+    "fusion_link_ceiling": 8,
+    "modality_count": 4,
+    "modalities_passed": 1,
+    "modality_shortfall_count": 3
+  },
+  "modality_results": [
+    {
+      "modality_key": "text_markdown",
+      "bundles_required": 18,
+      "bundles_aligned": 18,
+      "cross_modal_links_budget": 6,
+      "cross_modal_links_matched": 6,
+      "passed": true
+    },
+    {
+      "modality_key": "image_figure",
+      "bundles_required": 14,
+      "bundles_aligned": 9,
+      "cross_modal_links_budget": 12,
+      "cross_modal_links_matched": 4,
+      "passed": false,
+      "gap_verdict": "modality_shortfall",
+      "failure_summary": "image_figure aligned 9 of 14 modality bundles before RAG-Anything ship gate."
+    },
+    {
+      "modality_key": "table_structured",
+      "bundles_required": 10,
+      "bundles_aligned": 10,
+      "cross_modal_links_budget": 11,
+      "cross_modal_links_matched": 3,
+      "passed": false,
+      "gap_verdict": "cross_modal_miss",
+      "failure_summary": "table_structured matched 3 cross-modal links below budget 11 with full bundles."
+    },
+    {
+      "modality_key": "chart_raster",
+      "bundles_required": 8,
+      "bundles_aligned": 8,
+      "cross_modal_links_budget": 20,
+      "cross_modal_links_matched": 8,
+      "passed": false,
+      "gap_verdict": "fusion_ceiling",
+      "failure_summary": "chart_raster hit fusion_link_ceiling 8 while budget requested 20 cross-modal links."
+    }
+  ]
+}

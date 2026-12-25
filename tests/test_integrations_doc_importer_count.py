@@ -10,9 +10,9 @@ from tests.test_portfolio_discover_smoke import EXPECTED_DISCOVER_IMPORTERS
 ROOT = Path(__file__).resolve().parents[1]
 
 # Locked for portfolio_weekly_tick.sh (unittest tests.test_integrations_doc_importer_count).
-EXPECTED_INTEGRATION_DOC_TEST_METHODS = 385
-EXPECTED_HUB_TREND_COMPOSE_GUIDES = 134
-EXPECTED_HUB_MANIFEST_SKETCHES = 144
+EXPECTED_INTEGRATION_DOC_TEST_METHODS = 388
+EXPECTED_HUB_TREND_COMPOSE_GUIDES = 135
+EXPECTED_HUB_MANIFEST_SKETCHES = 145
 
 
 class IntegrationsDocImporterCountTests(unittest.TestCase):
@@ -1107,6 +1107,19 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
     def test_mineru_integration_compose_link(self) -> None:
         text = (ROOT / "integrations" / "MINERU_DISCOVER.md").read_text(encoding="utf-8")
         self.assertIn("MINERU_DISCOVER_COMPOSE.md", text)
+
+    def test_rag_anything_discover_integration_doc(self) -> None:
+        text = (ROOT / "integrations" / "RAG_ANYTHING_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("rag-anything-discover-import", text)
+        self.assertIn("discover-ship-gate", text)
+
+    def test_portfolio_relai_stack_lists_rag_anything_discover(self) -> None:
+        text = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
+        self.assertIn("rag-anything-discover-import", text)
+
+    def test_rag_anything_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "RAG_ANYTHING_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("RAG_ANYTHING_DISCOVER_COMPOSE.md", text)
 
     def test_dspy_discover_integration_doc(self) -> None:
         text = (ROOT / "integrations" / "DSPY_DISCOVER.md").read_text(encoding="utf-8")
