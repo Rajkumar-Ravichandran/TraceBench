@@ -1056,6 +1056,13 @@ def _parser() -> argparse.ArgumentParser:
     qdrant_discover.add_argument("report", type=Path)
     qdrant_discover.add_argument("--json-out", type=Path, required=True)
 
+    lancedb_discover = commands.add_parser(
+        "lancedb-discover-import",
+        help="convert portable LanceDB table fragment rollup JSON into RELAI discover audit",
+    )
+    lancedb_discover.add_argument("report", type=Path)
+    lancedb_discover.add_argument("--json-out", type=Path, required=True)
+
     guidance_discover = commands.add_parser(
         "guidance-discover-import",
         help="convert portable Guidance template rollup JSON into RELAI discover audit",
@@ -4417,6 +4424,25 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
                 raise InputError(f"cannot read qdrant summary {args.report}: {exc}") from exc
             audit = relai_audit_from_qdrant_summary(raw)
+            payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                raise InputError(f"cannot write qdrant discover audit {args.json_out}: {exc}") from exc
+            return 0
+
+        if args.command == "lancedb-discover-import":
+            from .lancedb_discover_import import relai_audit_from_lancedb_summary
+
+            _validate_output_paths(args.json_out, None, None, {"report": args.report})
+            try:
+                raw = json.loads(
+                    args.report.read_text(encoding="utf-8"),
+                    object_pairs_hook=reject_duplicate_keys,
+                )
+            except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
+                raise InputError(f"cannot read lancedb summary {args.report}: {exc}") from exc
+            audit = relai_audit_from_lancedb_summary(raw)
             payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
             try:
                 write_atomic(args.json_out, payload)
