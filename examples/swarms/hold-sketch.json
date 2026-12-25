@@ -1,0 +1,55 @@
+{
+  "member_results": [
+    {
+      "collab_edges_active": 5,
+      "collab_edges_budget": 5,
+      "duties_budget": 6,
+      "duties_fulfilled": 8,
+      "member_id": "coordinator",
+      "passed": true
+    },
+    {
+      "collab_edges_active": 4,
+      "collab_edges_budget": 4,
+      "duties_budget": 8,
+      "duties_fulfilled": 3,
+      "failure_summary": "coordinator peer fulfilled 3 of 8 duty budget before Swarms ship gate.",
+      "gap_verdict": "duty_shortfall",
+      "member_id": "researcher",
+      "passed": false
+    },
+    {
+      "collab_edges_active": 2,
+      "collab_edges_budget": 6,
+      "duties_budget": 6,
+      "duties_fulfilled": 10,
+      "failure_summary": "executor met duties but only 2 of 6 collaboration edges active.",
+      "gap_verdict": "collab_miss_spike",
+      "member_id": "executor",
+      "passed": false
+    },
+    {
+      "collab_edges_active": 4,
+      "collab_edges_budget": 4,
+      "duties_budget": 4,
+      "duties_fulfilled": 64,
+      "failure_summary": "critic hit 64 duties above swarm ceiling 48 with collab graph satisfied.",
+      "gap_verdict": "swarm_ceiling",
+      "member_id": "critic",
+      "passed": false
+    }
+  ],
+  "model_profile": "gpt-4.1",
+  "run_id": "swarms-hold-sketch-v1",
+  "schema_version": 1,
+  "summary": {
+    "coverage_shortfall_count": 3,
+    "duties_fulfilled_ceiling": 48,
+    "gate_verdict": "fail",
+    "member_count": 4,
+    "members_passed": 1
+  },
+  "swarm_id": "hierarchical-research-swarm-v1",
+  "swarms_schema": "swarms.swarm_rollup/v1",
+  "topology_profile": "portfolio-swarms-hierarchical-v1"
+}

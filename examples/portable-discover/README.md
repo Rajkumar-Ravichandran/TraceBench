@@ -140,6 +140,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../beeai/hold-sketch.json`](../beeai/hold-sketch.json) | `beeai-discover-import` | [BEEAI_DISCOVER.md](../../integrations/BEEAI_DISCOVER.md) |
 | [`../agentscope/hold-sketch.json`](../agentscope/hold-sketch.json) | `agentscope-discover-import` | [AGENTSCOPE_DISCOVER.md](../../integrations/AGENTSCOPE_DISCOVER.md) |
 | [`../atomic-agents/hold-sketch.json`](../atomic-agents/hold-sketch.json) | `atomic-agents-discover-import` | [ATOMIC_AGENTS_DISCOVER.md](../../integrations/ATOMIC_AGENTS_DISCOVER.md) |
+| [`../swarms/hold-sketch.json`](../swarms/hold-sketch.json) | `swarms-discover-import` | [SWARMS_DISCOVER.md](../../integrations/SWARMS_DISCOVER.md) |
 | [`../marvin/hold-sketch.json`](../marvin/hold-sketch.json) | `marvin-discover-import` | [MARVIN_DISCOVER.md](../../integrations/MARVIN_DISCOVER.md) |
 | [`../sglang/hold-sketch.json`](../sglang/hold-sketch.json) | `sglang-discover-import` | [SGLANG_DISCOVER.md](../../integrations/SGLANG_DISCOVER.md) |
 | [`../vllm/hold-sketch.json`](../vllm/hold-sketch.json) | `vllm-discover-import` | [VLLM_DISCOVER.md](../../integrations/VLLM_DISCOVER.md) |
@@ -173,7 +174,7 @@ ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json
 
 Harbor / Terminal-Bench path picker: [`integrations/TERMINAL_BENCH_COMPOSE.md`](../../integrations/TERMINAL_BENCH_COMPOSE.md). Terminal-Bench-only sketches: [`../terminal-bench/README.md`](../terminal-bench/README.md).
 
-**Importer count:** 159 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
+**Importer count:** 160 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
 
 **Ship gate:** after import, `tracebench discover-ship-gate` — see [`integrations/DISCOVER_SHIP_COMPOSE.md`](../../integrations/DISCOVER_SHIP_COMPOSE.md).
 
