@@ -121,6 +121,7 @@ flowchart LR
   MvD["marvin-discover-import"] --> DISC
   SgD["sglang-discover-import"] --> DISC
   VlD["vllm-discover-import"] --> DISC
+  LcD["llama-cpp-discover-import"] --> DISC
   LmD["lmdeploy-discover-import"] --> DISC
   HyD["haystack-discover-import"] --> DISC
   TrD["tensorrt-llm-discover-import"] --> DISC
