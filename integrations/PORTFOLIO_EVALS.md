@@ -141,6 +141,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | daytonaio/daytona dev workspaces for AI agents | [DAYTONA_DISCOVER.md](DAYTONA_DISCOVER.md) | `daytona-discover-import` (per-workspace service reachability; not e2b sandbox resource kinds) |
 | modal-labs/modal serverless GPU for ML agents | [MODAL_DISCOVER.md](MODAL_DISCOVER.md) | `modal-discover-import` (per-function cold-start + GPU/CPU quota + concurrency ceiling; not e2b sandbox kinds or Daytona ports) |
 | AgentOps-AI/agentops agent observability / session monitoring | [AGENTOPS_DISCOVER.md](AGENTOPS_DISCOVER.md) | `agentops-discover-import` (per-session step coverage + tool-call failure rate + duration ceiling; not Langfuse scores, Phoenix playground evals, or Helicone gateway properties) |
+| runpod/runpod-python GPU cloud for inference and agents | [RUNPOD_DISCOVER.md](RUNPOD_DISCOVER.md) | `runpod-discover-import` (per-pod GPU utilization headroom + queue wait vs budget + endpoint cold-start; not Modal function quotas, e2b sandbox kinds, or Daytona workspace ports) |
 | HKUDS/RAG-Anything multimodal RAG pipeline | [RAG_ANYTHING_DISCOVER.md](RAG_ANYTHING_DISCOVER.md) | `rag-anything-discover-import` (per-modality bundle coverage with cross-modal link fusion ceiling; vs MinerU block types or LightRAG clusters) |
 | DSPy programmatic LM opt | [DSPY_DISCOVER.md](DSPY_DISCOVER.md) | `dspy-discover-import` (per-module compile/eval coverage; vs LlamaIndex retrieval steps or LangGraph node interrupts) |
 | Instructor structured outputs | [INSTRUCTOR_DISCOVER.md](INSTRUCTOR_DISCOVER.md) | `instructor-discover-import` (per-response-field Pydantic validation; vs DSPy module scoring) |
@@ -209,12 +210,12 @@ tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch
 tracebench cloudflare-security-audit-import examples/cloudflare-security-audit/findings-sketch.json --json-out /tmp/cloudflare-security-discover.json
 tracebench verdict-discover-import examples/verdict/summary-sketch.json --json-out /tmp/verdict-discover.json
 tracebench abstain-discover-import examples/abstain/summary-sketch.json --json-out /tmp/abstain-discover.json
-# unittest: tests.test_portfolio_discover_smoke (167 offline discover-import rows; examples/portable-discover/README.md)
+# unittest: tests.test_portfolio_discover_smoke (168 offline discover-import rows; examples/portable-discover/README.md)
 # unittest: tests.test_discover_ship_gate (discover-ship-gate CLI; DISCOVER_SHIP_COMPOSE.md)
 ```
 
 **Cross-repo abstain compose:** ds-decision + ChartScope `abstain_portfolio_export` + `evidence-ledger-score` share `false_successes` gates — tracker `github-portfolio/ABSTAIN_GATE_COMPOSE.md`.
 
-**Hub discover compose:** agent-evals-lab [`DISCOVER_COMPOSE_CATALOG.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_COMPOSE_CATALOG.md) (**159** trend + **4** portfolio compose guides); **169** sketch manifest (`verify_discover_ship_sketches.py`) — owners [`DISCOVER_SHIP_MANIFEST_INDEX.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_SHIP_MANIFEST_INDEX.md); gate [`portfolio_goal_verify.sh`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/scripts/portfolio_goal_verify.sh) — see [DISCOVER_SHIP_COMPOSE.md](DISCOVER_SHIP_COMPOSE.md).
+**Hub discover compose:** agent-evals-lab [`DISCOVER_COMPOSE_CATALOG.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_COMPOSE_CATALOG.md) (**160** trend + **4** portfolio compose guides); **170** sketch manifest (`verify_discover_ship_sketches.py`) — owners [`DISCOVER_SHIP_MANIFEST_INDEX.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_SHIP_MANIFEST_INDEX.md); gate [`portfolio_goal_verify.sh`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/scripts/portfolio_goal_verify.sh) — see [DISCOVER_SHIP_COMPOSE.md](DISCOVER_SHIP_COMPOSE.md).
 
 Trend intake: improvement workspace `github-portfolio/TREND_LEDGER.jsonl` and `WEEKLY_TREND_SCAN.md`.
