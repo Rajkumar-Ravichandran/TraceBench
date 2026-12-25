@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "jina_schema": "jina.reader_rollup/v1",
+  "run_id": "jina-reader-hold-sketch-v1",
+  "fetch_id": "reader-fetch-blog-docs-v3",
+  "url_profile": "https://docs.example.com/rag/guide",
+  "render_mode": "reader-v2-browser-md",
+  "summary": {
+    "gate_verdict": "fail",
+    "render_ceiling": 12000,
+    "chunk_count": 4,
+    "chunks_passed": 1,
+    "chunk_shortfall_count": 3
+  },
+  "chunk_results": [
+    {
+      "chunk_key": "intro_section_a",
+      "chunks_budget": 6,
+      "chunks_extracted": 6,
+      "tokens_budget": 4800,
+      "tokens_extracted": 3920,
+      "render_ms": 4100,
+      "passed": true
+    },
+    {
+      "chunk_key": "api_reference_b",
+      "chunks_budget": 10,
+      "chunks_extracted": 7,
+      "tokens_budget": 7200,
+      "tokens_extracted": 5100,
+      "render_ms": 6800,
+      "passed": false,
+      "gap_verdict": "chunk_shortfall",
+      "failure_summary": "api_reference_b extracted 7 of 10 markdown chunks before reader gate closed."
+    },
+    {
+      "chunk_key": "changelog_table_c",
+      "chunks_budget": 4,
+      "chunks_extracted": 4,
+      "tokens_budget": 2400,
+      "tokens_extracted": 3180,
+      "render_ms": 5200,
+      "passed": false,
+      "gap_verdict": "token_overrun",
+      "failure_summary": "changelog_table_c tokens_extracted 3180 exceeded budget 2400 after table flatten."
+    },
+    {
+      "chunk_key": "sidebar_nav_d",
+      "chunks_budget": 3,
+      "chunks_extracted": 3,
+      "tokens_budget": 1800,
+      "tokens_extracted": 1420,
+      "render_ms": 15400,
+      "passed": false,
+      "gap_verdict": "render_ceiling",
+      "failure_summary": "sidebar_nav_d render_ms 15400 exceeded ceiling 12000 during browser render."
+    }
+  ]
+}
