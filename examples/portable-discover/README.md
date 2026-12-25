@@ -134,6 +134,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../zep/hold-sketch.json`](../zep/hold-sketch.json) | `zep-discover-import` | [ZEP_DISCOVER.md](../../integrations/ZEP_DISCOVER.md) |
 | [`../letta/hold-sketch.json`](../letta/hold-sketch.json) | `letta-discover-import` | [LETTA_DISCOVER.md](../../integrations/LETTA_DISCOVER.md) |
 | [`../cognee/hold-sketch.json`](../cognee/hold-sketch.json) | `cognee-discover-import` | [COGNEE_DISCOVER.md](../../integrations/COGNEE_DISCOVER.md) |
+| [`../firecrawl/hold-sketch.json`](../firecrawl/hold-sketch.json) | `firecrawl-discover-import` | [FIRECRAWL_DISCOVER.md](../../integrations/FIRECRAWL_DISCOVER.md) |
 | [`../guidance/hold-sketch.json`](../guidance/hold-sketch.json) | `guidance-discover-import` | [GUIDANCE_DISCOVER.md](../../integrations/GUIDANCE_DISCOVER.md) |
 
 ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json`](../acg/summary-portfolio.json), same CLI) — covered by `tests.test_acg_discover_import`.
@@ -142,7 +143,7 @@ ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json
 
 Harbor / Terminal-Bench path picker: [`integrations/TERMINAL_BENCH_COMPOSE.md`](../../integrations/TERMINAL_BENCH_COMPOSE.md). Terminal-Bench-only sketches: [`../terminal-bench/README.md`](../terminal-bench/README.md).
 
-**Importer count:** 128 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
+**Importer count:** 129 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
 
 **Ship gate:** after import, `tracebench discover-ship-gate` — see [`integrations/DISCOVER_SHIP_COMPOSE.md`](../../integrations/DISCOVER_SHIP_COMPOSE.md).
 
