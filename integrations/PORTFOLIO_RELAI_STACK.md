@@ -119,6 +119,7 @@ flowchart LR
   MkD["marker-discover-import"] --> DISC
   SyD["surya-discover-import"] --> DISC
   OcD["olmocr-discover-import"] --> DISC
+  PoD["paddleocr-discover-import"] --> DISC
   RaD["rag-anything-discover-import"] --> DISC
   DyD["dspy-discover-import"] --> DISC
   InD["instructor-discover-import"] --> DISC
