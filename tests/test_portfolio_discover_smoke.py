@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 133
+EXPECTED_DISCOVER_IMPORTERS = 134
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -569,6 +569,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "scrapegraph-discover-import",
             str(ROOT / "examples" / "scrapegraph" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "crawl4ai",
+        [
+            "crawl4ai-discover-import",
+            str(ROOT / "examples" / "crawl4ai" / "hold-sketch.json"),
         ],
     ),
     (
