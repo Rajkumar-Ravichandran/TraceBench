@@ -115,6 +115,7 @@ flowchart LR
   SkD["semantic-kernel-discover-import"] --> DISC
   MsD["mirascope-discover-import"] --> DISC
   OlD["outlines-discover-import"] --> DISC
+  GrD["guardrails-discover-import"] --> DISC
   AeD["autoevals-discover-import"] --> DISC
   LsD["langsmith-discover-import"] --> DISC
   WvD["weave-discover-import"] --> DISC
