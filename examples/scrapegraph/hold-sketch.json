@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "scrapegraph_schema": "scrapegraph.node_rollup/v1",
+  "run_id": "scrapegraph-hold-sketch-v1",
+  "graph_id": "smart-scraper-product-catalog-v2",
+  "target_profile": "https://shop.example.com/category/widgets",
+  "llm_profile": "gpt-4o-mini-json-schema-v1",
+  "summary": {
+    "gate_verdict": "fail",
+    "hallucination_ceiling": 0.12,
+    "node_count": 4,
+    "nodes_passed": 1,
+    "node_shortfall_count": 3
+  },
+  "node_results": [
+    {
+      "node_key": "fetch_html_root",
+      "nodes_required": 1,
+      "nodes_executed": 1,
+      "fields_budget": 24,
+      "fields_extracted": 22,
+      "hallucination_score": 0.04,
+      "passed": true
+    },
+    {
+      "node_key": "parse_listing_cards",
+      "nodes_required": 3,
+      "nodes_executed": 2,
+      "fields_budget": 36,
+      "fields_extracted": 28,
+      "hallucination_score": 0.07,
+      "passed": false,
+      "gap_verdict": "node_shortfall",
+      "failure_summary": "parse_listing_cards executed 2 of 3 required pagination nodes before graph halt."
+    },
+    {
+      "node_key": "extract_price_fields",
+      "nodes_required": 1,
+      "nodes_executed": 1,
+      "fields_budget": 18,
+      "fields_extracted": 26,
+      "hallucination_score": 0.05,
+      "passed": false,
+      "gap_verdict": "field_overrun",
+      "failure_summary": "extract_price_fields extracted 26 fields exceeding schema budget 18."
+    },
+    {
+      "node_key": "generate_json_output",
+      "nodes_required": 1,
+      "nodes_executed": 1,
+      "fields_budget": 12,
+      "fields_extracted": 10,
+      "hallucination_score": 0.19,
+      "passed": false,
+      "gap_verdict": "hallucination_ceiling",
+      "failure_summary": "generate_json_output hallucination_score 0.19 exceeded ceiling 0.12 on LLM merge."
+    }
+  ]
+}
