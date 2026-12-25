@@ -1,0 +1,59 @@
+{
+  "cognee_schema": "cognee.ingest_rollup/v1",
+  "dataset_id": "ds_portfolio_kg_eval_03",
+  "node_results": [
+    {
+      "embed_budget": 256,
+      "embed_used": 88,
+      "graph_drift_units": 4,
+      "node_key": "node_entity_bootstrap",
+      "passed": true,
+      "triples_materialized": 42,
+      "triples_required": 42
+    },
+    {
+      "embed_budget": 192,
+      "embed_used": 72,
+      "failure_summary": "node_relation_rollup materialized 18 of 32 required triples before Cognee ingest ship gate.",
+      "gap_verdict": "triple_shortfall",
+      "graph_drift_units": 6,
+      "node_key": "node_relation_rollup",
+      "passed": false,
+      "triples_materialized": 18,
+      "triples_required": 32
+    },
+    {
+      "embed_budget": 128,
+      "embed_used": 312,
+      "failure_summary": "node_embed_index embed_used 312 exceeded budget of 128 during ingest rollup.",
+      "gap_verdict": "embed_overrun",
+      "graph_drift_units": 5,
+      "node_key": "node_embed_index",
+      "passed": false,
+      "triples_materialized": 24,
+      "triples_required": 24
+    },
+    {
+      "embed_budget": 200,
+      "embed_used": 96,
+      "failure_summary": "node_graph_sync graph drift 28 units above ship ceiling of 12 without ontology refresh.",
+      "gap_verdict": "graph_drift_ceiling",
+      "graph_drift_units": 28,
+      "node_key": "node_graph_sync",
+      "passed": false,
+      "triples_materialized": 36,
+      "triples_required": 36
+    }
+  ],
+  "ontology_profile": "default_entity_relation_v1",
+  "pipeline_id": "ingest_pipeline_portfolio_07",
+  "run_id": "cognee-hold-sketch-v1",
+  "schema_version": 1,
+  "summary": {
+    "gate_verdict": "fail",
+    "graph_drift_ceiling": 12,
+    "node_count": 4,
+    "nodes_passed": 1,
+    "triple_shortfall_count": 3
+  }
+}
