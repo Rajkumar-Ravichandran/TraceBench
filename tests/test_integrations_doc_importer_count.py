@@ -10,9 +10,9 @@ from tests.test_portfolio_discover_smoke import EXPECTED_DISCOVER_IMPORTERS
 ROOT = Path(__file__).resolve().parents[1]
 
 # Locked for portfolio_weekly_tick.sh (unittest tests.test_integrations_doc_importer_count).
-EXPECTED_INTEGRATION_DOC_TEST_METHODS = 430
-EXPECTED_HUB_TREND_COMPOSE_GUIDES = 149
-EXPECTED_HUB_MANIFEST_SKETCHES = 159
+EXPECTED_INTEGRATION_DOC_TEST_METHODS = 433
+EXPECTED_HUB_TREND_COMPOSE_GUIDES = 150
+EXPECTED_HUB_MANIFEST_SKETCHES = 160
 
 
 class IntegrationsDocImporterCountTests(unittest.TestCase):
@@ -1268,6 +1268,19 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
     def test_beeai_integration_compose_link(self) -> None:
         text = (ROOT / "integrations" / "BEEAI_DISCOVER.md").read_text(encoding="utf-8")
         self.assertIn("BEEAI_DISCOVER_COMPOSE.md", text)
+
+    def test_agentscope_discover_integration_doc(self) -> None:
+        text = (ROOT / "integrations" / "AGENTSCOPE_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("agentscope-discover-import", text)
+        self.assertIn("discover-ship-gate", text)
+
+    def test_portfolio_relai_stack_lists_agentscope_discover(self) -> None:
+        text = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
+        self.assertIn("agentscope-discover-import", text)
+
+    def test_agentscope_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "AGENTSCOPE_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("AGENTSCOPE_DISCOVER_COMPOSE.md", text)
 
     def test_llm_graph_builder_discover_integration_doc(self) -> None:
         text = (
