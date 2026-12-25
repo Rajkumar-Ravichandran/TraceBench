@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "ollama_schema": "ollama.pull_rollup/v1",
+  "run_id": "ollama-hold-sketch-v1",
+  "host_id": "loopback-edge-mac-11434",
+  "model_tag": "gemma4:latest",
+  "runtime_profile": "ollama-v0.40.23-llama.cpp",
+  "summary": {
+    "gate_verdict": "fail",
+    "startup_latency_ceiling_ms": 45000,
+    "layer_count": 4,
+    "layers_passed": 1,
+    "coverage_shortfall_count": 3
+  },
+  "layer_results": [
+    {
+      "layer_key": "manifest_layer_a",
+      "layers_required": 5,
+      "layers_pulled": 5,
+      "disk_mb_budget": 2400,
+      "disk_mb_used": 1980,
+      "startup_latency_ms": 12400,
+      "passed": true
+    },
+    {
+      "layer_key": "weights_layer_b",
+      "layers_required": 12,
+      "layers_pulled": 9,
+      "disk_mb_budget": 8192,
+      "disk_mb_used": 6144,
+      "startup_latency_ms": 18200,
+      "passed": false,
+      "gap_verdict": "pull_shortfall",
+      "failure_summary": "weights_layer_b pulled 9 of 12 blobs before ollama serve gate on loopback host."
+    },
+    {
+      "layer_key": "projector_layer_c",
+      "layers_required": 3,
+      "layers_pulled": 3,
+      "disk_mb_budget": 512,
+      "disk_mb_used": 740,
+      "startup_latency_ms": 9600,
+      "passed": false,
+      "gap_verdict": "disk_overrun",
+      "failure_summary": "projector_layer_c disk_mb_used 740 exceeds budget 512 after partial model pull."
+    },
+    {
+      "layer_key": "adapter_layer_d",
+      "layers_required": 2,
+      "layers_pulled": 2,
+      "disk_mb_budget": 1024,
+      "disk_mb_used": 896,
+      "startup_latency_ms": 52800,
+      "passed": false,
+      "gap_verdict": "startup_latency_ceiling",
+      "failure_summary": "adapter_layer_d startup_latency_ms 52800 exceeded ceiling 45000 before first chat."
+    }
+  ]
+}
