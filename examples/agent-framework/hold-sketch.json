@@ -1,0 +1,55 @@
+{
+  "agent_framework_schema": "agent_framework.plugin_rollup/v1",
+  "host_profile": "portfolio-agent-framework-ms-v1",
+  "model_profile": "gpt-4o-mini",
+  "plugin_results": [
+    {
+      "hooks_budget": 4,
+      "hooks_fired": 6,
+      "passed": true,
+      "plugin_id": "telemetry_plugin",
+      "plugins_budget": 2,
+      "plugins_loaded": 3
+    },
+    {
+      "failure_summary": "memory_plugin loaded 1 of 3 required framework plugin slots before Agent Framework ship gate.",
+      "gap_verdict": "plugin_shortfall",
+      "hooks_budget": 3,
+      "hooks_fired": 5,
+      "passed": false,
+      "plugin_id": "memory_plugin",
+      "plugins_budget": 3,
+      "plugins_loaded": 1
+    },
+    {
+      "failure_summary": "tool_hooks_plugin fired only 2 of 5 lifecycle hooks with plugin slots satisfied.",
+      "gap_verdict": "hook_miss_spike",
+      "hooks_budget": 5,
+      "hooks_fired": 2,
+      "passed": false,
+      "plugin_id": "tool_hooks_plugin",
+      "plugins_budget": 2,
+      "plugins_loaded": 4
+    },
+    {
+      "failure_summary": "session_guard_plugin loaded 22 plugin slots above session ceiling 12 with hooks satisfied.",
+      "gap_verdict": "session_ceiling",
+      "hooks_budget": 3,
+      "hooks_fired": 5,
+      "passed": false,
+      "plugin_id": "session_guard_plugin",
+      "plugins_budget": 2,
+      "plugins_loaded": 22
+    }
+  ],
+  "run_id": "agent-framework-hold-sketch-v1",
+  "schema_version": 1,
+  "session_id": "orchestrator-session-v1",
+  "summary": {
+    "coverage_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "plugin_count": 4,
+    "plugins_loaded_ceiling": 12,
+    "plugins_passed": 1
+  }
+}
