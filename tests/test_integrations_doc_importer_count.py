@@ -10,9 +10,9 @@ from tests.test_portfolio_discover_smoke import EXPECTED_DISCOVER_IMPORTERS
 ROOT = Path(__file__).resolve().parents[1]
 
 # Locked for portfolio_weekly_tick.sh (unittest tests.test_integrations_doc_importer_count).
-EXPECTED_INTEGRATION_DOC_TEST_METHODS = 376
-EXPECTED_HUB_TREND_COMPOSE_GUIDES = 131
-EXPECTED_HUB_MANIFEST_SKETCHES = 141
+EXPECTED_INTEGRATION_DOC_TEST_METHODS = 379
+EXPECTED_HUB_TREND_COMPOSE_GUIDES = 132
+EXPECTED_HUB_MANIFEST_SKETCHES = 142
 
 
 class IntegrationsDocImporterCountTests(unittest.TestCase):
@@ -1068,6 +1068,19 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
     def test_llamaparse_integration_compose_link(self) -> None:
         text = (ROOT / "integrations" / "LLAMAPARSE_DISCOVER.md").read_text(encoding="utf-8")
         self.assertIn("LLAMAPARSE_DISCOVER_COMPOSE.md", text)
+
+    def test_pathway_discover_integration_doc(self) -> None:
+        text = (ROOT / "integrations" / "PATHWAY_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("pathway-discover-import", text)
+        self.assertIn("discover-ship-gate", text)
+
+    def test_portfolio_relai_stack_lists_pathway_discover(self) -> None:
+        text = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
+        self.assertIn("pathway-discover-import", text)
+
+    def test_pathway_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "PATHWAY_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("PATHWAY_DISCOVER_COMPOSE.md", text)
 
     def test_dspy_discover_integration_doc(self) -> None:
         text = (ROOT / "integrations" / "DSPY_DISCOVER.md").read_text(encoding="utf-8")
