@@ -1,0 +1,55 @@
+{
+  "e2b_schema": "e2b.sandbox_rollup/v1",
+  "resource_results": [
+    {
+      "budget_units": 500,
+      "passed": true,
+      "resource_kind": "cpu_ms",
+      "timeout_budget": 3,
+      "timeout_hits": 1,
+      "used_units": 800
+    },
+    {
+      "budget_units": 512,
+      "failure_summary": "memory_mb used 180 of 512 required resource units before E2B ship gate.",
+      "gap_verdict": "resource_shortfall",
+      "passed": false,
+      "resource_kind": "memory_mb",
+      "timeout_budget": 4,
+      "timeout_hits": 0,
+      "used_units": 180
+    },
+    {
+      "budget_units": 256,
+      "failure_summary": "disk_mb hit 7 timeouts versus budget 2 with unit utilization satisfied.",
+      "gap_verdict": "timeout_spike",
+      "passed": false,
+      "resource_kind": "disk_mb",
+      "timeout_budget": 2,
+      "timeout_hits": 7,
+      "used_units": 400
+    },
+    {
+      "budget_units": 100,
+      "failure_summary": "network_egress_kb used 2400 units above sandbox ceiling 1000 with timeouts satisfied.",
+      "gap_verdict": "sandbox_ceiling",
+      "passed": false,
+      "resource_kind": "network_egress_kb",
+      "timeout_budget": 5,
+      "timeout_hits": 1,
+      "used_units": 2400
+    }
+  ],
+  "run_id": "e2b-hold-sketch-v1",
+  "runtime_profile": "firecracker-portfolio-v1",
+  "sandbox_id": "sbx-portfolio-e2b-164",
+  "schema_version": 1,
+  "summary": {
+    "coverage_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "kind_count": 4,
+    "kinds_passed": 1,
+    "used_units_ceiling": 1000
+  },
+  "template_id": "base-python-3.12"
+}

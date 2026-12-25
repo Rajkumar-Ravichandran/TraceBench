@@ -1182,6 +1182,13 @@ def _parser() -> argparse.ArgumentParser:
     composio_discover.add_argument("report", type=Path)
     composio_discover.add_argument("--json-out", type=Path, required=True)
 
+    e2b_discover = commands.add_parser(
+        "e2b-discover-import",
+        help="convert portable E2B sandbox resource rollup JSON into RELAI discover audit",
+    )
+    e2b_discover.add_argument("report", type=Path)
+    e2b_discover.add_argument("--json-out", type=Path, required=True)
+
     marvin_discover = commands.add_parser(
         "marvin-discover-import",
         help="convert portable Marvin task rollup JSON into RELAI discover audit",
@@ -5890,6 +5897,25 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
                 raise InputError(f"cannot read composio summary {args.report}: {exc}") from exc
             audit = relai_audit_from_composio_summary(raw)
+            payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                raise InputError(f"cannot write composio discover audit {args.json_out}: {exc}") from exc
+            return 0
+
+        if args.command == "e2b-discover-import":
+            from .e2b_discover_import import relai_audit_from_e2b_summary
+
+            _validate_output_paths(args.json_out, None, None, {"report": args.report})
+            try:
+                raw = json.loads(
+                    args.report.read_text(encoding="utf-8"),
+                    object_pairs_hook=reject_duplicate_keys,
+                )
+            except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
+                raise InputError(f"cannot read e2b summary {args.report}: {exc}") from exc
+            audit = relai_audit_from_e2b_summary(raw)
             payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
             try:
                 write_atomic(args.json_out, payload)
