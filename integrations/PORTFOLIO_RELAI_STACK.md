@@ -117,6 +117,7 @@ flowchart LR
   DlD["docling-discover-import"] --> DISC
   MuD["mineru-discover-import"] --> DISC
   MkD["marker-discover-import"] --> DISC
+  SyD["surya-discover-import"] --> DISC
   RaD["rag-anything-discover-import"] --> DISC
   DyD["dspy-discover-import"] --> DISC
   InD["instructor-discover-import"] --> DISC
