@@ -1,0 +1,55 @@
+{
+  "agent_role_results": [
+    {
+      "agent_role": "planner",
+      "handoffs_acknowledged": 4,
+      "handoffs_budget": 4,
+      "passed": true,
+      "tasks_budget": 6,
+      "tasks_completed": 8
+    },
+    {
+      "agent_role": "researcher",
+      "failure_summary": "researcher completed 3 of 8 task budget before Bee ship gate.",
+      "gap_verdict": "task_shortfall",
+      "handoffs_acknowledged": 5,
+      "handoffs_budget": 5,
+      "passed": false,
+      "tasks_budget": 8,
+      "tasks_completed": 3
+    },
+    {
+      "agent_role": "coder",
+      "failure_summary": "coder met task budget but only 2 of 6 handoffs acknowledged.",
+      "gap_verdict": "handoff_miss_spike",
+      "handoffs_acknowledged": 2,
+      "handoffs_budget": 6,
+      "passed": false,
+      "tasks_budget": 6,
+      "tasks_completed": 10
+    },
+    {
+      "agent_role": "reviewer",
+      "failure_summary": "reviewer hit 64 tasks above swarm ceiling 48 with handoffs satisfied.",
+      "gap_verdict": "swarm_ceiling",
+      "handoffs_acknowledged": 4,
+      "handoffs_budget": 4,
+      "passed": false,
+      "tasks_budget": 4,
+      "tasks_completed": 64
+    }
+  ],
+  "beeai_schema": "beeai.agent_rollup/v1",
+  "model_profile": "llama-3.3-70b-instruct",
+  "run_id": "beeai-hold-sketch-v1",
+  "runtime_profile": "portfolio-beeai-planner-worker",
+  "schema_version": 1,
+  "summary": {
+    "coverage_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "role_count": 4,
+    "roles_passed": 1,
+    "tasks_completed_ceiling": 48
+  },
+  "swarm_id": "research-analysis-swarm-v1"
+}
