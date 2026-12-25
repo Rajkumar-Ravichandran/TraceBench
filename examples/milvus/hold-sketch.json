@@ -1,0 +1,59 @@
+{
+  "collection_id": "product_embeddings_v2",
+  "index_profile": "hnsw_ip_128d_l2norm",
+  "milvus_schema": "milvus.partition_rollup/v1",
+  "partition_name": "region_us_east",
+  "run_id": "milvus-hold-sketch-v1",
+  "schema_version": 1,
+  "segment_results": [
+    {
+      "consistency_observed": 96,
+      "entities_flushed": 1200000,
+      "entities_required": 1200000,
+      "passed": true,
+      "seal_latency_budget": 850,
+      "seal_latency_observed": 612,
+      "segment_key": "seg_hot_shard_a"
+    },
+    {
+      "consistency_observed": 94,
+      "entities_flushed": 890000,
+      "entities_required": 1200000,
+      "failure_summary": "seg_warm_shard_b flushed 890000 of 1200000 required entities before partition ship gate.",
+      "gap_verdict": "flush_shortfall",
+      "passed": false,
+      "seal_latency_budget": 850,
+      "seal_latency_observed": 720,
+      "segment_key": "seg_warm_shard_b"
+    },
+    {
+      "consistency_observed": 95,
+      "entities_flushed": 1200000,
+      "entities_required": 1200000,
+      "failure_summary": "seg_cold_shard_c seal latency observed 1240ms exceeded budget of 850ms during flush.",
+      "gap_verdict": "seal_overrun",
+      "passed": false,
+      "seal_latency_budget": 850,
+      "seal_latency_observed": 1240,
+      "segment_key": "seg_cold_shard_c"
+    },
+    {
+      "consistency_observed": 82,
+      "entities_flushed": 1200000,
+      "entities_required": 1200000,
+      "failure_summary": "seg_archive_shard_d consistency 82% below ship ceiling of 90% after compaction.",
+      "gap_verdict": "consistency_ceiling",
+      "passed": false,
+      "seal_latency_budget": 900,
+      "seal_latency_observed": 780,
+      "segment_key": "seg_archive_shard_d"
+    }
+  ],
+  "summary": {
+    "consistency_ceiling": 90,
+    "flush_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "segment_count": 4,
+    "segments_passed": 1
+  }
+}

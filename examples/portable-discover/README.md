@@ -128,6 +128,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../qdrant/hold-sketch.json`](../qdrant/hold-sketch.json) | `qdrant-discover-import` | [QDRANT_DISCOVER.md](../../integrations/QDRANT_DISCOVER.md) |
 | [`../lancedb/hold-sketch.json`](../lancedb/hold-sketch.json) | `lancedb-discover-import` | [LANCEDB_DISCOVER.md](../../integrations/LANCEDB_DISCOVER.md) |
 | [`../weaviate/hold-sketch.json`](../weaviate/hold-sketch.json) | `weaviate-discover-import` | [WEAVIATE_DISCOVER.md](../../integrations/WEAVIATE_DISCOVER.md) |
+| [`../milvus/hold-sketch.json`](../milvus/hold-sketch.json) | `milvus-discover-import` | [MILVUS_DISCOVER.md](../../integrations/MILVUS_DISCOVER.md) |
 | [`../guidance/hold-sketch.json`](../guidance/hold-sketch.json) | `guidance-discover-import` | [GUIDANCE_DISCOVER.md](../../integrations/GUIDANCE_DISCOVER.md) |
 
 ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json`](../acg/summary-portfolio.json), same CLI) — covered by `tests.test_acg_discover_import`.
@@ -136,7 +137,7 @@ ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json
 
 Harbor / Terminal-Bench path picker: [`integrations/TERMINAL_BENCH_COMPOSE.md`](../../integrations/TERMINAL_BENCH_COMPOSE.md). Terminal-Bench-only sketches: [`../terminal-bench/README.md`](../terminal-bench/README.md).
 
-**Importer count:** 122 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
+**Importer count:** 123 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
 
 **Ship gate:** after import, `tracebench discover-ship-gate` — see [`integrations/DISCOVER_SHIP_COMPOSE.md`](../../integrations/DISCOVER_SHIP_COMPOSE.md).
 
