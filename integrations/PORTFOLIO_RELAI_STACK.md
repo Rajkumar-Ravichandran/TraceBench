@@ -126,6 +126,7 @@ flowchart LR
   DsD["deepspeed-discover-import"] --> DISC
   UsD["unstructured-discover-import"] --> DISC
   ChD["chroma-discover-import"] --> DISC
+  QdD["qdrant-discover-import"] --> DISC
   GdD["guidance-discover-import"] --> DISC
   AeD["autoevals-discover-import"] --> DISC
   LsD["langsmith-discover-import"] --> DISC
