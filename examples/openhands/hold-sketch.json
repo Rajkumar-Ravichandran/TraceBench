@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "openhands_schema": "openhands.iteration_rollup/v1",
+  "run_id": "openhands-hold-sketch-v1",
+  "sandbox_profile": "docker-sandbox-runtime",
+  "model_profile": "claude-sonnet-agent",
+  "repo_id": "All-Hands-AI/OpenHands",
+  "summary": {
+    "gate_verdict": "fail",
+    "actions_executed_ceiling": 32,
+    "iteration_count": 4,
+    "iterations_passed": 1,
+    "coverage_shortfall_count": 3
+  },
+  "iteration_results": [
+    {
+      "iteration_index": 0,
+      "actions_budget": 6,
+      "actions_executed": 8,
+      "sandbox_checks_budget": 4,
+      "sandbox_checks_passed": 5,
+      "passed": true
+    },
+    {
+      "iteration_index": 1,
+      "actions_budget": 8,
+      "actions_executed": 3,
+      "sandbox_checks_budget": 3,
+      "sandbox_checks_passed": 3,
+      "passed": false,
+      "gap_verdict": "action_shortfall",
+      "failure_summary": "Iteration 1 executed three sandbox actions below budget eight before OpenHands ship gate."
+    },
+    {
+      "iteration_index": 2,
+      "actions_budget": 5,
+      "actions_executed": 6,
+      "sandbox_checks_budget": 5,
+      "sandbox_checks_passed": 2,
+      "passed": false,
+      "gap_verdict": "sandbox_fail_spike",
+      "failure_summary": "Iteration 2 met action budget but only two of five sandbox checks passed."
+    },
+    {
+      "iteration_index": 3,
+      "actions_budget": 4,
+      "actions_executed": 40,
+      "sandbox_checks_budget": 3,
+      "sandbox_checks_passed": 4,
+      "passed": false,
+      "gap_verdict": "iteration_ceiling",
+      "failure_summary": "Iteration 3 logged forty actions above ceiling thirty-two with sandbox checks satisfied."
+    }
+  ]
+}
