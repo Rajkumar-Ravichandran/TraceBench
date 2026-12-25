@@ -1014,6 +1014,13 @@ def _parser() -> argparse.ArgumentParser:
     lmdeploy_discover.add_argument("report", type=Path)
     lmdeploy_discover.add_argument("--json-out", type=Path, required=True)
 
+    haystack_discover = commands.add_parser(
+        "haystack-discover-import",
+        help="convert portable Haystack RAG pipeline rollup JSON into RELAI discover audit",
+    )
+    haystack_discover.add_argument("report", type=Path)
+    haystack_discover.add_argument("--json-out", type=Path, required=True)
+
     guidance_discover = commands.add_parser(
         "guidance-discover-import",
         help="convert portable Guidance template rollup JSON into RELAI discover audit",
@@ -4219,6 +4226,32 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
                 raise InputError(f"cannot read lmdeploy summary {args.report}: {exc}") from exc
             audit = relai_audit_from_lmdeploy_summary(raw)
+            payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(f"cannot write relai audit {args.json_out}: {reason}") from exc
+            print(json.dumps({
+                "status": "ok",
+                "gate_status": audit["gate_status"],
+                "findings": len(audit["findings"]),
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
+
+        if args.command == "haystack-discover-import":
+            from .haystack_discover_import import relai_audit_from_haystack_summary
+
+            _validate_output_paths(args.json_out, None, None, {"report": args.report})
+            try:
+                raw = json.loads(
+                    args.report.read_text(encoding="utf-8"),
+                    object_pairs_hook=reject_duplicate_keys,
+                )
+            except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
+                raise InputError(f"cannot read haystack summary {args.report}: {exc}") from exc
+            audit = relai_audit_from_haystack_summary(raw)
             payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
             try:
                 write_atomic(args.json_out, payload)

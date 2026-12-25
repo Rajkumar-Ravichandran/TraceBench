@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "haystack_schema": "haystack.pipeline_rollup/v1",
+  "run_id": "haystack-hold-sketch-v1",
+  "pipeline_id": "haystack-rag-agent-west-1",
+  "model_id": "mistral-7b-instruct-v0.3",
+  "index_profile": "opensearch-dense-768-mmap",
+  "summary": {
+    "gate_verdict": "fail",
+    "min_faithfulness_bps": 8500,
+    "component_count": 4,
+    "components_passed": 1,
+    "coverage_shortfall_count": 3
+  },
+  "component_results": [
+    {
+      "component_key": "retriever_bm25_a",
+      "retrievals_required": 5,
+      "retrievals_hit": 5,
+      "context_tokens_budget": 4096,
+      "context_tokens_used": 3200,
+      "faithfulness_bps": 9100,
+      "passed": true
+    },
+    {
+      "component_key": "ranker_cross_b",
+      "retrievals_required": 8,
+      "retrievals_hit": 5,
+      "context_tokens_budget": 2048,
+      "context_tokens_used": 1800,
+      "faithfulness_bps": 8800,
+      "passed": false,
+      "gap_verdict": "retrieval_shortfall",
+      "failure_summary": "ranker_cross_b resolved 5 of 8 required document retrievals before Haystack ship gate."
+    },
+    {
+      "component_key": "prompt_builder_c",
+      "retrievals_required": 3,
+      "retrievals_hit": 3,
+      "context_tokens_budget": 1500,
+      "context_tokens_used": 1920,
+      "faithfulness_bps": 8700,
+      "passed": false,
+      "gap_verdict": "context_overrun",
+      "failure_summary": "prompt_builder_c used 1920 context tokens; index profile allows 1500 for mmap dense path."
+    },
+    {
+      "component_key": "generator_faith_d",
+      "retrievals_required": 4,
+      "retrievals_hit": 4,
+      "context_tokens_budget": 3000,
+      "context_tokens_used": 2400,
+      "faithfulness_bps": 7200,
+      "passed": false,
+      "gap_verdict": "faithfulness_ceiling",
+      "failure_summary": "generator_faith_d faithfulness 7200 bps below 8500 bps floor on opensearch-dense-768-mmap."
+    }
+  ]
+}

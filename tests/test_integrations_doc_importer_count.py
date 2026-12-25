@@ -10,9 +10,9 @@ from tests.test_portfolio_discover_smoke import EXPECTED_DISCOVER_IMPORTERS
 ROOT = Path(__file__).resolve().parents[1]
 
 # Locked for portfolio_weekly_tick.sh (unittest tests.test_integrations_doc_importer_count).
-EXPECTED_INTEGRATION_DOC_TEST_METHODS = 301
-EXPECTED_HUB_TREND_COMPOSE_GUIDES = 106
-EXPECTED_HUB_MANIFEST_SKETCHES = 116
+EXPECTED_INTEGRATION_DOC_TEST_METHODS = 304
+EXPECTED_HUB_TREND_COMPOSE_GUIDES = 107
+EXPECTED_HUB_MANIFEST_SKETCHES = 117
 
 
 class IntegrationsDocImporterCountTests(unittest.TestCase):
@@ -1198,6 +1198,19 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
     def test_lmdeploy_integration_compose_link(self) -> None:
         text = (ROOT / "integrations" / "LMDEPLOY_DISCOVER.md").read_text(encoding="utf-8")
         self.assertIn("LMDEPLOY_DISCOVER_COMPOSE.md", text)
+
+    def test_haystack_discover_integration_doc(self) -> None:
+        text = (ROOT / "integrations" / "HAYSTACK_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("haystack-discover-import", text)
+        self.assertIn("discover-ship-gate", text)
+
+    def test_portfolio_relai_stack_lists_haystack_discover(self) -> None:
+        text = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
+        self.assertIn("haystack-discover-import", text)
+
+    def test_haystack_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "HAYSTACK_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("HAYSTACK_DISCOVER_COMPOSE.md", text)
 
     def test_guidance_discover_integration_doc(self) -> None:
         text = (ROOT / "integrations" / "GUIDANCE_DISCOVER.md").read_text(encoding="utf-8")
