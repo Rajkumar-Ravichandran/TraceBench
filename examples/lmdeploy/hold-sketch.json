@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "lmdeploy_schema": "lmdeploy.pipeline_rollup/v1",
+  "run_id": "lmdeploy-hold-sketch-v1",
+  "deployment_id": "lmdeploy-turbomind-west-1",
+  "model_id": "internlm2.5-20b-chat",
+  "backend_profile": "turbomind-fp16-kvint4",
+  "summary": {
+    "gate_verdict": "fail",
+    "max_latency_ms": 110,
+    "stage_count": 4,
+    "stages_passed": 1,
+    "coverage_shortfall_count": 3
+  },
+  "stage_results": [
+    {
+      "stage_key": "turbomind_prefill_a",
+      "stages_required": 4,
+      "stages_completed": 4,
+      "batch_slots": 32,
+      "slots_used": 28,
+      "latency_ms": 88,
+      "passed": true
+    },
+    {
+      "stage_key": "pipeline_decode_b",
+      "stages_required": 6,
+      "stages_completed": 4,
+      "batch_slots": 48,
+      "slots_used": 40,
+      "latency_ms": 92,
+      "passed": false,
+      "gap_verdict": "stage_shortfall",
+      "failure_summary": "pipeline_decode_b completed 4 of 6 required inference stages before TurboMind ship gate."
+    },
+    {
+      "stage_key": "kv_cache_wave_c",
+      "stages_required": 3,
+      "stages_completed": 3,
+      "batch_slots": 24,
+      "slots_used": 31,
+      "latency_ms": 76,
+      "passed": false,
+      "gap_verdict": "slot_overrun",
+      "failure_summary": "kv_cache_wave_c used 31 batch slots; TurboMind profile allows 24 on kvint4 path."
+    },
+    {
+      "stage_key": "deploy_serving_d",
+      "stages_required": 5,
+      "stages_completed": 5,
+      "batch_slots": 16,
+      "slots_used": 14,
+      "latency_ms": 148,
+      "passed": false,
+      "gap_verdict": "latency_ceiling",
+      "failure_summary": "deploy_serving_d stage latency 148ms exceeds 110ms ceiling on turbomind-fp16-kvint4."
+    }
+  ]
+}
