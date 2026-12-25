@@ -1,0 +1,59 @@
+{
+  "cluster_id": "qdrant-prod-us-east-1",
+  "collection_name": "product-embeddings-v3",
+  "payload_profile": "keyword-plus-geo-v2",
+  "payload_results": [
+    {
+      "filters_indexed": 12,
+      "filters_required": 12,
+      "hnsw_ef_budget": 128,
+      "hnsw_ef_observed": 96,
+      "passed": true,
+      "payload_key": "payload_idx_sku_brand",
+      "recall_observed": 92
+    },
+    {
+      "failure_summary": "payload_idx_category_path indexed 9 of 11 required filter fields before collection ship gate.",
+      "filters_indexed": 9,
+      "filters_required": 11,
+      "gap_verdict": "filter_shortfall",
+      "hnsw_ef_budget": 128,
+      "hnsw_ef_observed": 110,
+      "passed": false,
+      "payload_key": "payload_idx_category_path",
+      "recall_observed": 88
+    },
+    {
+      "failure_summary": "payload_idx_geo_region HNSW ef observed 196 exceeded budget of 128 during filtered search.",
+      "filters_indexed": 8,
+      "filters_required": 8,
+      "gap_verdict": "ef_overrun",
+      "hnsw_ef_budget": 128,
+      "hnsw_ef_observed": 196,
+      "passed": false,
+      "payload_key": "payload_idx_geo_region",
+      "recall_observed": 90
+    },
+    {
+      "failure_summary": "payload_idx_price_tier recall 78% below ship ceiling of 85% after payload reindex.",
+      "filters_indexed": 6,
+      "filters_required": 6,
+      "gap_verdict": "recall_ceiling",
+      "hnsw_ef_budget": 160,
+      "hnsw_ef_observed": 140,
+      "passed": false,
+      "payload_key": "payload_idx_price_tier",
+      "recall_observed": 78
+    }
+  ],
+  "qdrant_schema": "qdrant.payload_rollup/v1",
+  "run_id": "qdrant-hold-sketch-v1",
+  "schema_version": 1,
+  "summary": {
+    "filter_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "indexes_passed": 1,
+    "payload_index_count": 4,
+    "recall_ceiling": 85
+  }
+}
