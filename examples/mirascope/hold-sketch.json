@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "mirascope_schema": "mirascope.call_rollup/v1",
+  "run_id": "mirascope-hold-sketch-v1",
+  "app_id": "travel-assistant-v2",
+  "provider": "openai",
+  "model_id": "gpt-4o-2024-08-06",
+  "summary": {
+    "gate_verdict": "fail",
+    "max_parse_failures": 0,
+    "max_retry_budget_hits": 2,
+    "call_count": 4,
+    "calls_passed": 1,
+    "coverage_shortfall_count": 3
+  },
+  "call_results": [
+    {
+      "call_key": "extract_itinerary",
+      "calls_required": 8,
+      "calls_executed": 8,
+      "parse_failures": 0,
+      "retry_budget_hits": 1,
+      "passed": true
+    },
+    {
+      "call_key": "book_flight",
+      "calls_required": 8,
+      "calls_executed": 3,
+      "parse_failures": 0,
+      "retry_budget_hits": 0,
+      "passed": false,
+      "gap_verdict": "call_shortfall",
+      "failure_summary": "book_flight executed three of eight decorated calls before Mirascope ship gate."
+    },
+    {
+      "call_key": "summarize_trip",
+      "calls_required": 8,
+      "calls_executed": 8,
+      "parse_failures": 2,
+      "retry_budget_hits": 0,
+      "passed": false,
+      "gap_verdict": "parse_fail_spike",
+      "failure_summary": "summarize_trip met call budget but logged two structured-parse failures on travel-assistant-v2."
+    },
+    {
+      "call_key": "price_quote",
+      "calls_required": 8,
+      "calls_executed": 8,
+      "parse_failures": 0,
+      "retry_budget_hits": 4,
+      "passed": false,
+      "gap_verdict": "budget_ceiling",
+      "failure_summary": "price_quote exhausted four retry-budget hits; ceiling is two on gpt-4o travel stack."
+    }
+  ]
+}
