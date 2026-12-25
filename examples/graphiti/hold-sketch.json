@@ -1,0 +1,63 @@
+{
+  "episode_results": [
+    {
+      "edge_churn_budget": 140,
+      "edges_added": 42,
+      "edges_pruned": 18,
+      "entities_merged": 36,
+      "entities_required": 36,
+      "episode_key": "ep_entity_bootstrap",
+      "passed": true,
+      "temporal_conflicts": 1
+    },
+    {
+      "edge_churn_budget": 110,
+      "edges_added": 44,
+      "edges_pruned": 22,
+      "entities_merged": 19,
+      "entities_required": 28,
+      "episode_key": "ep_alias_merge",
+      "failure_summary": "ep_alias_merge merged 19 of 28 required entities before Graphiti ship gate.",
+      "gap_verdict": "entity_shortfall",
+      "passed": false,
+      "temporal_conflicts": 2
+    },
+    {
+      "edge_churn_budget": 90,
+      "edges_added": 88,
+      "edges_pruned": 52,
+      "entities_merged": 22,
+      "entities_required": 22,
+      "episode_key": "ep_edge_rewire",
+      "failure_summary": "ep_edge_rewire edge churn 140 exceeded budget 90 during entity merge.",
+      "gap_verdict": "edge_churn_spike",
+      "passed": false,
+      "temporal_conflicts": 3
+    },
+    {
+      "edge_churn_budget": 120,
+      "edges_added": 36,
+      "edges_pruned": 28,
+      "entities_merged": 30,
+      "entities_required": 30,
+      "episode_key": "ep_timeline_reconcile",
+      "failure_summary": "ep_timeline_reconcile temporal_conflicts 9 above ceiling 4 without ontology refresh.",
+      "gap_verdict": "temporal_conflict_ceiling",
+      "passed": false,
+      "temporal_conflicts": 9
+    }
+  ],
+  "graph_id": "graph_portfolio_eval_01",
+  "graphiti_schema": "graphiti.episode_rollup/v1",
+  "ontology_id": "ontology_temporal_kg_v1",
+  "run_id": "graphiti-hold-sketch-v1",
+  "schema_version": 1,
+  "summary": {
+    "entity_shortfall_count": 3,
+    "episode_count": 4,
+    "episodes_passed": 1,
+    "gate_verdict": "fail",
+    "temporal_conflict_ceiling": 4
+  },
+  "tenant_profile": "tenant_acme_eval"
+}
