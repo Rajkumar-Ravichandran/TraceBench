@@ -1,0 +1,59 @@
+{
+  "chroma_schema": "chroma.collection_rollup/v1",
+  "collection_id": "rag-corpus-prod-west",
+  "embedding_profile": "text-embedding-3-small-1536",
+  "run_id": "chroma-hold-sketch-v1",
+  "schema_version": 1,
+  "segment_results": [
+    {
+      "embedding_drift": 12,
+      "passed": true,
+      "query_latency_p95_budget": 120,
+      "query_latency_p95_observed": 88,
+      "segment_key": "segment_ann_hnsw_a",
+      "vectors_indexed": 50000,
+      "vectors_required": 50000
+    },
+    {
+      "embedding_drift": 8,
+      "failure_summary": "segment_ann_hnsw_b indexed 48200 of 50000 required vectors before collection ship gate.",
+      "gap_verdict": "index_shortfall",
+      "passed": false,
+      "query_latency_p95_budget": 120,
+      "query_latency_p95_observed": 95,
+      "segment_key": "segment_ann_hnsw_b",
+      "vectors_indexed": 48200,
+      "vectors_required": 50000
+    },
+    {
+      "embedding_drift": 15,
+      "failure_summary": "segment_ann_hnsw_c observed p95 query latency 185ms above budget of 120ms.",
+      "gap_verdict": "latency_overrun",
+      "passed": false,
+      "query_latency_p95_budget": 120,
+      "query_latency_p95_observed": 185,
+      "segment_key": "segment_ann_hnsw_c",
+      "vectors_indexed": 32000,
+      "vectors_required": 32000
+    },
+    {
+      "embedding_drift": 48,
+      "failure_summary": "segment_ann_hnsw_d embedding drift 48 exceeded ceiling of 35 after re-embed rollout.",
+      "gap_verdict": "drift_ceiling",
+      "passed": false,
+      "query_latency_p95_budget": 150,
+      "query_latency_p95_observed": 110,
+      "segment_key": "segment_ann_hnsw_d",
+      "vectors_indexed": 12000,
+      "vectors_required": 12000
+    }
+  ],
+  "summary": {
+    "drift_ceiling": 35,
+    "gate_verdict": "fail",
+    "index_shortfall_count": 3,
+    "segment_count": 4,
+    "segments_passed": 1
+  },
+  "tenant_id": "tenant-acme-rag-01"
+}
