@@ -10,9 +10,9 @@ from tests.test_portfolio_discover_smoke import EXPECTED_DISCOVER_IMPORTERS
 ROOT = Path(__file__).resolve().parents[1]
 
 # Locked for portfolio_weekly_tick.sh (unittest tests.test_integrations_doc_importer_count).
-EXPECTED_INTEGRATION_DOC_TEST_METHODS = 472
-EXPECTED_HUB_TREND_COMPOSE_GUIDES = 163
-EXPECTED_HUB_MANIFEST_SKETCHES = 173
+EXPECTED_INTEGRATION_DOC_TEST_METHODS = 475
+EXPECTED_HUB_TREND_COMPOSE_GUIDES = 164
+EXPECTED_HUB_MANIFEST_SKETCHES = 174
 
 
 class IntegrationsDocImporterCountTests(unittest.TestCase):
@@ -1112,6 +1112,19 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
     def test_marker_integration_compose_link(self) -> None:
         text = (ROOT / "integrations" / "MARKER_DISCOVER.md").read_text(encoding="utf-8")
         self.assertIn("MARKER_DISCOVER_COMPOSE.md", text)
+
+    def test_skyvern_discover_integration_doc(self) -> None:
+        text = (ROOT / "integrations" / "SKYVERN_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("skyvern-discover-import", text)
+        self.assertIn("discover-ship-gate", text)
+
+    def test_portfolio_relai_stack_lists_skyvern_discover(self) -> None:
+        text = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
+        self.assertIn("skyvern-discover-import", text)
+
+    def test_skyvern_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "SKYVERN_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("SKYVERN_DISCOVER_COMPOSE.md", text)
 
     def test_surya_discover_integration_doc(self) -> None:
         text = (ROOT / "integrations" / "SURYA_DISCOVER.md").read_text(encoding="utf-8")

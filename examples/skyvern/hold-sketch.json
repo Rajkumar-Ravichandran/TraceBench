@@ -1,0 +1,58 @@
+{
+  "model_profile": "gpt-4o-mini",
+  "run_id": "skyvern-hold-sketch-v1",
+  "runtime_profile": "portfolio-invoice-automation",
+  "schema_version": 1,
+  "skyvern_schema": "skyvern.workflow_rollup/v1",
+  "summary": {
+    "coverage_shortfall_count": 2,
+    "gate_verdict": "fail",
+    "step_count": 4,
+    "steps_passed": 2,
+    "workflow_duration_ceiling_ms": 120000,
+    "workflow_duration_ms": 195000
+  },
+  "workflow_id": "invoice-submit-v1",
+  "workflow_step_results": [
+    {
+      "attempts_budget": 10,
+      "attempts_succeeded": 10,
+      "block_budget": 2,
+      "block_events": 0,
+      "passed": true,
+      "step_key": "login_portal",
+      "step_success_budget_milli": 900
+    },
+    {
+      "attempts_budget": 8,
+      "attempts_succeeded": 4,
+      "block_budget": 1,
+      "block_events": 0,
+      "failure_summary": "fill_invoice succeeded on 4/8 attempts; below 875 milli success budget.",
+      "gap_verdict": "step_success_shortfall",
+      "passed": false,
+      "step_key": "fill_invoice",
+      "step_success_budget_milli": 875
+    },
+    {
+      "attempts_budget": 6,
+      "attempts_succeeded": 6,
+      "block_budget": 1,
+      "block_events": 4,
+      "failure_summary": "upload_receipt met success rate but 4 captcha/block events exceeded budget 1.",
+      "gap_verdict": "block_rate_spike",
+      "passed": false,
+      "step_key": "upload_receipt",
+      "step_success_budget_milli": 833
+    },
+    {
+      "attempts_budget": 5,
+      "attempts_succeeded": 5,
+      "block_budget": 2,
+      "block_events": 0,
+      "passed": true,
+      "step_key": "submit_confirm",
+      "step_success_budget_milli": 800
+    }
+  ]
+}
