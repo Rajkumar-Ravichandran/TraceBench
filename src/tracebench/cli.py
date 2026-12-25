@@ -1021,6 +1021,13 @@ def _parser() -> argparse.ArgumentParser:
     haystack_discover.add_argument("report", type=Path)
     haystack_discover.add_argument("--json-out", type=Path, required=True)
 
+    tensorrt_llm_discover = commands.add_parser(
+        "tensorrt-llm-discover-import",
+        help="convert portable TensorRT-LLM engine build rollup JSON into RELAI discover audit",
+    )
+    tensorrt_llm_discover.add_argument("report", type=Path)
+    tensorrt_llm_discover.add_argument("--json-out", type=Path, required=True)
+
     guidance_discover = commands.add_parser(
         "guidance-discover-import",
         help="convert portable Guidance template rollup JSON into RELAI discover audit",
@@ -4252,6 +4259,32 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
                 raise InputError(f"cannot read haystack summary {args.report}: {exc}") from exc
             audit = relai_audit_from_haystack_summary(raw)
+            payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(f"cannot write relai audit {args.json_out}: {reason}") from exc
+            print(json.dumps({
+                "status": "ok",
+                "gate_status": audit["gate_status"],
+                "findings": len(audit["findings"]),
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
+
+        if args.command == "tensorrt-llm-discover-import":
+            from .tensorrt_llm_discover_import import relai_audit_from_tensorrt_llm_summary
+
+            _validate_output_paths(args.json_out, None, None, {"report": args.report})
+            try:
+                raw = json.loads(
+                    args.report.read_text(encoding="utf-8"),
+                    object_pairs_hook=reject_duplicate_keys,
+                )
+            except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
+                raise InputError(f"cannot read tensorrt-llm summary {args.report}: {exc}") from exc
+            audit = relai_audit_from_tensorrt_llm_summary(raw)
             payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
             try:
                 write_atomic(args.json_out, payload)

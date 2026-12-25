@@ -1,0 +1,59 @@
+{
+  "build_results": [
+    {
+      "build_key": "builder_graph_a",
+      "build_latency_ms": 385000,
+      "layers_fused": 48,
+      "layers_required": 48,
+      "passed": true,
+      "workspace_mb_budget": 8192,
+      "workspace_mb_peak": 7680
+    },
+    {
+      "build_key": "plugin_fusion_b",
+      "build_latency_ms": 398000,
+      "failure_summary": "plugin_fusion_b fused 56 of 64 required layers before TensorRT-LLM ship gate.",
+      "gap_verdict": "fusion_shortfall",
+      "layers_fused": 56,
+      "layers_required": 64,
+      "passed": false,
+      "workspace_mb_budget": 12288,
+      "workspace_mb_peak": 11000
+    },
+    {
+      "build_key": "workspace_profile_c",
+      "build_latency_ms": 360000,
+      "failure_summary": "workspace_profile_c peak 7040 MB exceeds 6144 MB budget on fp8-int4-kv-cache path.",
+      "gap_verdict": "workspace_overrun",
+      "layers_fused": 32,
+      "layers_required": 32,
+      "passed": false,
+      "workspace_mb_budget": 6144,
+      "workspace_mb_peak": 7040
+    },
+    {
+      "build_key": "timing_compile_d",
+      "build_latency_ms": 512000,
+      "failure_summary": "timing_compile_d build latency 512000 ms exceeds 420000 ms ceiling.",
+      "gap_verdict": "build_latency_ceiling",
+      "layers_fused": 40,
+      "layers_required": 40,
+      "passed": false,
+      "workspace_mb_budget": 10240,
+      "workspace_mb_peak": 9800
+    }
+  ],
+  "engine_id": "trt-llm-llama-engine-west-1",
+  "model_id": "llama-3.1-8b-instruct",
+  "precision_profile": "fp8-int4-kv-cache",
+  "run_id": "tensorrt-llm-hold-sketch-v1",
+  "schema_version": 1,
+  "summary": {
+    "build_count": 4,
+    "builds_passed": 1,
+    "coverage_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "max_build_latency_ms": 420000
+  },
+  "tensorrt_llm_schema": "tensorrt_llm.engine_rollup/v1"
+}
