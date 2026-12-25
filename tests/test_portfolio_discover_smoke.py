@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 124
+EXPECTED_DISCOVER_IMPORTERS = 125
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -681,6 +681,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "crewai-discover-import",
             str(ROOT / "examples" / "crewai" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "langchain",
+        [
+            "langchain-discover-import",
+            str(ROOT / "examples" / "langchain" / "hold-sketch.json"),
         ],
     ),
     (
