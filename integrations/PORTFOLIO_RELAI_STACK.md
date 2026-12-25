@@ -136,6 +136,7 @@ flowchart LR
   M0D["mem0-discover-import"] --> DISC
   ZpD["zep-discover-import"] --> DISC
   GiD["graphiti-discover-import"] --> DISC
+  LrD["lightrag-discover-import"] --> DISC
   LtD["letta-discover-import"] --> DISC
   CgD["cognee-discover-import"] --> DISC
   FcD["firecrawl-discover-import"] --> DISC

@@ -1,0 +1,59 @@
+{
+  "community_results": [
+    {
+      "community_key": "comm_graph_bootstrap",
+      "graph_vector_drift": 2,
+      "nodes_clustered": 48,
+      "nodes_required": 48,
+      "passed": true,
+      "vector_hits_budget": 120,
+      "vector_hits_observed": 64
+    },
+    {
+      "community_key": "comm_entity_cluster",
+      "failure_summary": "comm_entity_cluster clustered 31 of 44 required nodes before LightRAG ship gate.",
+      "gap_verdict": "cluster_shortfall",
+      "graph_vector_drift": 3,
+      "nodes_clustered": 31,
+      "nodes_required": 44,
+      "passed": false,
+      "vector_hits_budget": 100,
+      "vector_hits_observed": 72
+    },
+    {
+      "community_key": "comm_vector_recall",
+      "failure_summary": "comm_vector_recall vector_hits 156 exceeded budget 95 during dual-index retrieve.",
+      "gap_verdict": "hit_overrun",
+      "graph_vector_drift": 4,
+      "nodes_clustered": 36,
+      "nodes_required": 36,
+      "passed": false,
+      "vector_hits_budget": 95,
+      "vector_hits_observed": 156
+    },
+    {
+      "community_key": "comm_graph_vector_align",
+      "failure_summary": "comm_graph_vector_align graph_vector_drift 11 above ceiling 5 without embed refresh.",
+      "gap_verdict": "graph_vector_drift_ceiling",
+      "graph_vector_drift": 11,
+      "nodes_clustered": 40,
+      "nodes_required": 40,
+      "passed": false,
+      "vector_hits_budget": 110,
+      "vector_hits_observed": 88
+    }
+  ],
+  "corpus_id": "corpus_portfolio_eval_01",
+  "embed_profile": "embed_bge_small_v1",
+  "graph_profile": "graph_lightrag_default_v1",
+  "lightrag_schema": "lightrag.community_rollup/v1",
+  "run_id": "lightrag-hold-sketch-v1",
+  "schema_version": 1,
+  "summary": {
+    "cluster_shortfall_count": 3,
+    "communities_passed": 1,
+    "community_count": 4,
+    "gate_verdict": "fail",
+    "graph_vector_drift_ceiling": 5
+  }
+}
