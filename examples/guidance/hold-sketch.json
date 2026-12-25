@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "guidance_schema": "guidance.template_rollup/v1",
+  "run_id": "guidance-hold-sketch-v1",
+  "template_id": "interleaved-json-tool-v2",
+  "model_id": "meta-llama-3.1-8b-instruct",
+  "constraint_profile": "select-json-constraint",
+  "summary": {
+    "gate_verdict": "fail",
+    "max_interleave_branches": 2,
+    "step_count": 4,
+    "steps_passed": 1,
+    "coverage_shortfall_count": 3
+  },
+  "step_results": [
+    {
+      "step_key": "gen_preamble",
+      "branches_required": 4,
+      "branches_taken": 4,
+      "token_budget": 512,
+      "token_used": 384,
+      "passed": true
+    },
+    {
+      "step_key": "gen_tool_call",
+      "branches_required": 6,
+      "branches_taken": 2,
+      "token_budget": 768,
+      "token_used": 240,
+      "passed": false,
+      "gap_verdict": "branch_shortfall",
+      "failure_summary": "gen_tool_call took two of six required interleaved branches before Guidance ship gate."
+    },
+    {
+      "step_key": "gen_select_block",
+      "branches_required": 6,
+      "branches_taken": 6,
+      "token_budget": 640,
+      "token_used": 1024,
+      "passed": false,
+      "gap_verdict": "budget_overrun",
+      "failure_summary": "gen_select_block met branch budget but used 1024 tokens above 640 cap."
+    },
+    {
+      "step_key": "gen_close_json",
+      "branches_required": 4,
+      "branches_taken": 9,
+      "token_budget": 512,
+      "token_used": 448,
+      "passed": false,
+      "gap_verdict": "divergence_ceiling",
+      "failure_summary": "gen_close_json exceeded interleave ceiling: five extra branches with tokens still under budget."
+    }
+  ]
+}
