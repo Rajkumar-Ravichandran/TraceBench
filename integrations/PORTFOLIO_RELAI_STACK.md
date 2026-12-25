@@ -136,6 +136,7 @@ flowchart LR
   AfD["agent-framework-discover-import"] --> DISC
   CoD["composio-discover-import"] --> DISC
   E2B["e2b-discover-import"] --> DISC
+  DAYTONA["daytona-discover-import"] --> DISC
   RaD["rag-anything-discover-import"] --> DISC
   DyD["dspy-discover-import"] --> DISC
   InD["instructor-discover-import"] --> DISC
