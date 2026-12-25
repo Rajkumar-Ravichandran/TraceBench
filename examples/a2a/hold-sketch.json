@@ -1,0 +1,55 @@
+{
+  "a2a_schema": "a2a.exchange_rollup/v1",
+  "auth_profile": "oauth-client-credentials",
+  "message_results": [
+    {
+      "message_kind": "task_request",
+      "messages_budget": 8,
+      "messages_delivered": 12,
+      "passed": true,
+      "payload_fields_budget": 6,
+      "payload_fields_validated": 6
+    },
+    {
+      "failure_summary": "task_status delivered 3 messages below budget 8 before A2A ship gate.",
+      "gap_verdict": "delivery_shortfall",
+      "message_kind": "task_status",
+      "messages_budget": 8,
+      "messages_delivered": 3,
+      "passed": false,
+      "payload_fields_budget": 5,
+      "payload_fields_validated": 5
+    },
+    {
+      "failure_summary": "artifact_update met delivery budget but validated 2 of 7 payload fields.",
+      "gap_verdict": "payload_miss_spike",
+      "message_kind": "artifact_update",
+      "messages_budget": 6,
+      "messages_delivered": 10,
+      "passed": false,
+      "payload_fields_budget": 7,
+      "payload_fields_validated": 2
+    },
+    {
+      "failure_summary": "agent_card delivered 64 messages above session ceiling 48 with payload satisfied.",
+      "gap_verdict": "session_ceiling",
+      "message_kind": "agent_card",
+      "messages_budget": 4,
+      "messages_delivered": 64,
+      "passed": false,
+      "payload_fields_budget": 4,
+      "payload_fields_validated": 4
+    }
+  ],
+  "run_id": "a2a-hold-sketch-v1",
+  "schema_version": 1,
+  "session_id": "portfolio-agent-router",
+  "summary": {
+    "coverage_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "message_count": 4,
+    "messages_delivered_ceiling": 48,
+    "messages_passed": 1
+  },
+  "transport_profile": "json-rpc-http"
+}
