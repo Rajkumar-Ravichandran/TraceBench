@@ -128,6 +128,7 @@ flowchart LR
   A2D["a2a-discover-import"] --> DISC
   AdD["adk-discover-import"] --> DISC
   MaD["mastra-discover-import"] --> DISC
+  SvD["skyvern-discover-import"] --> DISC
   BeD["beeai-discover-import"] --> DISC
   AsD["agentscope-discover-import"] --> DISC
   AaD["atomic-agents-discover-import"] --> DISC
