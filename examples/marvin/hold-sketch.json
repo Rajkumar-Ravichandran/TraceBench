@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "marvin_schema": "marvin.task_rollup/v1",
+  "run_id": "marvin-hold-sketch-v1",
+  "flow_id": "ticket-triage-flow",
+  "task_name": "TriageCustomerRequest",
+  "agent_profile": "openai-gpt-4o-marvin",
+  "summary": {
+    "gate_verdict": "fail",
+    "max_tool_calls": 5,
+    "max_validation_failures": 1,
+    "task_count": 4,
+    "tasks_passed": 1,
+    "coverage_shortfall_count": 3
+  },
+  "task_results": [
+    {
+      "task_key": "gather_context",
+      "subtasks_required": 2,
+      "subtasks_completed": 2,
+      "tool_calls": 3,
+      "validation_failures": 0,
+      "passed": true
+    },
+    {
+      "task_key": "plan_subtasks",
+      "subtasks_required": 4,
+      "subtasks_completed": 2,
+      "tool_calls": 2,
+      "validation_failures": 0,
+      "passed": false,
+      "gap_verdict": "subtask_shortfall",
+      "failure_summary": "plan_subtasks completed two of four Marvin subtasks before orchestration ship gate."
+    },
+    {
+      "task_key": "execute_tools",
+      "subtasks_required": 3,
+      "subtasks_completed": 3,
+      "tool_calls": 9,
+      "validation_failures": 0,
+      "passed": false,
+      "gap_verdict": "tool_spike",
+      "failure_summary": "execute_tools logged nine tool calls; ceiling is five on ticket-triage-flow."
+    },
+    {
+      "task_key": "validate_structured",
+      "subtasks_required": 2,
+      "subtasks_completed": 2,
+      "tool_calls": 1,
+      "validation_failures": 3,
+      "passed": false,
+      "gap_verdict": "validation_ceiling",
+      "failure_summary": "validate_structured reported three validation failures; Marvin budget allows one."
+    }
+  ]
+}
