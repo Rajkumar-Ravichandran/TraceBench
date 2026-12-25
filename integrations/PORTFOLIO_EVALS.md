@@ -139,6 +139,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | ComposioHQ/composio agent tool/action integrations | [COMPOSIO_DISCOVER.md](COMPOSIO_DISCOVER.md) | `composio-discover-import` (per-connected-app action execution; not Agent Framework plugin hooks or ControlFlow flow-task deps) |
 | e2b-dev/E2B cloud sandboxes for agents | [E2B_DISCOVER.md](E2B_DISCOVER.md) | `e2b-discover-import` (per-sandbox resource-kind utilization; not OpenHands iteration actions or Composio app actions) |
 | daytonaio/daytona dev workspaces for AI agents | [DAYTONA_DISCOVER.md](DAYTONA_DISCOVER.md) | `daytona-discover-import` (per-workspace service reachability; not e2b sandbox resource kinds) |
+| modal-labs/modal serverless GPU for ML agents | [MODAL_DISCOVER.md](MODAL_DISCOVER.md) | `modal-discover-import` (per-function cold-start + GPU/CPU quota + concurrency ceiling; not e2b sandbox kinds or Daytona ports) |
 | HKUDS/RAG-Anything multimodal RAG pipeline | [RAG_ANYTHING_DISCOVER.md](RAG_ANYTHING_DISCOVER.md) | `rag-anything-discover-import` (per-modality bundle coverage with cross-modal link fusion ceiling; vs MinerU block types or LightRAG clusters) |
 | DSPy programmatic LM opt | [DSPY_DISCOVER.md](DSPY_DISCOVER.md) | `dspy-discover-import` (per-module compile/eval coverage; vs LlamaIndex retrieval steps or LangGraph node interrupts) |
 | Instructor structured outputs | [INSTRUCTOR_DISCOVER.md](INSTRUCTOR_DISCOVER.md) | `instructor-discover-import` (per-response-field Pydantic validation; vs DSPy module scoring) |
@@ -207,7 +208,7 @@ tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch
 tracebench cloudflare-security-audit-import examples/cloudflare-security-audit/findings-sketch.json --json-out /tmp/cloudflare-security-discover.json
 tracebench verdict-discover-import examples/verdict/summary-sketch.json --json-out /tmp/verdict-discover.json
 tracebench abstain-discover-import examples/abstain/summary-sketch.json --json-out /tmp/abstain-discover.json
-# unittest: tests.test_portfolio_discover_smoke (165 offline discover-import rows; examples/portable-discover/README.md)
+# unittest: tests.test_portfolio_discover_smoke (166 offline discover-import rows; examples/portable-discover/README.md)
 # unittest: tests.test_discover_ship_gate (discover-ship-gate CLI; DISCOVER_SHIP_COMPOSE.md)
 ```
 

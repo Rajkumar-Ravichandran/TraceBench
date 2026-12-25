@@ -1,0 +1,59 @@
+{
+  "app_id": "app-portfolio-modal-166",
+  "deploy_env": "prod-ship-gate",
+  "function_results": [
+    {
+      "cold_start_budget_ms": 500,
+      "cold_start_p99_ms": 120,
+      "concurrent_peak": 8,
+      "function_key": "embed_text",
+      "passed": true,
+      "quota_headroom_budget": 50,
+      "quota_headroom_units": 80
+    },
+    {
+      "cold_start_budget_ms": 1200,
+      "cold_start_p99_ms": 400,
+      "concurrent_peak": 6,
+      "failure_summary": "train_lora retained 12 GPU quota units versus 48 required before Modal ship gate.",
+      "function_key": "train_lora",
+      "gap_verdict": "gpu_quota_shortfall",
+      "passed": false,
+      "quota_headroom_budget": 48,
+      "quota_headroom_units": 12
+    },
+    {
+      "cold_start_budget_ms": 800,
+      "cold_start_p99_ms": 2400,
+      "concurrent_peak": 4,
+      "failure_summary": "infer_gpu cold-start p99 2400 ms exceeded budget 800 ms with quota headroom satisfied.",
+      "function_key": "infer_gpu",
+      "gap_verdict": "cold_start_spike",
+      "passed": false,
+      "quota_headroom_budget": 32,
+      "quota_headroom_units": 64
+    },
+    {
+      "cold_start_budget_ms": 900,
+      "cold_start_p99_ms": 200,
+      "concurrent_peak": 128,
+      "failure_summary": "batch_scheduler peaked 128 concurrent invocations above app ceiling 64 with quota and cold start satisfied.",
+      "function_key": "batch_scheduler",
+      "gap_verdict": "concurrency_ceiling",
+      "passed": false,
+      "quota_headroom_budget": 40,
+      "quota_headroom_units": 90
+    }
+  ],
+  "modal_schema": "modal.function_rollup/v1",
+  "run_id": "modal-hold-sketch-v1",
+  "runtime_profile": "gpu-a10g-24gb",
+  "schema_version": 1,
+  "summary": {
+    "concurrent_invocations_ceiling": 64,
+    "function_count": 4,
+    "functions_passed": 1,
+    "gate_verdict": "fail",
+    "readiness_shortfall_count": 3
+  }
+}
