@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "mineru_schema": "mineru.extraction_rollup/v1",
+  "run_id": "mineru-hold-sketch-v1",
+  "doc_id": "mineru-batch-east-7",
+  "backend_profile": "pipeline-vlm-pdf-ocr-v2",
+  "parse_mode": "auto-layout-md",
+  "summary": {
+    "gate_verdict": "fail",
+    "block_type_count": 4,
+    "block_types_passed": 1,
+    "coverage_shortfall_count": 3
+  },
+  "block_results": [
+    {
+      "block_type": "text_paragraph",
+      "blocks_expected": 28,
+      "blocks_recovered": 28,
+      "table_cells_budget": 0,
+      "table_cells_filled": 0,
+      "reading_order_breaks": 0,
+      "passed": true
+    },
+    {
+      "block_type": "table_html",
+      "blocks_expected": 6,
+      "blocks_recovered": 4,
+      "table_cells_budget": 48,
+      "table_cells_filled": 48,
+      "reading_order_breaks": 0,
+      "passed": false,
+      "gap_verdict": "block_shortfall",
+      "failure_summary": "table_html recovered 4 of 6 expected table blocks before MinerU ship gate."
+    },
+    {
+      "block_type": "figure_caption",
+      "blocks_expected": 9,
+      "blocks_recovered": 9,
+      "table_cells_budget": 12,
+      "table_cells_filled": 0,
+      "reading_order_breaks": 0,
+      "passed": false,
+      "gap_verdict": "table_span_miss",
+      "failure_summary": "figure_caption filled 0 table cells below budget of 12 on nested span grid."
+    },
+    {
+      "block_type": "equation_latex",
+      "blocks_expected": 15,
+      "blocks_recovered": 15,
+      "table_cells_budget": 0,
+      "table_cells_filled": 0,
+      "reading_order_breaks": 3,
+      "passed": false,
+      "gap_verdict": "reading_order_break",
+      "failure_summary": "equation_latex emitted 3 reading-order breaks after full block recovery on OCR path."
+    }
+  ]
+}

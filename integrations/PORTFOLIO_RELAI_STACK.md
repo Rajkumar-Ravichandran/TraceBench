@@ -114,6 +114,7 @@ flowchart LR
   LpD["llamaparse-discover-import"] --> DISC
   PwD["pathway-discover-import"] --> DISC
   DlD["docling-discover-import"] --> DISC
+  MuD["mineru-discover-import"] --> DISC
   DyD["dspy-discover-import"] --> DISC
   InD["instructor-discover-import"] --> DISC
   SkD["semantic-kernel-discover-import"] --> DISC
