@@ -1,0 +1,55 @@
+{
+  "adk_schema": "adk.tool_rollup/v1",
+  "agent_profile": "portfolio-travel-agent",
+  "model_profile": "gemini-2.5-flash",
+  "run_id": "adk-hold-sketch-v1",
+  "schema_version": 1,
+  "session_id": "portfolio-adk-session-01",
+  "summary": {
+    "calls_observed_ceiling": 48,
+    "coverage_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "tool_count": 4,
+    "tools_passed": 1
+  },
+  "tool_results": [
+    {
+      "args_fields_budget": 6,
+      "args_fields_validated": 6,
+      "calls_budget": 8,
+      "calls_observed": 12,
+      "passed": true,
+      "tool_name": "google_search"
+    },
+    {
+      "args_fields_budget": 5,
+      "args_fields_validated": 5,
+      "calls_budget": 8,
+      "calls_observed": 3,
+      "failure_summary": "load_memory observed 3 calls below budget 8 before ADK ship gate.",
+      "gap_verdict": "call_shortfall",
+      "passed": false,
+      "tool_name": "load_memory"
+    },
+    {
+      "args_fields_budget": 7,
+      "args_fields_validated": 2,
+      "calls_budget": 6,
+      "calls_observed": 10,
+      "failure_summary": "transfer_to_agent met call budget but validated 2 of 7 args fields.",
+      "gap_verdict": "args_miss_spike",
+      "passed": false,
+      "tool_name": "transfer_to_agent"
+    },
+    {
+      "args_fields_budget": 4,
+      "args_fields_validated": 4,
+      "calls_budget": 4,
+      "calls_observed": 64,
+      "failure_summary": "run_python hit 64 calls above session ceiling 48 with args satisfied.",
+      "gap_verdict": "session_ceiling",
+      "passed": false,
+      "tool_name": "run_python"
+    }
+  ]
+}
