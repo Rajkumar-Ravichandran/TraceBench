@@ -123,6 +123,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../docling/hold-sketch.json`](../docling/hold-sketch.json) | `docling-discover-import` | [DOCLING_DISCOVER.md](../../integrations/DOCLING_DISCOVER.md) |
 | [`../mineru/hold-sketch.json`](../mineru/hold-sketch.json) | `mineru-discover-import` | [MINERU_DISCOVER.md](../../integrations/MINERU_DISCOVER.md) |
 | [`../marker/hold-sketch.json`](../marker/hold-sketch.json) | `marker-discover-import` | [MARKER_DISCOVER.md](../../integrations/MARKER_DISCOVER.md) |
+| [`../mastra/hold-sketch.json`](../mastra/hold-sketch.json) | `mastra-discover-import` | [MASTRA_DISCOVER.md](../../integrations/MASTRA_DISCOVER.md) |
 | [`../surya/hold-sketch.json`](../surya/hold-sketch.json) | `surya-discover-import` | [SURYA_DISCOVER.md](../../integrations/SURYA_DISCOVER.md) |
 | [`../olmocr/hold-sketch.json`](../olmocr/hold-sketch.json) | `olmocr-discover-import` | [OLMOCR_DISCOVER.md](../../integrations/OLMOCR_DISCOVER.md) |
 | [`../paddleocr/hold-sketch.json`](../paddleocr/hold-sketch.json) | `paddleocr-discover-import` | [PADDLEOCR_DISCOVER.md](../../integrations/PADDLEOCR_DISCOVER.md) |
@@ -169,7 +170,7 @@ ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json
 
 Harbor / Terminal-Bench path picker: [`integrations/TERMINAL_BENCH_COMPOSE.md`](../../integrations/TERMINAL_BENCH_COMPOSE.md). Terminal-Bench-only sketches: [`../terminal-bench/README.md`](../terminal-bench/README.md).
 
-**Importer count:** 155 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
+**Importer count:** 156 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
 
 **Ship gate:** after import, `tracebench discover-ship-gate` — see [`integrations/DISCOVER_SHIP_COMPOSE.md`](../../integrations/DISCOVER_SHIP_COMPOSE.md).
 

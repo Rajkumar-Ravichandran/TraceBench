@@ -1,0 +1,55 @@
+{
+  "mastra_schema": "mastra.workflow_rollup/v1",
+  "model_profile": "claude-sonnet-4.5",
+  "run_id": "mastra-hold-sketch-v1",
+  "runtime_profile": "portfolio-travel-workflow",
+  "schema_version": 1,
+  "summary": {
+    "coverage_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "step_count": 4,
+    "steps_completed_ceiling": 48,
+    "steps_passed": 1
+  },
+  "workflow_id": "travel-itinerary-v1",
+  "workflow_step_results": [
+    {
+      "branch_checks_budget": 4,
+      "branch_checks_passed": 4,
+      "passed": true,
+      "step_key": "gather_preferences",
+      "steps_budget": 6,
+      "steps_completed": 8
+    },
+    {
+      "branch_checks_budget": 5,
+      "branch_checks_passed": 5,
+      "failure_summary": "search_flights completed 3 of 8 step budget before Mastra ship gate.",
+      "gap_verdict": "step_shortfall",
+      "passed": false,
+      "step_key": "search_flights",
+      "steps_budget": 8,
+      "steps_completed": 3
+    },
+    {
+      "branch_checks_budget": 6,
+      "branch_checks_passed": 2,
+      "failure_summary": "book_hotel met step budget but only 2 of 6 branch checks passed.",
+      "gap_verdict": "branch_miss_spike",
+      "passed": false,
+      "step_key": "book_hotel",
+      "steps_budget": 6,
+      "steps_completed": 10
+    },
+    {
+      "branch_checks_budget": 4,
+      "branch_checks_passed": 4,
+      "failure_summary": "notify_user hit 64 steps above workflow ceiling 48 with branches satisfied.",
+      "gap_verdict": "workflow_ceiling",
+      "passed": false,
+      "step_key": "notify_user",
+      "steps_budget": 4,
+      "steps_completed": 64
+    }
+  ]
+}
