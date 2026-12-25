@@ -1,0 +1,59 @@
+{
+  "deepspeed_schema": "deepspeed.zero_rollup/v1",
+  "job_id": "deepspeed-zero-llama-train-west-2",
+  "model_id": "llama-3.1-8b-instruct",
+  "run_id": "deepspeed-hold-sketch-v1",
+  "schema_version": 1,
+  "shard_results": [
+    {
+      "comm_bytes_budget": 536870912,
+      "comm_bytes_used": 402653184,
+      "grad_overflow_hits": 0,
+      "params_required": 7000000000,
+      "params_sharded": 7000000000,
+      "passed": true,
+      "shard_key": "rank0_stage3_shard_a"
+    },
+    {
+      "comm_bytes_budget": 1073741824,
+      "comm_bytes_used": 966367641,
+      "failure_summary": "rank1_stage3_shard_b sharded 6.2B of 7.0B required params before ZeRO ship gate.",
+      "gap_verdict": "shard_shortfall",
+      "grad_overflow_hits": 0,
+      "params_required": 7000000000,
+      "params_sharded": 6200000000,
+      "passed": false,
+      "shard_key": "rank1_stage3_shard_b"
+    },
+    {
+      "comm_bytes_budget": 805306368,
+      "comm_bytes_used": 912680550,
+      "failure_summary": "rank2_stage3_shard_c used 912680550 comm bytes above 805306368 budget.",
+      "gap_verdict": "comm_overrun",
+      "grad_overflow_hits": 0,
+      "params_required": 7000000000,
+      "params_sharded": 7000000000,
+      "passed": false,
+      "shard_key": "rank2_stage3_shard_c"
+    },
+    {
+      "comm_bytes_budget": 671088640,
+      "comm_bytes_used": 598736160,
+      "failure_summary": "rank3_stage3_shard_d recorded 3 grad overflow hits above ceiling of 0.",
+      "gap_verdict": "overflow_ceiling",
+      "grad_overflow_hits": 3,
+      "params_required": 7000000000,
+      "params_sharded": 7000000000,
+      "passed": false,
+      "shard_key": "rank3_stage3_shard_d"
+    }
+  ],
+  "summary": {
+    "coverage_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "max_grad_overflow_hits": 0,
+    "shard_count": 4,
+    "shards_passed": 1
+  },
+  "zero_stage_profile": "zero-stage-3-offload-fp16"
+}

@@ -123,6 +123,7 @@ flowchart LR
   LmD["lmdeploy-discover-import"] --> DISC
   HyD["haystack-discover-import"] --> DISC
   TrD["tensorrt-llm-discover-import"] --> DISC
+  DsD["deepspeed-discover-import"] --> DISC
   GdD["guidance-discover-import"] --> DISC
   AeD["autoevals-discover-import"] --> DISC
   LsD["langsmith-discover-import"] --> DISC
