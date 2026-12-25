@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "llama_cpp_schema": "llama_cpp.slot_rollup/v1",
+  "run_id": "llama-cpp-hold-sketch-v1",
+  "runtime_id": "llama-server-edge-west-1",
+  "model_gguf": "Llama-3.2-3B-Instruct-Q4_K_M.gguf",
+  "quant_profile": "q4_k_m-gguf-edge",
+  "summary": {
+    "gate_verdict": "fail",
+    "thermal_ceiling_milli_c": 92000,
+    "slot_count": 4,
+    "slots_passed": 1,
+    "coverage_shortfall_count": 3
+  },
+  "slot_results": [
+    {
+      "slot_key": "prefill_slot_a",
+      "ctx_tokens_budget": 8192,
+      "ctx_tokens_used": 6144,
+      "batch_slots": 8,
+      "batch_filled": 8,
+      "thermal_peak_milli_c": 74500,
+      "passed": true
+    },
+    {
+      "slot_key": "decode_slot_b",
+      "ctx_tokens_budget": 4096,
+      "ctx_tokens_used": 5120,
+      "batch_slots": 4,
+      "batch_filled": 4,
+      "thermal_peak_milli_c": 80200,
+      "passed": false,
+      "gap_verdict": "ctx_overrun",
+      "failure_summary": "decode_slot_b ctx_tokens_used 5120 exceeds budget 4096 before GGUF ship gate."
+    },
+    {
+      "slot_key": "batch_slot_c",
+      "ctx_tokens_budget": 8192,
+      "ctx_tokens_used": 4096,
+      "batch_slots": 6,
+      "batch_filled": 3,
+      "thermal_peak_milli_c": 71000,
+      "passed": false,
+      "gap_verdict": "batch_shortfall",
+      "failure_summary": "batch_slot_c filled 3 of 6 parallel batch slots on Metal edge runtime."
+    },
+    {
+      "slot_key": "thermal_slot_d",
+      "ctx_tokens_budget": 2048,
+      "ctx_tokens_used": 1536,
+      "batch_slots": 2,
+      "batch_filled": 2,
+      "thermal_peak_milli_c": 98500,
+      "passed": false,
+      "gap_verdict": "thermal_ceiling",
+      "failure_summary": "thermal_slot_d peak 98.5C exceeded edge thermal ceiling 92.0C during steady decode."
+    }
+  ]
+}
