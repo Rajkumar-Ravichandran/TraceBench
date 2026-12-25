@@ -1,0 +1,59 @@
+{
+  "doc_type": "application/pdf",
+  "ingest_job_id": "unstructured-etl-rag-west-2",
+  "partition_results": [
+    {
+      "elements_extracted": 42,
+      "elements_required": 42,
+      "ocr_pages": 0,
+      "partition_key": "doc_page_bundle_a",
+      "passed": true,
+      "tables_detected": 3,
+      "tables_required": 3
+    },
+    {
+      "elements_extracted": 38,
+      "elements_required": 42,
+      "failure_summary": "doc_page_bundle_b extracted 38 of 42 required layout elements before partition ship gate.",
+      "gap_verdict": "element_shortfall",
+      "ocr_pages": 0,
+      "partition_key": "doc_page_bundle_b",
+      "passed": false,
+      "tables_detected": 2,
+      "tables_required": 2
+    },
+    {
+      "elements_extracted": 31,
+      "elements_required": 31,
+      "failure_summary": "doc_page_bundle_c detected 1 table below required floor of 4 for scanned financial annex.",
+      "gap_verdict": "table_miss_spike",
+      "ocr_pages": 1,
+      "partition_key": "doc_page_bundle_c",
+      "passed": false,
+      "tables_detected": 1,
+      "tables_required": 4
+    },
+    {
+      "elements_extracted": 18,
+      "elements_required": 18,
+      "failure_summary": "doc_page_bundle_d routed 5 pages through OCR above ceiling of 2.",
+      "gap_verdict": "ocr_ceiling",
+      "ocr_pages": 5,
+      "partition_key": "doc_page_bundle_d",
+      "passed": false,
+      "tables_detected": 0,
+      "tables_required": 0
+    }
+  ],
+  "run_id": "unstructured-hold-sketch-v1",
+  "schema_version": 1,
+  "source_profile": "s3-confluence-hi-res",
+  "summary": {
+    "coverage_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "ocr_pages_ceiling": 2,
+    "partition_count": 4,
+    "partitions_passed": 1
+  },
+  "unstructured_schema": "unstructured.partition_rollup/v1"
+}

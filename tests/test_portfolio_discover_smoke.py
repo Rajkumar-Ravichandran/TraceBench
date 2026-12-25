@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 117
+EXPECTED_DISCOVER_IMPORTERS = 118
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -800,6 +800,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "deepspeed-discover-import",
             str(ROOT / "examples" / "deepspeed" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "unstructured",
+        [
+            "unstructured-discover-import",
+            str(ROOT / "examples" / "unstructured" / "hold-sketch.json"),
         ],
     ),
     (
