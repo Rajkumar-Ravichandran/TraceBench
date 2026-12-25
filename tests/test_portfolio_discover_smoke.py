@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 114
+EXPECTED_DISCOVER_IMPORTERS = 115
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -779,6 +779,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "lmdeploy-discover-import",
             str(ROOT / "examples" / "lmdeploy" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "haystack",
+        [
+            "haystack-discover-import",
+            str(ROOT / "examples" / "haystack" / "hold-sketch.json"),
         ],
     ),
     (
