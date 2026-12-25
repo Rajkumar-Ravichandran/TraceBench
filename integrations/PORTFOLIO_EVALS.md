@@ -114,6 +114,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | AutoGen group chats | [AUTOGEN_DISCOVER.md](AUTOGEN_DISCOVER.md) | `autogen-discover-import` (per-agent-turn coverage in group chats; vs LangGraph node edges or crew task delegation) |
 | LlamaIndex agentic RAG | [LLAMA_INDEX_DISCOVER.md](LLAMA_INDEX_DISCOVER.md) | `llama-index-discover-import` (per-workflow-step RAG coverage; vs LangGraph node interrupts or AutoGen chat turns) |
 | run-llama/llama_parse document API | [LLAMAPARSE_DISCOVER.md](LLAMAPARSE_DISCOVER.md) | `llamaparse-discover-import` (per-document page parse coverage; vs Unstructured partition rows or ParseBench dimensions) |
+| neo4j-labs/llm-graph-builder docs→knowledge graph for GraphRAG agents | [LLM_GRAPH_BUILDER_DISCOVER.md](LLM_GRAPH_BUILDER_DISCOVER.md) | `llm-graph-builder-discover-import` (per-source-chunk entity/ relation materialization; vs Graphiti episode merges or GraphRAG community reports) |
 | pathway-ai/pathway streaming RAG ingest | [PATHWAY_DISCOVER.md](PATHWAY_DISCOVER.md) | `pathway-discover-import` (per-stream-operator batch commit and watermark lag coverage; vs LlamaParse document pages or Haystack RAG components) |
 | docling-project/docling PDF/layout conversion | [DOCLING_DISCOVER.md](DOCLING_DISCOVER.md) | `docling-discover-import` (per-conversion-stage layout coverage; vs Pathway stream operators or LlamaParse document pages) |
 | opendatalab/MinerU PDF-to-markdown extraction | [MINERU_DISCOVER.md](MINERU_DISCOVER.md) | `mineru-discover-import` (per-content-block-type extraction coverage; vs Docling conversion stages or Unstructured partition rows) |
@@ -186,12 +187,12 @@ tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch
 tracebench cloudflare-security-audit-import examples/cloudflare-security-audit/findings-sketch.json --json-out /tmp/cloudflare-security-discover.json
 tracebench verdict-discover-import examples/verdict/summary-sketch.json --json-out /tmp/verdict-discover.json
 tracebench abstain-discover-import examples/abstain/summary-sketch.json --json-out /tmp/abstain-discover.json
-# unittest: tests.test_portfolio_discover_smoke (144 offline discover-import rows; examples/portable-discover/README.md)
+# unittest: tests.test_portfolio_discover_smoke (145 offline discover-import rows; examples/portable-discover/README.md)
 # unittest: tests.test_discover_ship_gate (discover-ship-gate CLI; DISCOVER_SHIP_COMPOSE.md)
 ```
 
 **Cross-repo abstain compose:** ds-decision + ChartScope `abstain_portfolio_export` + `evidence-ledger-score` share `false_successes` gates — tracker `github-portfolio/ABSTAIN_GATE_COMPOSE.md`.
 
-**Hub discover compose:** agent-evals-lab [`DISCOVER_COMPOSE_CATALOG.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_COMPOSE_CATALOG.md) (**136** trend + **4** portfolio compose guides); **146** sketch manifest (`verify_discover_ship_sketches.py`) — owners [`DISCOVER_SHIP_MANIFEST_INDEX.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_SHIP_MANIFEST_INDEX.md); gate [`portfolio_goal_verify.sh`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/scripts/portfolio_goal_verify.sh) — see [DISCOVER_SHIP_COMPOSE.md](DISCOVER_SHIP_COMPOSE.md).
+**Hub discover compose:** agent-evals-lab [`DISCOVER_COMPOSE_CATALOG.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_COMPOSE_CATALOG.md) (**137** trend + **4** portfolio compose guides); **147** sketch manifest (`verify_discover_ship_sketches.py`) — owners [`DISCOVER_SHIP_MANIFEST_INDEX.md`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/integrations/DISCOVER_SHIP_MANIFEST_INDEX.md); gate [`portfolio_goal_verify.sh`](https://github.com/Rajkumar-Ravichandran/agent-evals-lab/blob/main/scripts/portfolio_goal_verify.sh) — see [DISCOVER_SHIP_COMPOSE.md](DISCOVER_SHIP_COMPOSE.md).
 
 Trend intake: improvement workspace `github-portfolio/TREND_LEDGER.jsonl` and `WEEKLY_TREND_SCAN.md`.
