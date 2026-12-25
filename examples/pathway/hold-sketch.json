@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "pathway_schema": "pathway.pipeline_rollup/v1",
+  "run_id": "pathway-hold-sketch-v1",
+  "pipeline_id": "pathway-rag-ingest-east-2",
+  "source_profile": "kafka-json-changelog-v3",
+  "sync_mode": "incremental",
+  "summary": {
+    "gate_verdict": "fail",
+    "backpressure_batches_ceiling": 64,
+    "operator_count": 4,
+    "operators_passed": 1,
+    "coverage_shortfall_count": 3
+  },
+  "operator_results": [
+    {
+      "operator_key": "source_kafka_a",
+      "batches_required": 12,
+      "batches_committed": 12,
+      "watermark_lag_budget": 120,
+      "watermark_lag_observed": 45,
+      "passed": true
+    },
+    {
+      "operator_key": "parse_json_b",
+      "batches_required": 10,
+      "batches_committed": 6,
+      "watermark_lag_budget": 90,
+      "watermark_lag_observed": 55,
+      "passed": false,
+      "gap_verdict": "batch_shortfall",
+      "failure_summary": "parse_json_b committed 6 of 10 required micro-batches before Pathway ship gate."
+    },
+    {
+      "operator_key": "embed_embedder_c",
+      "batches_required": 80,
+      "batches_committed": 64,
+      "watermark_lag_budget": 200,
+      "watermark_lag_observed": 88,
+      "passed": false,
+      "gap_verdict": "backpressure_ceiling",
+      "failure_summary": "embed_embedder_c stalled at backpressure ceiling 64 with 80 batches still required."
+    },
+    {
+      "operator_key": "sink_index_d",
+      "batches_required": 8,
+      "batches_committed": 8,
+      "watermark_lag_budget": 60,
+      "watermark_lag_observed": 142,
+      "passed": false,
+      "gap_verdict": "lag_overrun",
+      "failure_summary": "sink_index_d watermark lag 142s exceeded 60s budget on incremental sync."
+    }
+  ]
+}
