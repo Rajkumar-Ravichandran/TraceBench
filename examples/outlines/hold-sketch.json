@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "outlines_schema": "outlines.generation_guide_rollup/v1",
+  "run_id": "outlines-hold-sketch-v1",
+  "guide_id": "json-product-extract-v3",
+  "backend": "transformers",
+  "schema_family": "pydantic-json",
+  "summary": {
+    "gate_verdict": "fail",
+    "max_constraint_violations": 0,
+    "max_backtrack_count": 2,
+    "step_count": 4,
+    "steps_passed": 1,
+    "coverage_shortfall_count": 3
+  },
+  "step_results": [
+    {
+      "step_key": "emit_header",
+      "steps_required": 6,
+      "steps_taken": 6,
+      "constraint_violations": 0,
+      "backtrack_count": 1,
+      "passed": true
+    },
+    {
+      "step_key": "emit_line_items",
+      "steps_required": 6,
+      "steps_taken": 2,
+      "constraint_violations": 0,
+      "backtrack_count": 0,
+      "passed": false,
+      "gap_verdict": "step_shortfall",
+      "failure_summary": "emit_line_items ran two of six guide steps before Outlines ship gate."
+    },
+    {
+      "step_key": "validate_schema",
+      "steps_required": 6,
+      "steps_taken": 6,
+      "constraint_violations": 3,
+      "backtrack_count": 0,
+      "passed": false,
+      "gap_verdict": "violation_spike",
+      "failure_summary": "validate_schema met step budget but logged three FSM constraint violations."
+    },
+    {
+      "step_key": "finalize_json",
+      "steps_required": 6,
+      "steps_taken": 6,
+      "constraint_violations": 0,
+      "backtrack_count": 5,
+      "passed": false,
+      "gap_verdict": "backtrack_ceiling",
+      "failure_summary": "finalize_json exhausted five backtracks; ceiling is two on pydantic-json guide."
+    }
+  ]
+}
