@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "vllm_schema": "vllm.scheduler_rollup/v1",
+  "run_id": "vllm-hold-sketch-v1",
+  "engine_id": "vllm-paged-west-1",
+  "model_id": "meta-llama-3.1-70b-instruct",
+  "kv_profile": "paged-attention-block-16",
+  "summary": {
+    "gate_verdict": "fail",
+    "kv_token_budget": 8192,
+    "max_decode_tokens_per_slot": 4096,
+    "slot_count": 4,
+    "slots_passed": 1,
+    "coverage_shortfall_count": 3
+  },
+  "slot_results": [
+    {
+      "slot_key": "prefill_slot_a",
+      "sequences_admitted": 32,
+      "sequences_completed": 32,
+      "prefill_tokens": 6144,
+      "decode_tokens": 2048,
+      "passed": true
+    },
+    {
+      "slot_key": "continuous_slot_b",
+      "sequences_admitted": 48,
+      "sequences_completed": 31,
+      "prefill_tokens": 5120,
+      "decode_tokens": 3072,
+      "passed": false,
+      "gap_verdict": "admission_shortfall",
+      "failure_summary": "continuous_slot_b completed 31 of 48 admitted sequences before scheduler ship gate."
+    },
+    {
+      "slot_key": "kv_block_slot_c",
+      "sequences_admitted": 24,
+      "sequences_completed": 24,
+      "prefill_tokens": 9472,
+      "decode_tokens": 2560,
+      "passed": false,
+      "gap_verdict": "kv_spike",
+      "failure_summary": "kv_block_slot_c prefill 9472 tokens exceeds PagedAttention KV budget 8192."
+    },
+    {
+      "slot_key": "decode_wave_slot_d",
+      "sequences_admitted": 16,
+      "sequences_completed": 16,
+      "prefill_tokens": 4096,
+      "decode_tokens": 5120,
+      "passed": false,
+      "gap_verdict": "decode_ceiling",
+      "failure_summary": "decode_wave_slot_d decode 5120 tokens exceeds per-slot ceiling 4096 on block-16 profile."
+    }
+  ]
+}
