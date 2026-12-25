@@ -1,0 +1,55 @@
+{
+  "det_model": "PP-OCRv5_server_det",
+  "image_id": "paddleocr-receipt-scan-08",
+  "line_results": [
+    {
+      "chars_budget": 120,
+      "chars_recovered": 125,
+      "line_index": 0,
+      "low_conf_chars": 0,
+      "low_conf_chars_budget": 2,
+      "passed": true
+    },
+    {
+      "chars_budget": 200,
+      "chars_recovered": 145,
+      "failure_summary": "line 1 recovered 145 chars below budget of 200 before PaddleOCR ship gate.",
+      "gap_verdict": "char_shortfall",
+      "line_index": 1,
+      "low_conf_chars": 0,
+      "low_conf_chars_budget": 1,
+      "passed": false
+    },
+    {
+      "chars_budget": 80,
+      "chars_recovered": 82,
+      "failure_summary": "line 2 logged 4 low-confidence chars above budget of 1 with char recovery otherwise met.",
+      "gap_verdict": "low_conf_spike",
+      "line_index": 2,
+      "low_conf_chars": 4,
+      "low_conf_chars_budget": 1,
+      "passed": false
+    },
+    {
+      "chars_budget": 50,
+      "chars_recovered": 920,
+      "failure_summary": "line 3 recovered 920 chars above ceiling of 800 with low-confidence chars clear.",
+      "gap_verdict": "line_ceiling",
+      "line_index": 3,
+      "low_conf_chars": 0,
+      "low_conf_chars_budget": 2,
+      "passed": false
+    }
+  ],
+  "paddleocr_schema": "paddleocr.line_rollup/v1",
+  "rec_model": "PP-OCRv5_server_rec",
+  "run_id": "paddleocr-hold-sketch-v1",
+  "schema_version": 1,
+  "summary": {
+    "chars_recovered_ceiling": 800,
+    "coverage_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "line_count": 4,
+    "lines_passed": 1
+  }
+}
