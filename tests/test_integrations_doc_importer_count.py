@@ -10,9 +10,9 @@ from tests.test_portfolio_discover_smoke import EXPECTED_DISCOVER_IMPORTERS
 ROOT = Path(__file__).resolve().parents[1]
 
 # Locked for portfolio_weekly_tick.sh (unittest tests.test_integrations_doc_importer_count).
-EXPECTED_INTEGRATION_DOC_TEST_METHODS = 328
-EXPECTED_HUB_TREND_COMPOSE_GUIDES = 115
-EXPECTED_HUB_MANIFEST_SKETCHES = 125
+EXPECTED_INTEGRATION_DOC_TEST_METHODS = 331
+EXPECTED_HUB_TREND_COMPOSE_GUIDES = 116
+EXPECTED_HUB_MANIFEST_SKETCHES = 126
 
 
 class IntegrationsDocImporterCountTests(unittest.TestCase):
@@ -1315,6 +1315,19 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
     def test_milvus_integration_compose_link(self) -> None:
         text = (ROOT / "integrations" / "MILVUS_DISCOVER.md").read_text(encoding="utf-8")
         self.assertIn("MILVUS_DISCOVER_COMPOSE.md", text)
+
+    def test_mem0_discover_integration_doc(self) -> None:
+        text = (ROOT / "integrations" / "MEM0_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("mem0-discover-import", text)
+        self.assertIn("discover-ship-gate", text)
+
+    def test_portfolio_relai_stack_lists_mem0_discover(self) -> None:
+        text = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
+        self.assertIn("mem0-discover-import", text)
+
+    def test_mem0_integration_compose_link(self) -> None:
+        text = (ROOT / "integrations" / "MEM0_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("MEM0_DISCOVER_COMPOSE.md", text)
 
     def test_guidance_discover_integration_doc(self) -> None:
         text = (ROOT / "integrations" / "GUIDANCE_DISCOVER.md").read_text(encoding="utf-8")
