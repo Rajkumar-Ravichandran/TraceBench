@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 143
+EXPECTED_DISCOVER_IMPORTERS = 144
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -443,6 +443,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "mineru-discover-import",
             str(ROOT / "examples" / "mineru" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "marker",
+        [
+            "marker-discover-import",
+            str(ROOT / "examples" / "marker" / "hold-sketch.json"),
         ],
     ),
     (
