@@ -128,6 +128,7 @@ flowchart LR
   A2D["a2a-discover-import"] --> DISC
   AdD["adk-discover-import"] --> DISC
   MaD["mastra-discover-import"] --> DISC
+  BeD["beeai-discover-import"] --> DISC
   RaD["rag-anything-discover-import"] --> DISC
   DyD["dspy-discover-import"] --> DISC
   InD["instructor-discover-import"] --> DISC

@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 156
+EXPECTED_DISCOVER_IMPORTERS = 157
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -912,6 +912,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "baml-discover-import",
             str(ROOT / "examples" / "baml" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "beeai",
+        [
+            "beeai-discover-import",
+            str(ROOT / "examples" / "beeai" / "hold-sketch.json"),
         ],
     ),
     (
