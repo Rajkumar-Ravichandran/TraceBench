@@ -1,0 +1,59 @@
+{
+  "community_level": 2,
+  "graphrag_schema": "graphrag.community_rollup/v1",
+  "index_id": "index_portfolio_eval_01",
+  "llm_profile": "llm_gpt4o_mini_v1",
+  "report_results": [
+    {
+      "claim_leakage": 1,
+      "claims_budget": 80,
+      "claims_extracted": 52,
+      "passed": true,
+      "report_key": "report_level2_comm_a",
+      "reports_generated": 3,
+      "reports_required": 3
+    },
+    {
+      "claim_leakage": 2,
+      "claims_budget": 90,
+      "claims_extracted": 74,
+      "failure_summary": "report_level2_comm_b generated 2 of 4 required community reports before GraphRAG ship gate.",
+      "gap_verdict": "report_shortfall",
+      "passed": false,
+      "report_key": "report_level2_comm_b",
+      "reports_generated": 2,
+      "reports_required": 4
+    },
+    {
+      "claim_leakage": 4,
+      "claims_budget": 70,
+      "claims_extracted": 96,
+      "failure_summary": "report_level2_comm_c claims_extracted 96 exceeded budget 70 during community summary pass.",
+      "gap_verdict": "claim_overrun",
+      "passed": false,
+      "report_key": "report_level2_comm_c",
+      "reports_generated": 3,
+      "reports_required": 3
+    },
+    {
+      "claim_leakage": 9,
+      "claims_budget": 85,
+      "claims_extracted": 60,
+      "failure_summary": "report_level2_comm_d claim_leakage 9 above ceiling 5 without map-stage refresh.",
+      "gap_verdict": "leakage_ceiling",
+      "passed": false,
+      "report_key": "report_level2_comm_d",
+      "reports_generated": 3,
+      "reports_required": 3
+    }
+  ],
+  "run_id": "graphrag-hold-sketch-v1",
+  "schema_version": 1,
+  "summary": {
+    "gate_verdict": "fail",
+    "leakage_ceiling": 5,
+    "report_count": 4,
+    "report_shortfall_count": 3,
+    "reports_passed": 1
+  }
+}
