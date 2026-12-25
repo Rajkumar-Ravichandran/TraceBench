@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "docling_schema": "docling.conversion_rollup/v1",
+  "run_id": "docling-hold-sketch-v1",
+  "doc_id": "docling-batch-west-9",
+  "format_profile": "pdf-scientific-300dpi-v2",
+  "ocr_profile": "rapidocr-default-en",
+  "summary": {
+    "gate_verdict": "fail",
+    "conversion_passes_ceiling": 2,
+    "stage_count": 4,
+    "stages_passed": 1,
+    "coverage_shortfall_count": 3
+  },
+  "stage_results": [
+    {
+      "stage_key": "convert_ingest_a",
+      "stages_required": 5,
+      "stages_completed": 5,
+      "layout_regions_budget": 12,
+      "layout_regions_detected": 14,
+      "conversion_passes": 1,
+      "passed": true
+    },
+    {
+      "stage_key": "layout_analyze_b",
+      "stages_required": 4,
+      "stages_completed": 2,
+      "layout_regions_budget": 8,
+      "layout_regions_detected": 8,
+      "conversion_passes": 0,
+      "passed": false,
+      "gap_verdict": "stage_shortfall",
+      "failure_summary": "layout_analyze_b completed 2 of 4 required conversion stages before Docling ship gate."
+    },
+    {
+      "stage_key": "table_structure_c",
+      "stages_required": 3,
+      "stages_completed": 3,
+      "layout_regions_budget": 6,
+      "layout_regions_detected": 2,
+      "conversion_passes": 1,
+      "passed": false,
+      "gap_verdict": "layout_miss_spike",
+      "failure_summary": "table_structure_c detected 2 layout regions below budget of 6 on table grid."
+    },
+    {
+      "stage_key": "export_markdown_d",
+      "stages_required": 2,
+      "stages_completed": 2,
+      "layout_regions_budget": 0,
+      "layout_regions_detected": 0,
+      "conversion_passes": 4,
+      "passed": false,
+      "gap_verdict": "conversion_ceiling",
+      "failure_summary": "export_markdown_d ran 4 conversion passes above ceiling of 2 on OCR-heavy profile."
+    }
+  ]
+}

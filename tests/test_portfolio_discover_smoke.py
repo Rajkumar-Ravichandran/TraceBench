@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 140
+EXPECTED_DISCOVER_IMPORTERS = 141
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -751,6 +751,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "pathway-discover-import",
             str(ROOT / "examples" / "pathway" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "docling",
+        [
+            "docling-discover-import",
+            str(ROOT / "examples" / "docling" / "hold-sketch.json"),
         ],
     ),
     (
