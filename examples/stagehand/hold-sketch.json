@@ -1,0 +1,59 @@
+{
+  "action_results": [
+    {
+      "action_key": "action_open_dashboard",
+      "actions_completed": 4,
+      "actions_required": 4,
+      "dom_mutations_budget": 80,
+      "dom_mutations_observed": 52,
+      "passed": true,
+      "selector_drift": 0
+    },
+    {
+      "action_key": "action_fill_checkout",
+      "actions_completed": 3,
+      "actions_required": 6,
+      "dom_mutations_budget": 120,
+      "dom_mutations_observed": 88,
+      "failure_summary": "action_fill_checkout completed 3 of 6 Stagehand act() steps before session ship gate.",
+      "gap_verdict": "action_shortfall",
+      "passed": false,
+      "selector_drift": 1
+    },
+    {
+      "action_key": "action_submit_order",
+      "actions_completed": 5,
+      "actions_required": 5,
+      "dom_mutations_budget": 60,
+      "dom_mutations_observed": 94,
+      "failure_summary": "action_submit_order observed 94 DOM mutations exceeding budget 60.",
+      "gap_verdict": "mutation_overrun",
+      "passed": false,
+      "selector_drift": 1
+    },
+    {
+      "action_key": "action_confirm_receipt",
+      "actions_completed": 2,
+      "actions_required": 2,
+      "dom_mutations_budget": 40,
+      "dom_mutations_observed": 18,
+      "failure_summary": "action_confirm_receipt selector_drift 5 exceeded ceiling 2 without model_profile tightening.",
+      "gap_verdict": "selector_drift_ceiling",
+      "passed": false,
+      "selector_drift": 5
+    }
+  ],
+  "model_profile": "gpt4o_mini_stagehand_v3",
+  "page_profile": "checkout_flow_desktop_v1",
+  "run_id": "stagehand-hold-sketch-v1",
+  "schema_version": 1,
+  "session_id": "stagehand_session_portfolio_eval_12",
+  "stagehand_schema": "stagehand.action_rollup/v1",
+  "summary": {
+    "action_count": 4,
+    "action_shortfall_count": 3,
+    "actions_passed": 1,
+    "gate_verdict": "fail",
+    "selector_drift_ceiling": 2
+  }
+}
