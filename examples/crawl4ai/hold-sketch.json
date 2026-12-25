@@ -1,0 +1,59 @@
+{
+  "browser_profile": "chromium_headless_async_v1",
+  "crawl4ai_schema": "crawl4ai.session_rollup/v1",
+  "extract_profile": "llm_markdown_chunk_v2",
+  "run_id": "crawl4ai-hold-sketch-v1",
+  "schema_version": 1,
+  "session_id": "crawl_session_portfolio_docs_eval_12",
+  "summary": {
+    "crawl_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "js_render_ceiling": 3,
+    "url_count": 4,
+    "urls_passed": 1
+  },
+  "url_results": [
+    {
+      "js_render_depth": 1,
+      "md_tokens_budget": 12000,
+      "md_tokens_extracted": 9400,
+      "passed": true,
+      "url_key": "url_root_index",
+      "urls_crawled": 8,
+      "urls_planned": 8
+    },
+    {
+      "failure_summary": "url_blog_feed crawled 5 of 10 planned URLs before Crawl4AI session ship gate.",
+      "gap_verdict": "crawl_shortfall",
+      "js_render_depth": 2,
+      "md_tokens_budget": 8000,
+      "md_tokens_extracted": 6100,
+      "passed": false,
+      "url_key": "url_blog_feed",
+      "urls_crawled": 5,
+      "urls_planned": 10
+    },
+    {
+      "failure_summary": "url_api_reference extracted 14200 md tokens exceeding budget 9000.",
+      "gap_verdict": "md_overrun",
+      "js_render_depth": 1,
+      "md_tokens_budget": 9000,
+      "md_tokens_extracted": 14200,
+      "passed": false,
+      "url_key": "url_api_reference",
+      "urls_crawled": 6,
+      "urls_planned": 6
+    },
+    {
+      "failure_summary": "url_spa_changelog js_render_depth 6 exceeded ceiling 3 without browser_profile tightening.",
+      "gap_verdict": "js_render_ceiling",
+      "js_render_depth": 6,
+      "md_tokens_budget": 6000,
+      "md_tokens_extracted": 4800,
+      "passed": false,
+      "url_key": "url_spa_changelog",
+      "urls_crawled": 4,
+      "urls_planned": 4
+    }
+  ]
+}
