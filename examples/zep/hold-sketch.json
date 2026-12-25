@@ -1,0 +1,59 @@
+{
+  "episode_results": [
+    {
+      "edges_budget": 140,
+      "edges_observed": 52,
+      "episode_key": "ep_context_bootstrap",
+      "facts_linked": 36,
+      "facts_required": 36,
+      "passed": true,
+      "temporal_drift_hours": 4
+    },
+    {
+      "edges_budget": 110,
+      "edges_observed": 74,
+      "episode_key": "ep_entity_rollup",
+      "facts_linked": 18,
+      "facts_required": 28,
+      "failure_summary": "ep_entity_rollup linked 18 of 28 required facts before Zep graph ship gate.",
+      "gap_verdict": "fact_shortfall",
+      "passed": false,
+      "temporal_drift_hours": 10
+    },
+    {
+      "edges_budget": 90,
+      "edges_observed": 162,
+      "episode_key": "ep_relation_sync",
+      "facts_linked": 22,
+      "facts_required": 22,
+      "failure_summary": "ep_relation_sync graph edges observed 162 exceeded budget of 90 during rollup.",
+      "gap_verdict": "edge_overrun",
+      "passed": false,
+      "temporal_drift_hours": 6
+    },
+    {
+      "edges_budget": 120,
+      "edges_observed": 88,
+      "episode_key": "ep_temporal_window",
+      "facts_linked": 30,
+      "facts_required": 30,
+      "failure_summary": "ep_temporal_window temporal drift 96h above ship ceiling of 48h without refresh.",
+      "gap_verdict": "temporal_drift_ceiling",
+      "passed": false,
+      "temporal_drift_hours": 96
+    }
+  ],
+  "graph_profile": "temporal_entity_edge_v2",
+  "run_id": "zep-hold-sketch-v1",
+  "schema_version": 1,
+  "session_id": "sess_portfolio_eval_09",
+  "summary": {
+    "episode_count": 4,
+    "episodes_passed": 1,
+    "fact_shortfall_count": 3,
+    "gate_verdict": "fail",
+    "temporal_drift_ceiling": 48
+  },
+  "user_id": "usr_portfolio_eval_042",
+  "zep_schema": "zep.session_rollup/v1"
+}
