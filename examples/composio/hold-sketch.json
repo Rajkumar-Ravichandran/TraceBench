@@ -1,0 +1,55 @@
+{
+  "action_results": [
+    {
+      "action_name": "GITHUB_CREATE_ISSUE",
+      "actions_budget": 2,
+      "actions_executed": 4,
+      "params_budget": 6,
+      "params_validated": 8,
+      "passed": true
+    },
+    {
+      "action_name": "GITHUB_LIST_REPOS",
+      "actions_budget": 3,
+      "actions_executed": 1,
+      "failure_summary": "GITHUB_LIST_REPOS executed 1 of 3 required connected-app action runs before Composio ship gate.",
+      "gap_verdict": "action_shortfall",
+      "params_budget": 5,
+      "params_validated": 7,
+      "passed": false
+    },
+    {
+      "action_name": "GITHUB_ADD_COMMENT",
+      "actions_budget": 2,
+      "actions_executed": 5,
+      "failure_summary": "GITHUB_ADD_COMMENT validated only 2 of 5 action parameters with execution budget satisfied.",
+      "gap_verdict": "param_miss_spike",
+      "params_budget": 5,
+      "params_validated": 2,
+      "passed": false
+    },
+    {
+      "action_name": "GITHUB_STAR_REPO",
+      "actions_budget": 2,
+      "actions_executed": 24,
+      "failure_summary": "GITHUB_STAR_REPO executed 24 action runs above connection ceiling 18 with params satisfied.",
+      "gap_verdict": "connection_ceiling",
+      "params_budget": 4,
+      "params_validated": 6,
+      "passed": false
+    }
+  ],
+  "app_slug": "github",
+  "auth_profile": "oauth-portfolio-composio-v1",
+  "composio_schema": "composio.action_rollup/v1",
+  "connection_id": "conn-portfolio-composio-163",
+  "run_id": "composio-hold-sketch-v1",
+  "schema_version": 1,
+  "summary": {
+    "action_count": 4,
+    "actions_executed_ceiling": 18,
+    "actions_passed": 1,
+    "coverage_shortfall_count": 3,
+    "gate_verdict": "fail"
+  }
+}

@@ -134,6 +134,7 @@ flowchart LR
   SwD["swarms-discover-import"] --> DISC
   CfD["controlflow-discover-import"] --> DISC
   AfD["agent-framework-discover-import"] --> DISC
+  CoD["composio-discover-import"] --> DISC
   RaD["rag-anything-discover-import"] --> DISC
   DyD["dspy-discover-import"] --> DISC
   InD["instructor-discover-import"] --> DISC
