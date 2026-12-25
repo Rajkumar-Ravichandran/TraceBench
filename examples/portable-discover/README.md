@@ -53,6 +53,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../agentops/hold-sketch.json`](../agentops/hold-sketch.json) | `agentops-discover-import` | [AGENTOPS_DISCOVER.md](../../integrations/AGENTOPS_DISCOVER.md) |
 | [`../runpod/hold-sketch.json`](../runpod/hold-sketch.json) | `runpod-discover-import` | [RUNPOD_DISCOVER.md](../../integrations/RUNPOD_DISCOVER.md) |
 | [`../northflank/hold-sketch.json`](../northflank/hold-sketch.json) | `northflank-discover-import` | [NORTHFLANK_DISCOVER.md](../../integrations/NORTHFLANK_DISCOVER.md) |
+| [`../blaxel/hold-sketch.json`](../blaxel/hold-sketch.json) | `blaxel-discover-import` | [BLAXEL_DISCOVER.md](../../integrations/BLAXEL_DISCOVER.md) |
 | [`../pinchbench/hold-sketch.json`](../pinchbench/hold-sketch.json) | `pinchbench-discover-import` | [PINCHBENCH_DISCOVER.md](../../integrations/PINCHBENCH_DISCOVER.md) |
 | [`../seclaw/hold-sketch.json`](../seclaw/hold-sketch.json) | `seclaw-discover-import` | [SECLAW_DISCOVER.md](../../integrations/SECLAW_DISCOVER.md) |
 | [`../adr-detector/hold-sketch.json`](../adr-detector/hold-sketch.json) | `adr-detector-discover-import` | [ADR_DETECTOR_DISCOVER.md](../../integrations/ADR_DETECTOR_DISCOVER.md) |
@@ -183,7 +184,7 @@ ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json
 
 Harbor / Terminal-Bench path picker: [`integrations/TERMINAL_BENCH_COMPOSE.md`](../../integrations/TERMINAL_BENCH_COMPOSE.md). Terminal-Bench-only sketches: [`../terminal-bench/README.md`](../terminal-bench/README.md).
 
-**Importer count:** 169 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
+**Importer count:** 170 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
 
 **Ship gate:** after import, `tracebench discover-ship-gate` — see [`integrations/DISCOVER_SHIP_COMPOSE.md`](../../integrations/DISCOVER_SHIP_COMPOSE.md).
 

@@ -1,0 +1,63 @@
+{
+  "blaxel_schema": "blaxel.sandbox_rollup/v1",
+  "org_id": "org-portfolio-blaxel-170",
+  "region": "us-central",
+  "run_id": "blaxel-hold-sketch-v1",
+  "runtime_profile": "agent-isolated-v2",
+  "sandbox_pool_id": "pool-ship-gate-prod",
+  "sandbox_results": [
+    {
+      "egress_budget_mebi": 8,
+      "egress_headroom_mebi": 24,
+      "fs_quota_budget_mebi": 512,
+      "fs_quota_headroom_mebi": 2048,
+      "passed": true,
+      "sandbox_key": "agent_runner",
+      "session_ttl_ceiling_ms": 7200000,
+      "session_ttl_ms": 1800000
+    },
+    {
+      "egress_budget_mebi": 16,
+      "egress_headroom_mebi": 6,
+      "failure_summary": "code_exec egress headroom 6 mebi vs 16 mebi network budget before Blaxel ship gate.",
+      "fs_quota_budget_mebi": 256,
+      "fs_quota_headroom_mebi": 1024,
+      "gap_verdict": "egress_budget_shortfall",
+      "passed": false,
+      "sandbox_key": "code_exec",
+      "session_ttl_ceiling_ms": 3600000,
+      "session_ttl_ms": 900000
+    },
+    {
+      "egress_budget_mebi": 12,
+      "egress_headroom_mebi": 48,
+      "failure_summary": "browser_iso filesystem quota headroom 64 mebi vs 128 mebi required for agent workspace.",
+      "fs_quota_budget_mebi": 128,
+      "fs_quota_headroom_mebi": 64,
+      "gap_verdict": "fs_quota_shortfall",
+      "passed": false,
+      "sandbox_key": "browser_iso",
+      "session_ttl_ceiling_ms": 5400000,
+      "session_ttl_ms": 1200000
+    },
+    {
+      "egress_budget_mebi": 10,
+      "egress_headroom_mebi": 32,
+      "failure_summary": "data_worker session TTL 9600000 ms exceeded ceiling 1800000 ms with egress and fs budgets met.",
+      "fs_quota_budget_mebi": 384,
+      "fs_quota_headroom_mebi": 1536,
+      "gap_verdict": "session_ttl_ceiling",
+      "passed": false,
+      "sandbox_key": "data_worker",
+      "session_ttl_ceiling_ms": 1800000,
+      "session_ttl_ms": 9600000
+    }
+  ],
+  "schema_version": 1,
+  "summary": {
+    "gate_verdict": "fail",
+    "sandbox_count": 4,
+    "sandbox_shortfall_count": 3,
+    "sandboxes_passed": 1
+  }
+}

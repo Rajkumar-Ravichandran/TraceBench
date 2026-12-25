@@ -141,6 +141,7 @@ flowchart LR
   AoD["agentops-discover-import"] --> DISC
   RpD["runpod-discover-import"] --> DISC
   NfD["northflank-discover-import"] --> DISC
+  BxD["blaxel-discover-import"] --> DISC
   RaD["rag-anything-discover-import"] --> DISC
   DyD["dspy-discover-import"] --> DISC
   InD["instructor-discover-import"] --> DISC
