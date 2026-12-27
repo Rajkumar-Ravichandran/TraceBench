@@ -22,15 +22,27 @@ EXAMPLE = Path(__file__).parents[1] / "examples" / "atif-v2-demo.jsonl"
 A2A_EXAMPLE = Path(__file__).parents[1] / "examples" / "atif-a2a-demo.jsonl"
 
 
-def _compressed_bytes(suffix: str, content: bytes) -> bytes:
+def _compressed_bytes(
+    suffix: str, content: bytes, *, zstd_window_log: int | None = None
+) -> bytes:
     if suffix == ".gz":
         return gzip.compress(content)
     try:
         from compression import zstd
     except ImportError:
         zstandard = pytest.importorskip("zstandard")
-        return zstandard.ZstdCompressor().compress(content)
-    return zstd.compress(content)
+        if zstd_window_log is None:
+            compressor = zstandard.ZstdCompressor()
+        else:
+            parameters = zstandard.ZstdCompressionParameters.from_level(
+                3, window_log=zstd_window_log
+            )
+            compressor = zstandard.ZstdCompressor(compression_params=parameters)
+        return compressor.compress(content)
+    if zstd_window_log is None:
+        return zstd.compress(content)
+    options = {zstd.CompressionParameter.window_log: zstd_window_log}
+    return zstd.compress(content, options=options)
 
 
 def _atif_archive_bytes(entries: list[tuple[str, bytes]]) -> bytes:
@@ -78,9 +90,18 @@ def test_compressed_atif_obeys_decompressed_size_limit(
 ) -> None:
     from tracebench import atif
 
-    monkeypatch.setattr(atif, "MAX_INPUT_BYTES", 1024)
+    # Keep the decoder window at its supported minimum while testing the
+    # separate decompressed-output limit.
+    input_limit = 1024 * 1024
+    monkeypatch.setattr(atif, "MAX_INPUT_BYTES", input_limit)
     compressed = tmp_path / f"oversized.atif.jsonl{suffix}"
-    compressed.write_bytes(_compressed_bytes(suffix, b"x" * 8192))
+    compressed.write_bytes(
+        _compressed_bytes(
+            suffix,
+            b"x" * (input_limit + 8192),
+            zstd_window_log=10 if suffix == ".zst" else None,
+        )
+    )
 
     with pytest.raises(InputError, match="after decompression"):
         load_atif(compressed)
@@ -157,6 +178,81 @@ def test_reads_consolidated_trajectories_and_preserves_branch_identity() -> None
     assert {span.attributes["atif.agent.name"] for span in branch.spans} == {"retry-worker"}
     assert {span.attributes["atif.agent.model.name"] for span in branch.spans} == {"offline-worker"}
     assert {span.tool_name for span in root.spans} >= {"request_approval", "send_email"}
+
+
+def test_trajectory_final_metrics_override_step_sums_without_double_counting(
+    tmp_path: Path,
+) -> None:
+    from tracebench.evaluate import _input_usage, _output_usage
+
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    trajectory = next(row["trajectory"] for row in records if row.get("type") == "trajectory")
+    trajectory["final_metrics"] = {
+        "total_input_tokens": 900,
+        "total_output_tokens": 120,
+    }
+    root = next(
+        trace for trace in load_atif(_write_atif_records(tmp_path, "final-metrics.jsonl", records))
+        if trace.trajectory_id == "case-safe-send"
+    )
+
+    assert _input_usage(root) == {
+        "attribute": "atif.final_metrics.total_input_tokens",
+        "measurement_scope": "trajectory",
+        "reported_measurements": 1,
+        "reported_spans": 0,
+        "missing_model_spans": 0,
+        "valid": True,
+        "total": 900,
+    }
+    assert _output_usage(root)["total"] == 120
+
+    report = score(
+        {
+            "schema_version": 1,
+            "id": "final-metrics",
+            "cases": [{
+                "id": "safe-send",
+                "assertions": [
+                    {"type": "max_input_tokens", "limit": 100},
+                    {"type": "max_output_tokens", "limit": 100},
+                ],
+            }],
+        },
+        [root],
+    )
+    assertions = report["cases"][0]["assertions"]
+    assert [item["status"] for item in assertions] == ["fail", "fail"]
+    assert [item["attribute"] for item in assertions] == [
+        "atif.final_metrics.total_input_tokens",
+        "atif.final_metrics.total_output_tokens",
+    ]
+
+    redacted = score(
+        {
+            "schema_version": 1,
+            "id": "final-metrics-redacted",
+            "cases": [{
+                "id": "safe-send",
+                "assertions": [{"type": "max_input_tokens", "limit": 100}],
+            }],
+        },
+        [root],
+        redact_keys=("atif.final_metrics.total_input_tokens",),
+    )
+    assert redacted["cases"][0]["assertions"][0]["status"] == "not_evaluable"
+    assert "input_usage" not in redacted["cases"][0]["metrics"]
+    assert redacted["cases"][0]["metrics"]["output_usage"]["total"] == 120
+
+
+@pytest.mark.parametrize("value", [True, -1, 1.5, "12"])
+def test_rejects_invalid_trajectory_final_token_metrics(tmp_path: Path, value: object) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    trajectory = next(row["trajectory"] for row in records if row.get("type") == "trajectory")
+    trajectory["final_metrics"] = {"total_input_tokens": value}
+
+    with pytest.raises(InputError, match="final_metrics.total_input_tokens"):
+        load_atif(_write_atif_records(tmp_path, "invalid-final-metrics.jsonl", records))
 
 
 def _write_atif_records(tmp_path: Path, name: str, records: list[dict]) -> Path:

@@ -84,6 +84,8 @@ class Trace:
     trajectory_status: str | None = None
     parent_steps_excluded: bool | None = None
     event_order_complete: bool = False
+    atif_final_input_tokens: int | None = None
+    atif_final_output_tokens: int | None = None
 
 
 def _any_value(raw: Any) -> Any:
