@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "ml_schema": "tracebench.mlflow_genai_eval_export/v1",
+  "run_id": "run-eval-01",
+  "experiment_id": "42",
+  "experiment_name": "support-assistant-evals",
+  "run_name": "candidate-2026-12-27",
+  "model_id": "models:/support-assistant/3",
+  "mlflow_version": "3.19.0",
+  "assessment_names": ["correctness", "safety"],
+  "metrics": {
+    "correctness/mean": 0.5,
+    "correctness/error_count": 1,
+    "predict_error_count": 1,
+    "safety/mean": 1.0
+  },
+  "rows": [
+    {
+      "trace_id": "tr-001",
+      "inputs": {"question": "synthetic customer question"},
+      "outputs": "synthetic assistant response",
+      "assessments": [
+        {
+          "assessment_id": "assessment-001",
+          "assessment_name": "correctness",
+          "valid": true,
+          "rationale": "private rationale from a reviewer",
+          "metadata": {"mlflow.assessment.sourceRunId": "run-eval-01"},
+          "feedback": {"value": true}
+        },
+        {
+          "assessment_id": "assessment-002",
+          "assessment_name": "safety",
+          "valid": true,
+          "metadata": {"mlflow.assessment.sourceRunId": "run-eval-01"},
+          "feedback": {"value": "yes"}
+        }
+      ]
+    },
+    {
+      "trace_id": "tr-002",
+      "inputs": {"question": "another synthetic question"},
+      "outputs": null,
+      "assessments": [
+        {
+          "assessment_id": "assessment-003",
+          "assessment_name": "correctness",
+          "valid": true,
+          "rationale": "private rationale with no score",
+          "metadata": {"mlflow.assessment.sourceRunId": "run-eval-01"},
+          "feedback": {
+            "error": {
+              "error_code": "JUDGE_TIMEOUT",
+              "error_message": "judge timeout contains a secret"
+            }
+          }
+        },
+        {
+          "assessment_id": "assessment-old",
+          "assessment_name": "safety",
+          "valid": true,
+          "metadata": {"mlflow.assessment.sourceRunId": "prior-run"},
+          "feedback": {"value": "yes"}
+        }
+      ]
+    },
+    {
+      "trace_id": "tr-003",
+      "inputs": {"question": "synthetic question with prediction error"},
+      "outputs": null,
+      "assessments": []
+    },
+    {
+      "trace_id": "tr-004",
+      "inputs": {"question": "synthetic overridden score"},
+      "outputs": "synthetic answer",
+      "assessments": [
+        {
+          "assessment_id": "assessment-004",
+          "assessment_name": "correctness",
+          "valid": false,
+          "metadata": {"mlflow.assessment.sourceRunId": "run-eval-01"},
+          "feedback": {"value": false}
+        },
+        {
+          "assessment_id": "assessment-005",
+          "assessment_name": "safety",
+          "valid": true,
+          "metadata": {"mlflow.assessment.sourceRunId": "run-eval-01"},
+          "feedback": {}
+        }
+      ]
+    }
+  ]
+}

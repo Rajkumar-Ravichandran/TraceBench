@@ -480,6 +480,12 @@ attributes include
 failures on child `claude_code.tool.execution` spans. Claude Code tracing is beta and off by
 default; tool names and other details can be redacted or gated by exporter settings.
 
+For row-by-row coverage from a saved `mlflow.genai.evaluate()` result, export `result.result_df`
+with the MLflow assessment metadata and use `tracebench mlflow-evaluation-import`. The report
+keeps scorer errors and missing feedback visible, and omits inputs, outputs, spans, rationales,
+and error messages. It does not infer scorer pass rules. See
+[integrations/MLFLOW_EVALUATION_RESULT.md](integrations/MLFLOW_EVALUATION_RESULT.md).
+
 TraceBench can summarize OTLP JSON `resourceLogs` that contain the development-status
 `gen_ai.evaluation.result` event. This reads saved results only. It does not call an evaluator or
 agent. The report groups numeric scores and labels by evaluation name and keeps optional trace,
