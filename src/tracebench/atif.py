@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
+import math
 import re
+import tarfile
+import zlib
 from datetime import UTC, datetime
-from pathlib import Path
+from io import BytesIO
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from .errors import InputError
@@ -17,6 +22,8 @@ from .jsonutil import (
     reject_duplicate_keys,
 )
 from .otel import MAX_INPUT_BYTES, Span, Trace
+
+MAX_ARCHIVE_ENTRIES = 10_000
 
 _TIMESTAMP = re.compile(
     r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:\d{2})$"
@@ -120,17 +127,138 @@ def _validate_manifest(meta: dict[str, Any], records: list[dict[str, Any]]) -> N
                 )
 
 
-def _load_records(path: Path) -> list[dict[str, Any]]:
+def _read_bounded(stream: Any) -> bytes:
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = stream.read(min(64 * 1024, MAX_INPUT_BYTES - total + 1))
+        if not chunk:
+            return b"".join(chunks)
+        total += len(chunk)
+        if total > MAX_INPUT_BYTES:
+            raise InputError(
+                f"ATIF file exceeds the {MAX_INPUT_BYTES}-byte input limit after decompression"
+            )
+        chunks.append(chunk)
+
+
+def _read_zstd(path: Path) -> bytes:
+    try:
+        from compression import zstd
+    except ImportError:
+        try:
+            import zstandard
+        except ImportError as exc:
+            raise InputError(
+                "Zstandard ATIF input requires Python 3.14+ or the 'zstd' extra"
+            ) from exc
+        window_kib = math.ceil(MAX_INPUT_BYTES / 1024)
+        try:
+            with (
+                path.open("rb") as source,
+                zstandard.ZstdDecompressor(max_window_size=window_kib).stream_reader(
+                    source
+                ) as stream,
+            ):
+                return _read_bounded(stream)
+        except Exception as exc:
+            if isinstance(exc, InputError):
+                raise
+            raise InputError(f"cannot decompress ATIF file: {path}") from exc
+
+    max_window_log = (MAX_INPUT_BYTES - 1).bit_length()
+    options = {
+        zstd.DecompressionParameter.window_log_max: max_window_log,
+    }
+    try:
+        with zstd.open(path, "rb", options=options) as stream:
+            return _read_bounded(stream)
+    except Exception as exc:
+        if isinstance(exc, InputError):
+            raise
+        raise InputError(f"cannot decompress ATIF file: {path}") from exc
+
+
+def _read_input_bytes(path: Path) -> bytes:
     try:
         if path.stat().st_size > MAX_INPUT_BYTES:
-            raise InputError(f"ATIF file exceeds the {MAX_INPUT_BYTES}-byte input limit")
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError as exc:
+            raise InputError(
+                f"ATIF file exceeds the {MAX_INPUT_BYTES}-byte input limit"
+            )
+        suffix = path.suffix.lower()
+        if suffix == ".gz":
+            with gzip.open(path, "rb") as stream:
+                return _read_bounded(stream)
+        if suffix == ".zst":
+            return _read_zstd(path)
+        with path.open("rb") as stream:
+            return _read_bounded(stream)
+    except InputError:
+        raise
+    except (OSError, EOFError, zlib.error, ValueError) as exc:
+        if path.suffix.lower() in {".gz", ".zst"}:
+            raise InputError(f"cannot decompress ATIF file: {path}") from exc
         raise InputError(f"cannot read ATIF file: {path}") from exc
+
+
+def _read_archive_document(raw: bytes, path: Path) -> bytes:
+    if not path.name.lower().endswith(".tar.zst"):
+        return raw
+    try:
+        with tarfile.open(fileobj=BytesIO(raw), mode="r|") as archive:
+            names: set[str] = set()
+            document: bytes | None = None
+            for index, member in enumerate(archive):
+                if index >= MAX_ARCHIVE_ENTRIES:
+                    raise InputError(
+                        f"ATIF archive exceeds the {MAX_ARCHIVE_ENTRIES}-entry limit"
+                    )
+                archive_path = PurePosixPath(member.name)
+                if (
+                    archive_path.is_absolute()
+                    or ".." in archive_path.parts
+                    or member.name.startswith("/")
+                ):
+                    raise InputError("ATIF archive contains an unsafe path")
+                if member.name in names:
+                    raise InputError("ATIF archive contains a duplicate path")
+                names.add(member.name)
+                if not member.isfile() and not member.isdir():
+                    raise InputError("ATIF archive contains a link or special file")
+                if getattr(member, "sparse", None):
+                    raise InputError("ATIF archive contains a sparse file")
+                if index == 0 and member.name != "atif.jsonl":
+                    raise InputError("ATIF archive must start with atif.jsonl")
+                if member.name == "atif.jsonl":
+                    if document is not None or not member.isfile():
+                        raise InputError(
+                            "ATIF archive needs one regular atif.jsonl file"
+                        )
+                    if member.size > MAX_INPUT_BYTES:
+                        raise InputError(
+                            f"ATIF file exceeds the {MAX_INPUT_BYTES}-byte input limit"
+                        )
+                    source = archive.extractfile(member)
+                    if source is None:
+                        raise InputError("ATIF archive atif.jsonl could not be read")
+                    with source:
+                        document = _read_bounded(source)
+            if document is None:
+                raise InputError("ATIF archive does not contain atif.jsonl")
+            return document
+    except InputError:
+        raise
+    except (OSError, EOFError, tarfile.TarError) as exc:
+        raise InputError(f"cannot read ATIF archive: {path}") from exc
+
+
+def _load_records(path: Path) -> list[dict[str, Any]]:
+    raw = _read_archive_document(_read_input_bytes(path), path)
+    try:
+        text = raw.decode("utf-8")
     except UnicodeError as exc:
         raise InputError(f"ATIF file is not valid UTF-8: {path}") from exc
-
-    return _parse_records(lines)
+    return _parse_records(text.splitlines())
 
 
 def _parse_records(lines: list[str]) -> list[dict[str, Any]]:

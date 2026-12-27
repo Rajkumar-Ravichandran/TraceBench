@@ -18,6 +18,7 @@ test = ["pytest>=8,<9"]
 atif = ["atif[pydantic]>=2.0.0rc1,<3"]
 tokenizer = ["tiktoken>=0.14,<1"]
 compression = ["ilogs==0.1.2"]
+zstd = ["zstandard>=0.26,<1"]
 headroom = ["headroom-ai>=0.1.0"]
 
 [project.scripts]

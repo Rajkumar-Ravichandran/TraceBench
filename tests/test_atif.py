@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import builtins
+import gzip
 import json
 import sys
+import tarfile
+from io import BytesIO
 from pathlib import Path
 
 import pytest
@@ -16,6 +20,123 @@ from tracebench.otel import Trace, load_trace_file
 
 EXAMPLE = Path(__file__).parents[1] / "examples" / "atif-v2-demo.jsonl"
 A2A_EXAMPLE = Path(__file__).parents[1] / "examples" / "atif-a2a-demo.jsonl"
+
+
+def _compressed_bytes(suffix: str, content: bytes) -> bytes:
+    if suffix == ".gz":
+        return gzip.compress(content)
+    try:
+        from compression import zstd
+    except ImportError:
+        zstandard = pytest.importorskip("zstandard")
+        return zstandard.ZstdCompressor().compress(content)
+    return zstd.compress(content)
+
+
+def _atif_archive_bytes(entries: list[tuple[str, bytes]]) -> bytes:
+    archive = BytesIO()
+    with tarfile.open(fileobj=archive, mode="w") as tar:
+        for name, content in entries:
+            info = tarfile.TarInfo(name)
+            info.size = len(content)
+            tar.addfile(info, BytesIO(content))
+    return _compressed_bytes(".zst", archive.getvalue())
+
+
+@pytest.mark.parametrize("suffix", [".gz", ".zst"])
+def test_reads_compressed_atif_with_the_same_trace_data(
+    tmp_path: Path, suffix: str
+) -> None:
+    compressed = tmp_path / f"run.atif.jsonl{suffix}"
+    compressed.write_bytes(_compressed_bytes(suffix, EXAMPLE.read_bytes()))
+
+    assert load_atif(compressed) == load_atif(EXAMPLE)
+
+
+def test_uses_optional_zstandard_when_stdlib_module_is_unavailable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("zstandard")
+    compressed = tmp_path / "run.atif.jsonl.zst"
+    compressed.write_bytes(_compressed_bytes(".zst", EXAMPLE.read_bytes()))
+    original_import = builtins.__import__
+
+    def import_without_stdlib_zstd(
+        name, globals=None, locals=None, fromlist=(), level=0
+    ):
+        if name == "compression" and "zstd" in fromlist:
+            raise ImportError("stdlib zstd is unavailable")
+        return original_import(name, globals, locals, fromlist, level)
+
+    monkeypatch.setattr(builtins, "__import__", import_without_stdlib_zstd)
+    assert load_atif(compressed) == load_atif(EXAMPLE)
+
+
+@pytest.mark.parametrize("suffix", [".gz", ".zst"])
+def test_compressed_atif_obeys_decompressed_size_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, suffix: str
+) -> None:
+    from tracebench import atif
+
+    monkeypatch.setattr(atif, "MAX_INPUT_BYTES", 1024)
+    compressed = tmp_path / f"oversized.atif.jsonl{suffix}"
+    compressed.write_bytes(_compressed_bytes(suffix, b"x" * 8192))
+
+    with pytest.raises(InputError, match="after decompression"):
+        load_atif(compressed)
+
+
+def test_rejects_corrupt_gzip_atif_input(tmp_path: Path) -> None:
+    compressed = tmp_path / "corrupt.atif.jsonl.gz"
+    compressed.write_bytes(b"not a gzip stream")
+
+    with pytest.raises(InputError, match="cannot decompress"):
+        load_atif(compressed)
+
+
+def test_reads_safe_atif_tar_zstd_archive(tmp_path: Path) -> None:
+    archived = tmp_path / "run.atif.tar.zst"
+    archived.write_bytes(
+        _atif_archive_bytes(
+            [
+                ("atif.jsonl", EXAMPLE.read_bytes()),
+                ("blobs/sha256/ab/example", b"unused blob"),
+            ]
+        )
+    )
+
+    assert load_atif(archived) == load_atif(EXAMPLE)
+
+
+@pytest.mark.parametrize("name", ["../escape", "/absolute"])
+def test_rejects_unsafe_atif_archive_paths(tmp_path: Path, name: str) -> None:
+    archived = tmp_path / "unsafe.atif.tar.zst"
+    archived.write_bytes(
+        _atif_archive_bytes(
+            [("atif.jsonl", EXAMPLE.read_bytes()), (name, b"unsafe")]
+        )
+    )
+
+    with pytest.raises(InputError, match="unsafe path"):
+        load_atif(archived)
+
+
+def test_rejects_atif_archive_links(tmp_path: Path) -> None:
+    archived = tmp_path / "link.atif.tar.zst"
+    buffer = BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w") as tar:
+        info = tarfile.TarInfo("atif.jsonl")
+        content = EXAMPLE.read_bytes()
+        info.size = len(content)
+        tar.addfile(info, BytesIO(content))
+        link = tarfile.TarInfo("blobs/link")
+        link.type = tarfile.SYMTYPE
+        link.linkname = "../../outside"
+        tar.addfile(link)
+    archived.write_bytes(_compressed_bytes(".zst", buffer.getvalue()))
+
+    with pytest.raises(InputError, match="link or special file"):
+        load_atif(archived)
 
 
 def test_reads_consolidated_trajectories_and_preserves_branch_identity() -> None:

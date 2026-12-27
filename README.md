@@ -116,7 +116,7 @@ The benchmark file contains source text, changed line ranges, and defect labels.
 
 ### ATIF v2.0 trajectory input
 
-TraceBench also reads consolidated ATIF v2.x `.atif.jsonl` files. It creates one trace per trajectory and keeps retries and subagents separate. Root trajectory IDs map to suite case IDs by default. To use another case ID, set `trajectory.extensions["com.tracebench"].case_id`. Branches without this extension stay in the report's `trajectory_lineage` and do not count as unexpected test cases.
+TraceBench also reads consolidated ATIF v2.x `.atif.jsonl` files and `.atif.tar.zst` archives. It creates one trace per trajectory and keeps retries and subagents separate. Root trajectory IDs map to suite case IDs by default. To use another case ID, set `trajectory.extensions["com.tracebench"].case_id`. Branches without this extension stay in the report's `trajectory_lineage` and do not count as unexpected test cases. Archives need `atif.jsonl` as the first entry. TraceBench reads that file in memory. It does not extract files or hydrate blob references. It rejects unsafe paths and links. It also reads gzip (`.gz`) and Zstandard (`.zst`) wrappers. Decompressed content stays within the same 25 MiB input limit. Zstandard uses Python 3.14+ built-in support. On Python 3.13, install `tracebench[zstd]`.
 
 TraceBench can also read live ATIF v2 `.atif-e.jsonl` event logs when you install the official ATIF SDK extra:
 
