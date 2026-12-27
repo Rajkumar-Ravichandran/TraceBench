@@ -1,0 +1,53 @@
+{
+  "info": {
+    "trace_id": "tr-0123456789abcdef0123456789abcdef",
+    "state": "OK",
+    "assessments": [
+      {
+        "assessment_id": "assessment-human-001",
+        "assessment_name": "expected_answer",
+        "trace_id": "tr-0123456789abcdef0123456789abcdef",
+        "source": {
+          "source_type": "HUMAN",
+          "source_id": "reviewer-example"
+        },
+        "span_id": null,
+        "valid": true,
+        "expectation": {
+          "value": "The account is active."
+        }
+      },
+      {
+        "assessment_id": "assessment-judge-002",
+        "assessment_name": "helpfulness",
+        "trace_id": "tr-0123456789abcdef0123456789abcdef",
+        "source": {
+          "source_type": "LLM_JUDGE",
+          "source_id": "synthetic-judge"
+        },
+        "feedback": {
+          "value": 0.8
+        }
+      }
+    ]
+  },
+  "data": {
+    "spans": [
+      {
+        "trace_id": "ASNFZ4mrze8BI0VniavN7w==",
+        "span_id": "ERERERERERE=",
+        "parent_span_id": null,
+        "name": "account_lookup",
+        "kind": "SPAN_KIND_INTERNAL",
+        "start_time_unix_nano": 100,
+        "end_time_unix_nano": 200,
+        "status": {
+          "code": "STATUS_CODE_OK"
+        },
+        "attributes": {},
+        "events": [],
+        "links": []
+      }
+    ]
+  }
+}
