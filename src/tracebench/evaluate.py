@@ -451,6 +451,7 @@ _COST_ATTRIBUTE_DEFAULT = "agentbus.cost.usd"
 _COST_REDACTION_KEYS = frozenset({"agentbus.cost.usd", "tracebench.cost.usd", "total_cost_usd"})
 _INPUT_USAGE_REDACTION_KEYS = {
     _INPUT_TOKEN_ATTRIBUTE,
+    "atif.final_metrics.total_input_tokens",
     "total",
     "metrics",
     "input_usage",
@@ -458,6 +459,7 @@ _INPUT_USAGE_REDACTION_KEYS = {
 _OUTPUT_TOKEN_ATTRIBUTE = "gen_ai.usage.output_tokens"
 _OUTPUT_USAGE_REDACTION_KEYS = {
     _OUTPUT_TOKEN_ATTRIBUTE,
+    "atif.final_metrics.total_output_tokens",
     "total",
     "metrics",
     "output_usage",
@@ -495,6 +497,16 @@ def _trace_cost_usd(trace: Trace, attribute: str) -> dict[str, Any] | None:
 
 def _input_usage(trace: Trace) -> dict[str, Any] | None:
     """Summarize provider-reported input tokens without guessing missing spans."""
+    if trace.source_format == "atif-v2" and trace.atif_final_input_tokens is not None:
+        return {
+            "attribute": "atif.final_metrics.total_input_tokens",
+            "measurement_scope": "trajectory",
+            "reported_measurements": 1,
+            "reported_spans": 0,
+            "missing_model_spans": 0,
+            "valid": True,
+            "total": trace.atif_final_input_tokens,
+        }
     values = [
         span.attributes[_INPUT_TOKEN_ATTRIBUTE]
         for span in trace.spans
@@ -528,6 +540,16 @@ def _output_usage_is_redacted(redact_keys: tuple[str, ...]) -> bool:
 
 def _output_usage(trace: Trace) -> dict[str, Any] | None:
     """Summarize provider-reported output tokens without guessing missing spans."""
+    if trace.source_format == "atif-v2" and trace.atif_final_output_tokens is not None:
+        return {
+            "attribute": "atif.final_metrics.total_output_tokens",
+            "measurement_scope": "trajectory",
+            "reported_measurements": 1,
+            "reported_spans": 0,
+            "missing_model_spans": 0,
+            "valid": True,
+            "total": trace.atif_final_output_tokens,
+        }
     values = [
         span.attributes[_OUTPUT_TOKEN_ATTRIBUTE]
         for span in trace.spans
@@ -1259,7 +1281,7 @@ def _score_assertion(
             f"reported input tokens {actual} {'are within' if passed else 'exceed'} limit of {limit}",
             actual=actual,
             limit=limit,
-            attribute=_INPUT_TOKEN_ATTRIBUTE,
+            attribute=usage["attribute"],
         )
     if kind == "max_output_tokens":
         if _output_usage_is_redacted(redact_keys):
@@ -1278,7 +1300,7 @@ def _score_assertion(
             f"reported output tokens {actual} {'are within' if passed else 'exceed'} limit of {limit}",
             actual=actual,
             limit=limit,
-            attribute=_OUTPUT_TOKEN_ATTRIBUTE,
+            attribute=usage["attribute"],
         )
     if kind == "max_total_cost_usd":
         attribute = assertion.get("attribute", _COST_ATTRIBUTE_DEFAULT)

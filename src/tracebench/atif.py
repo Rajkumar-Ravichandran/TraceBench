@@ -576,6 +576,21 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
         parent_trajectory_id = trajectory.get("parent_trajectory_id")
         case_id = explicit_case_id or (trajectory_id if parent_trajectory_id is None else None)
 
+        final_metrics = trajectory.get("final_metrics")
+        if final_metrics is not None and not isinstance(final_metrics, dict):
+            raise InputError(f"ATIF trajectory {trajectory_id!r} final_metrics must be an object")
+        final_metrics = final_metrics or {}
+        final_input_tokens = final_metrics.get("total_input_tokens")
+        final_output_tokens = final_metrics.get("total_output_tokens")
+        for label, count in (
+            ("total_input_tokens", final_input_tokens),
+            ("total_output_tokens", final_output_tokens),
+        ):
+            if count is not None and (type(count) is not int or not 0 <= count < 2**63):
+                raise InputError(
+                    f"ATIF trajectory {trajectory_id!r} final_metrics.{label} must be a non-negative integer"
+                )
+
         agent = trajectory["agent"]
         agent_attributes: dict[str, Any] = {}
         agent_name = agent.get("name")
@@ -827,5 +842,7 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
                 trajectory.get("status") if isinstance(trajectory.get("status"), str) else None
             ),
             parent_steps_excluded=trajectory.get("parent_steps_excluded"),
+            atif_final_input_tokens=final_input_tokens,
+            atif_final_output_tokens=final_output_tokens,
         ))
     return traces

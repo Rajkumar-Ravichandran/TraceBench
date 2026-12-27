@@ -150,7 +150,7 @@ tracebench score --suite examples/atif-compaction-suite.json \
   --json-out output/atif-compaction-report.json
 ```
 
-The reader checks populated manifest fields, trajectory-before-step ordering, and ascending step IDs. Timing checks return `not_evaluable` when ATIF omits a step or action start or end time. TraceBench does not infer timing or download external output blobs. This adapter maps the ATIF fields used by TraceBench; it is not a full ATIF conformance validator.
+The reader checks populated manifest fields, trajectory-before-step ordering, and ascending step IDs. Token-budget checks use `trajectory.final_metrics.total_input_tokens` and `total_output_tokens` when present. These ATIF trajectory totals include metrics from steps and tool actions, so TraceBench does not add step totals a second time. When a final total is absent, TraceBench uses its existing span-level measurements. Timing checks return `not_evaluable` when ATIF omits a step or action start or end time. TraceBench does not infer timing or download external output blobs. This adapter maps the ATIF fields used by TraceBench; it is not a full ATIF conformance validator.
 
 ### NVIDIA NOCA task event input
 
