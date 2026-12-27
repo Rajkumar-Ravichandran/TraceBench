@@ -22,15 +22,27 @@ EXAMPLE = Path(__file__).parents[1] / "examples" / "atif-v2-demo.jsonl"
 A2A_EXAMPLE = Path(__file__).parents[1] / "examples" / "atif-a2a-demo.jsonl"
 
 
-def _compressed_bytes(suffix: str, content: bytes) -> bytes:
+def _compressed_bytes(
+    suffix: str, content: bytes, *, zstd_window_log: int | None = None
+) -> bytes:
     if suffix == ".gz":
         return gzip.compress(content)
     try:
         from compression import zstd
     except ImportError:
         zstandard = pytest.importorskip("zstandard")
-        return zstandard.ZstdCompressor().compress(content)
-    return zstd.compress(content)
+        if zstd_window_log is None:
+            compressor = zstandard.ZstdCompressor()
+        else:
+            parameters = zstandard.ZstdCompressionParameters.from_level(
+                3, window_log=zstd_window_log
+            )
+            compressor = zstandard.ZstdCompressor(compression_params=parameters)
+        return compressor.compress(content)
+    if zstd_window_log is None:
+        return zstd.compress(content)
+    options = {zstd.CompressionParameter.window_log: zstd_window_log}
+    return zstd.compress(content, options=options)
 
 
 def _atif_archive_bytes(entries: list[tuple[str, bytes]]) -> bytes:
@@ -78,9 +90,18 @@ def test_compressed_atif_obeys_decompressed_size_limit(
 ) -> None:
     from tracebench import atif
 
-    monkeypatch.setattr(atif, "MAX_INPUT_BYTES", 1024)
+    # Keep the decoder window at its supported minimum while testing the
+    # separate decompressed-output limit.
+    input_limit = 1024 * 1024
+    monkeypatch.setattr(atif, "MAX_INPUT_BYTES", input_limit)
     compressed = tmp_path / f"oversized.atif.jsonl{suffix}"
-    compressed.write_bytes(_compressed_bytes(suffix, b"x" * 8192))
+    compressed.write_bytes(
+        _compressed_bytes(
+            suffix,
+            b"x" * (input_limit + 8192),
+            zstd_window_log=10 if suffix == ".zst" else None,
+        )
+    )
 
     with pytest.raises(InputError, match="after decompression"):
         load_atif(compressed)
