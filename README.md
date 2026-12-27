@@ -547,9 +547,21 @@ tracebench context-mode-report /tmp/context-mode-benchmark.json \
   --html-out output/context-mode-comparison.html
 ```
 
+To compare two exports with descriptive 95% intervals, pass both files and an explicit bootstrap draw count:
+
+```bash
+tracebench context-mode-report /tmp/context-mode-before.json \
+  --candidate /tmp/context-mode-after.json \
+  --bootstrap 2000 --seed 42 \
+  --json-out output/context-mode-delta.json \
+  --html-out output/context-mode-delta.html
+```
+
 The report shows per-group measurements, including the different metrics used by sandbox, retrieval, continuity, hook, and overhead cases. It calculates byte savings only for cases that report both raw and context bytes. It does not combine the different benchmark groups into one byte-saving score. The comparison excludes failed or changed-input cases. It suppresses time metric deltas when OS, platform, architecture, Node version, CPU, core count, or RAM differs or is missing. The report omits case IDs, titles, commands, fixture names, and source text. It reports the count of upstream quality misses but does not treat that field as an answer-quality score. This adapter does not rerun Context Mode or validate task success, semantic evidence, or safety. Use `context-benchmark` with explicit evidence and forbidden-content checks for those local evaluations.
 
 The adapter targets Context Mode aggregate export schema `1`. It validates repeated metric ranges and fixture hashes, rejects duplicate JSON keys and case IDs, and caps input size and case count. Its weighted byte total is a sum of per-case medians. It is not a pooled measurement across raw runs.
+
+Bootstrap intervals are opt-in and require at least 100 draws and two exports. TraceBench resamples matched cases within each group, then resamples baseline and candidate run measurements independently inside each selected case. The export does not identify paired runs. If an export omits raw samples, the adapter holds that case median fixed. The intervals therefore describe uncertainty in the selected cases and available repeated runs. They are not a significance test or proof of general performance. Set `--seed` to reproduce a report.
 
 **Sandbox + FTS strategy:** [context-sandbox-lab](https://github.com/Rajkumar-Ravichandran/context-sandbox-lab) publishes a commit-pinned [`tracebench-with-sandbox.json`](https://github.com/Rajkumar-Ravichandran/context-sandbox-lab/blob/e519ff1410695b86b3d38d04f4759ca29e5bf54e/data/benchmarks/tracebench-with-sandbox.json) file (adds `sandbox-fts` alongside the bundled strategies). Download it, then pass the local file path to TraceBench. See [integrations/CONTEXT_SANDBOX.md](integrations/CONTEXT_SANDBOX.md).
 

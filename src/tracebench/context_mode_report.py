@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import json
 import math
+import random
 import statistics
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,7 @@ from .jsonutil import (
 
 MAX_INPUT_BYTES = 20 * 1024 * 1024
 MAX_CASES = 20_000
+MAX_BOOTSTRAP_RESAMPLE_OPERATIONS = 10_000_000
 
 
 def _number(value: Any, field: str, *, minimum: float = 0) -> float:
@@ -43,12 +45,44 @@ def _metric(value: Any, field: str) -> dict[str, Any]:
     if not minimum <= median <= maximum:
         raise InputError(f"{field} must satisfy min <= median <= max")
     samples = value.get("samples")
+    parsed_samples = None
     if samples is not None:
         if not isinstance(samples, list) or len(samples) != count:
             raise InputError(f"{field}.samples must contain exactly n measurements")
-        for index, sample in enumerate(samples, 1):
+        parsed_samples = [
             _number(sample, f"{field}.samples[{index}]")
-    return {"n": count, "median": median, "min": minimum, "max": maximum, "sigma": sigma}
+            for index, sample in enumerate(samples, 1)
+        ]
+    return {
+        "n": count,
+        "median": median,
+        "min": minimum,
+        "max": maximum,
+        "sigma": sigma,
+        "samples": parsed_samples,
+    }
+
+
+def _resampled_median(metric: dict[str, Any], rng: random.Random) -> float:
+    samples = metric["samples"]
+    if not samples:
+        return metric["median"]
+    return statistics.median(rng.choices(samples, k=len(samples)))
+
+
+def _percentile(values: list[float], fraction: float) -> float:
+    ordered = sorted(values)
+    position = (len(ordered) - 1) * fraction
+    lower = math.floor(position)
+    upper = math.ceil(position)
+    if lower == upper:
+        return ordered[lower]
+    weight = position - lower
+    return ordered[lower] * (1 - weight) + ordered[upper] * weight
+
+
+def _interval(values: list[float]) -> list[float]:
+    return [_percentile(values, 0.025), _percentile(values, 0.975)]
 
 
 def _fixture_signature(row: dict[str, Any], fixtures: dict[str, Any]) -> tuple[tuple[str, str], ...]:
@@ -224,8 +258,124 @@ def _summarize(cases: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def evaluate_context_mode_report(baseline_path: str | Path, candidate_path: str | Path | None = None) -> dict[str, Any]:
+def _bootstrap_comparison(
+    paired: list[tuple[dict[str, Any], dict[str, Any]]],
+    byte_pairs: list[tuple[dict[str, Any], dict[str, Any]]],
+    *,
+    timing_compatible: bool,
+    group_refs: dict[str, str],
+    draws: int,
+    seed: int,
+) -> dict[str, Any]:
+    rng = random.Random(seed)
+    metric_pairs: dict[tuple[str, str], list[tuple[dict[str, Any], dict[str, Any]]]] = {}
+    for first, second in paired:
+        if first["group"] != second["group"]:
+            continue
+        for metric_name in sorted(first["metrics"].keys() & second["metrics"].keys()):
+            if metric_name.endswith("_ms") and not timing_compatible:
+                continue
+            metric_pairs.setdefault((first["group"], metric_name), []).append((first, second))
+
+    metric_draws = {key: [] for key in metric_pairs}
+    byte_draws: dict[str, dict[str, list[float]]] = {}
+    byte_groups = sorted({first["group"] for first, _ in byte_pairs})
+    for group in byte_groups:
+        byte_draws[group] = {"delta": [], "relative": []}
+
+    resamples_per_iteration = 0
+    for (_, metric_name), rows in metric_pairs.items():
+        largest_run_sample_pair = max(
+            len(first["metrics"][metric_name]["samples"] or [])
+            + len(second["metrics"][metric_name]["samples"] or [])
+            for first, second in rows
+        )
+        resamples_per_iteration += len(rows) * (1 + largest_run_sample_pair)
+    for group in byte_groups:
+        rows = [(first, second) for first, second in byte_pairs if first["group"] == group]
+        largest_byte_sample_pair = max(
+            len(first["metrics"]["ctx_bytes"]["samples"] or [])
+            + len(second["metrics"]["ctx_bytes"]["samples"] or [])
+            for first, second in rows
+        )
+        resamples_per_iteration += len(rows) * (1 + largest_byte_sample_pair)
+    if draws * resamples_per_iteration > MAX_BOOTSTRAP_RESAMPLE_OPERATIONS:
+        raise InputError(
+            "bootstrap request exceeds the resampling limit; reduce draws or compare fewer cases"
+        )
+
+    for _ in range(draws):
+        for (group, metric_name), rows in metric_pairs.items():
+            sampled_rows = rng.choices(rows, k=len(rows))
+            deltas = [
+                _resampled_median(second["metrics"][metric_name], rng)
+                - _resampled_median(first["metrics"][metric_name], rng)
+                for first, second in sampled_rows
+            ]
+            metric_draws[(group, metric_name)].append(statistics.median(deltas))
+
+        for group in byte_groups:
+            rows = [(first, second) for first, second in byte_pairs if first["group"] == group]
+            sampled_rows = rng.choices(rows, k=len(rows))
+            baseline_total = sum(
+                _resampled_median(first["metrics"]["ctx_bytes"], rng)
+                for first, _ in sampled_rows
+            )
+            candidate_total = sum(
+                _resampled_median(second["metrics"]["ctx_bytes"], rng)
+                for _, second in sampled_rows
+            )
+            change = candidate_total - baseline_total
+            byte_draws[group]["delta"].append(change)
+            if baseline_total > 0:
+                byte_draws[group]["relative"].append(change / baseline_total)
+
+    return {
+        "method": (
+            "Hierarchical percentile bootstrap: resample matched cases within group, then "
+            "resample baseline and candidate run measurements independently within each case. "
+            "The exports do not identify paired runs. Metrics without raw samples hold their "
+            "published case median fixed."
+        ),
+        "draws": draws,
+        "seed": seed,
+        "metric_deltas_by_group": [
+            {
+                "group": group_refs[group],
+                "metric": metric_name,
+                "case_count": len(metric_pairs[(group, metric_name)]),
+                "interval_95": _interval(values),
+            }
+            for (group, metric_name), values in sorted(metric_draws.items())
+        ],
+        "context_bytes_change_by_group": [
+            {
+                "group": group_refs[group],
+                "case_count": len([first for first, _ in byte_pairs if first["group"] == group]),
+                "absolute_delta_interval_95": _interval(values["delta"]),
+                "relative_change_interval_95": _interval(values["relative"]) if values["relative"] else None,
+            }
+            for group, values in sorted(byte_draws.items())
+        ],
+    }
+
+
+def evaluate_context_mode_report(
+    baseline_path: str | Path,
+    candidate_path: str | Path | None = None,
+    *,
+    bootstrap_draws: int = 0,
+    seed: int = 42,
+) -> dict[str, Any]:
     """Summarize or compare Context Mode aggregate exports with fixture pairing."""
+    if isinstance(bootstrap_draws, bool) or not isinstance(bootstrap_draws, int) or bootstrap_draws < 0:
+        raise InputError("bootstrap draws must be a non-negative integer")
+    if bootstrap_draws and bootstrap_draws < 100:
+        raise InputError("bootstrap draws must be at least 100 when requested")
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise InputError("bootstrap seed must be an integer")
+    if bootstrap_draws and candidate_path is None:
+        raise InputError("Context Mode bootstrap requires a baseline and candidate comparison")
     baseline = _load(Path(baseline_path))
     report: dict[str, Any] = {
         "schema_version": 1,
@@ -313,6 +463,15 @@ def evaluate_context_mode_report(baseline_path: str | Path, candidate_path: str 
             for (group, metric_name), values in sorted(metric_changes.items())
         ],
     }
+    if bootstrap_draws:
+        report["comparison"]["bootstrap"] = _bootstrap_comparison(
+            paired,
+            byte_pairs,
+            timing_compatible=timing_compatible,
+            group_refs=comparison_group_refs,
+            draws=bootstrap_draws,
+            seed=seed,
+        )
     return report
 
 
@@ -348,6 +507,7 @@ def render_context_mode_html(report: dict[str, Any]) -> str:
         for row in summary["byte_saving_by_group"]
     )
     comparison_html = ""
+    bootstrap_html = ""
     if "comparison" in report:
         comparison = report["comparison"]
         changes = "".join(
@@ -374,6 +534,40 @@ def render_context_mode_html(report: dict[str, Any]) -> str:
             f'<thead><tr><th scope="col">Group</th><th scope="col">Cases</th><th scope="col">Byte change</th><th scope="col">Percent change</th></tr></thead>'
             f'<tbody>{byte_changes or no_byte_rows}</tbody></table></div></section>'
         )
+        if "bootstrap" in comparison:
+            bootstrap = comparison["bootstrap"]
+
+            def format_interval(values: list[float] | None, *, percent: bool = False) -> str:
+                if values is None:
+                    return "Not measured"
+                if percent:
+                    return f"{values[0]:+.1%} to {values[1]:+.1%}"
+                return f"{values[0]:+,.2f} to {values[1]:+,.2f}"
+
+            metric_intervals = "".join(
+                f'<tr><td>{html.escape(row["group"])}</td><td>{html.escape(row["metric"])}</td>'
+                f'<td>{row["case_count"]:,}</td><td>{format_interval(row["interval_95"])}</td></tr>'
+                for row in bootstrap["metric_deltas_by_group"]
+            )
+            byte_intervals = "".join(
+                f'<tr><td>{html.escape(row["group"])}</td><td>{row["case_count"]:,}</td>'
+                f'<td>{format_interval(row["absolute_delta_interval_95"])}</td>'
+                f'<td>{format_interval(row["relative_change_interval_95"], percent=True)}</td></tr>'
+                for row in bootstrap["context_bytes_change_by_group"]
+            )
+            bootstrap_html = (
+                '<section><h2>Descriptive bootstrap intervals</h2>'
+                f'<p>{html.escape(bootstrap["method"])} Draws: {bootstrap["draws"]:,}. Seed: {bootstrap["seed"]}.</p>'
+                '<p>These intervals describe this comparison. They are not a significance test or proof of general performance.</p>'
+                '<div class="table-wrap"><table><caption>Metric change percentile intervals, 95%</caption>'
+                '<thead><tr><th scope="col">Group</th><th scope="col">Metric</th><th scope="col">Cases</th>'
+                '<th scope="col">Interval</th></tr></thead>'
+                f'<tbody>{metric_intervals or "<tr><td colspan=\"4\">No compatible metrics</td></tr>"}</tbody></table></div>'
+                '<div class="table-wrap"><table><caption>Context byte change percentile intervals, 95%</caption>'
+                '<thead><tr><th scope="col">Group</th><th scope="col">Cases</th><th scope="col">Byte delta</th>'
+                '<th scope="col">Relative change</th></tr></thead>'
+                f'<tbody>{byte_intervals or "<tr><td colspan=\"4\">No compatible byte pairs</td></tr>"}</tbody></table></div></section>'
+            )
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Context Mode benchmark report</title><style>
@@ -386,7 +580,7 @@ caption{{text-align:left;font-weight:700;padding:.5rem 0}}th,td{{text-align:left
 @media(prefers-reduced-motion:reduce){{*{{scroll-behavior:auto!important}}}}
 </style></head><body><main><h1>Context Mode benchmark report</h1>
 <p>Offline summary of benchmark measurements. No case names or input content appear in this report.</p>
-<div class="cards">{card_html}</div>{comparison_html}
+<div class="cards">{card_html}</div>{comparison_html}{bootstrap_html}
 <section><h2>Byte reduction by group</h2><div class="table-wrap"><table><caption>Weighted over case medians within each benchmark group</caption>
 <thead><tr><th scope="col">Group</th><th scope="col">Cases</th><th scope="col">Byte saving</th><th scope="col">Negative-saving cases</th></tr></thead>
 <tbody>{byte_rows or '<tr><td colspan="4">No byte comparisons</td></tr>'}</tbody></table></div></section>

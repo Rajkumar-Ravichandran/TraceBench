@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -117,6 +118,122 @@ def test_reports_timing_delta_when_full_environment_matches(tmp_path):
     assert row["median_delta"] == 1
 
 
+def test_bootstrap_intervals_are_deterministic_and_use_repeated_samples(tmp_path):
+    baseline_case = _case("same", raw=[900, 1_000, 1_100], context=[400, 500, 600])
+    candidate_case = _case("same", raw=[900, 1_000, 1_100], context=[200, 300, 400])
+    candidate_case["metrics"]["hook_ms"] = _metric([13, 14, 15])
+    baseline = _write(tmp_path, _export([baseline_case]), "base.json")
+    candidate = _write(tmp_path, _export([candidate_case]), "candidate.json")
+
+    first = evaluate_context_mode_report(baseline, candidate, bootstrap_draws=300, seed=17)
+    second = evaluate_context_mode_report(baseline, candidate, bootstrap_draws=300, seed=17)
+    bootstrap = first["comparison"]["bootstrap"]
+    byte_interval = bootstrap["context_bytes_change_by_group"][0]
+    context_interval = next(
+        row for row in bootstrap["metric_deltas_by_group"] if row["metric"] == "ctx_bytes"
+    )
+
+    assert bootstrap == second["comparison"]["bootstrap"]
+    assert bootstrap["draws"] == 300
+    assert bootstrap["seed"] == 17
+    assert byte_interval["absolute_delta_interval_95"][0] <= -200
+    assert byte_interval["absolute_delta_interval_95"][1] >= -200
+    assert context_interval["interval_95"][0] <= -200
+    assert context_interval["interval_95"][1] >= -200
+    rendered = render_context_mode_html(first)
+    assert "Descriptive bootstrap intervals" in rendered
+    assert "Seed: 17" in rendered
+    assert "private-case-marker" not in json.dumps(first) + rendered
+    assert "not a significance test" in rendered
+
+
+def test_bootstrap_results_are_stable_across_python_hash_seeds(tmp_path):
+    baseline_case = _case("same", raw=[900, 1_000, 1_100], context=[400, 500, 600])
+    candidate_case = _case("same", raw=[900, 1_000, 1_100], context=[200, 300, 400])
+    baseline = _write(tmp_path, _export([baseline_case]), "base.json")
+    candidate = _write(tmp_path, _export([candidate_case]), "candidate.json")
+    reports = []
+
+    for hash_seed in ("1", "8675309"):
+        output = tmp_path / f"report-{hash_seed}.json"
+        env = os.environ.copy()
+        env["PYTHONHASHSEED"] = hash_seed
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "tracebench",
+                "context-mode-report",
+                str(baseline),
+                "--candidate",
+                str(candidate),
+                "--bootstrap",
+                "300",
+                "--seed",
+                "17",
+                "--json-out",
+                str(output),
+            ],
+            cwd=ROOT,
+            env=env,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        reports.append(json.loads(output.read_text())["comparison"]["bootstrap"])
+
+    assert reports[0] == reports[1]
+
+
+def test_bootstrap_uses_case_variation_when_raw_run_samples_are_unavailable(tmp_path):
+    first_case = _case("first", context=[400, 500, 600])
+    second_case = _case("second", context=[800, 900, 1_000], digest="b" * 64)
+    candidate_first = _case("first", context=[200, 300, 400])
+    candidate_second = _case("second", context=[700, 800, 900], digest="b" * 64)
+    for case in (first_case, second_case, candidate_first, candidate_second):
+        for metric in case["metrics"].values():
+            metric.pop("samples")
+    baseline = _write(tmp_path, _export([first_case, second_case]), "base.json")
+    candidate = _write(tmp_path, _export([candidate_first, candidate_second]), "candidate.json")
+
+    report = evaluate_context_mode_report(baseline, candidate, bootstrap_draws=200)
+    interval = report["comparison"]["bootstrap"]["metric_deltas_by_group"]
+    context = next(row for row in interval if row["metric"] == "ctx_bytes")
+    assert context["case_count"] == 2
+    assert context["interval_95"][0] <= context["interval_95"][1]
+
+
+@pytest.mark.parametrize(
+    "kwargs, message",
+    [
+        ({"bootstrap_draws": 99}, "at least 100"),
+        ({"bootstrap_draws": True}, "non-negative integer"),
+        ({"seed": True}, "seed must be an integer"),
+    ],
+)
+def test_rejects_invalid_bootstrap_options(tmp_path, kwargs, message):
+    baseline = _write(tmp_path, _export([_case("case")]), "base.json")
+    candidate = _write(tmp_path, _export([_case("case")]), "candidate.json")
+    with pytest.raises(InputError, match=message):
+        evaluate_context_mode_report(baseline, candidate, **kwargs)
+
+
+def test_bootstrap_requires_candidate_export(tmp_path):
+    baseline = _write(tmp_path, _export([_case("case")]), "base.json")
+    with pytest.raises(InputError, match="requires a baseline and candidate"):
+        evaluate_context_mode_report(baseline, bootstrap_draws=100)
+
+
+def test_bootstrap_rejects_workload_above_resampling_limit(tmp_path, monkeypatch):
+    baseline = _write(tmp_path, _export([_case("same")]), "base.json")
+    candidate = _write(tmp_path, _export([_case("same")]), "candidate.json")
+    monkeypatch.setattr("tracebench.context_mode_report.MAX_BOOTSTRAP_RESAMPLE_OPERATIONS", 1)
+
+    with pytest.raises(InputError, match="exceeds the resampling limit"):
+        evaluate_context_mode_report(baseline, candidate, bootstrap_draws=100)
+
+
 def test_savings_can_be_negative_and_failed_cases_are_not_in_byte_totals(tmp_path):
     expensive = _case("expensive", raw=[100] * 3, context=[150] * 3)
     failed = _case("failed")
@@ -151,13 +268,17 @@ def test_rejects_duplicate_json_keys(tmp_path):
 
 def test_cli_writes_json_and_html_reports(tmp_path):
     source = _write(tmp_path, _export([_case("private-case-marker")]), "benchmark.json")
+    candidate = _write(tmp_path, _export([_case("private-case-marker", context=[100, 110, 120])]), "candidate.json")
     json_out = tmp_path / "report.json"
     html_out = tmp_path / "report.html"
     result = subprocess.run(
         [sys.executable, "-m", "tracebench", "context-mode-report", str(source),
+         "--candidate", str(candidate), "--bootstrap", "100", "--seed", "3",
          "--json-out", str(json_out), "--html-out", str(html_out)],
         cwd=ROOT, check=False, capture_output=True, text=True,
     )
     assert result.returncode == 0, result.stderr
     assert json.loads(json_out.read_text())["summary"]["case_count"] == 1
+    assert json.loads(result.stdout)["comparison"]["bootstrap_draws"] == 100
     assert "Context Mode benchmark report" in html_out.read_text()
+    assert "Descriptive bootstrap intervals" in html_out.read_text()

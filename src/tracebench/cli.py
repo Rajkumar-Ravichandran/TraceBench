@@ -1666,6 +1666,14 @@ def _parser() -> argparse.ArgumentParser:
     context_mode_report.add_argument("--candidate", type=Path)
     context_mode_report.add_argument("--json-out", type=Path)
     context_mode_report.add_argument("--html-out", type=Path)
+    context_mode_report.add_argument(
+        "--bootstrap",
+        type=int,
+        default=0,
+        metavar="DRAWS",
+        help="add descriptive 95% hierarchical bootstrap intervals (minimum 100 draws)",
+    )
+    context_mode_report.add_argument("--seed", type=int, default=42, help="bootstrap random seed")
     retrieval_benchmark.add_argument("--json-out", type=Path)
     retrieval_benchmark.add_argument("--html-out", type=Path)
     retrieval_benchmark.add_argument(
@@ -6964,7 +6972,12 @@ def main(argv: list[str] | None = None) -> int:
             if args.candidate:
                 inputs["candidate benchmark"] = args.candidate
             _validate_output_paths(args.json_out, args.html_out, None, inputs)
-            report = evaluate_context_mode_report(args.baseline, args.candidate)
+            report = evaluate_context_mode_report(
+                args.baseline,
+                args.candidate,
+                bootstrap_draws=args.bootstrap,
+                seed=args.seed,
+            )
             if args.json_out:
                 try:
                     write_json(report, args.json_out)
@@ -6987,6 +7000,7 @@ def main(argv: list[str] | None = None) -> int:
                     "matched_cases": report["comparison"]["matched_cases"],
                     "incompatible_shared_case_count": report["comparison"]["incompatible_shared_case_count"],
                     "timing_comparable_environment": report["comparison"]["timing_comparable_environment"],
+                    "bootstrap_draws": report["comparison"].get("bootstrap", {}).get("draws"),
                 },
             }, sort_keys=True))
             return 0
