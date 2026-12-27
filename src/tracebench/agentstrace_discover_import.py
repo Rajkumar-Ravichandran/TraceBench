@@ -102,7 +102,6 @@ def relai_audit_from_agentstrace_summary(report: dict[str, Any]) -> dict[str, An
     for row in validated["dimensions"]:
         if not row["fails_gate"]:
             continue
-        gap = f"{row['status']}_{row['name']}"
         findings.append({
             "id": f"as_{row['name']}_{row['status']}"[:80],
             "kind": "risk",

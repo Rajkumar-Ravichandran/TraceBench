@@ -7,7 +7,6 @@ from pathlib import Path
 
 from tracebench.cli import main
 from tracebench.evalview_discover_import import (
-    load_evalview_portable_diff,
     relai_audit_from_evalview_diff,
 )
 
