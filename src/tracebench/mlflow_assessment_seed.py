@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 from pathlib import Path
 from typing import Any
@@ -46,7 +47,11 @@ def _provenance(assessment: dict[str, Any]) -> dict[str, Any]:
 
 
 def _assessment_row(
-    trace_id: str, trace_index: int, index: int, assessment: Any
+    trace_id: str,
+    trace_index: int,
+    index: int,
+    assessment: Any,
+    overridden_assessment_ids: set[str],
 ) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
     if not isinstance(assessment, dict):
         return None, {
@@ -177,13 +182,20 @@ def _assessment_row(
 
     kind = kind_fields[0]
     payload = assessment[kind]
-    if assessment.get("valid") is False and kind == "expectation":
+    if kind == "expectation" and (
+        assessment.get("valid") is False or identity in overridden_assessment_ids
+    ):
+        reason = (
+            "MLflow marks this expectation invalid, so it was not used as a candidate"
+            if assessment.get("valid") is False
+            else "another assessment references this expectation in its overrides field"
+        )
         return None, {
             "classification": "superseded_expectation",
             "trace_id": trace_id,
             "assessment_index": index,
             "provenance": provenance,
-            "reason": "MLflow marks this expectation invalid, so it was not used as a candidate",
+            "reason": reason,
         }
     if not isinstance(payload, dict):
         return None, {
@@ -299,8 +311,13 @@ def _assessment_row(
     }, None
 
 
-def mlflow_assessments_to_seed(path: str | Path) -> dict[str, Any]:
-    """Read an MLflow JSON/JSONL export and return a deterministic review artifact."""
+def mlflow_assessments_to_seed(
+    path: str | Path, *, include_source_traces: bool = False
+) -> dict[str, Any]:
+    """Read MLflow JSON/JSONL and return a deterministic review artifact.
+
+    Full span content is omitted unless ``include_source_traces`` is true.
+    """
     source = Path(path)
     text = _read(source)
     try:
@@ -342,16 +359,37 @@ def mlflow_assessments_to_seed(path: str | Path) -> dict[str, Any]:
                 f"MLflow trace {trace_index}.info.assessments must be an array"
             )
         if assessments:
-            source_traces.append(
-                {
-                    "trace_id": trace_id,
-                    "trace_index": trace_index,
-                    "trace": document,
-                }
-            )
+            source_reference: dict[str, Any] = {
+                "trace_id": trace_id,
+                "trace_index": trace_index,
+                "trace_sha256": hashlib.sha256(
+                    json.dumps(
+                        document,
+                        sort_keys=True,
+                        separators=(",", ":"),
+                        ensure_ascii=False,
+                        allow_nan=False,
+                    ).encode("utf-8")
+                ).hexdigest(),
+            }
+            if include_source_traces:
+                source_reference["trace"] = document
+            source_traces.append(source_reference)
+        overridden_assessment_ids = {
+            assessment["overrides"]
+            for assessment in assessments
+            if isinstance(assessment, dict)
+            and assessment.get("trace_id") in (None, trace_id)
+            and isinstance(assessment.get("overrides"), str)
+            and assessment["overrides"].strip()
+        }
         for assessment_index, assessment in enumerate(assessments):
             case, review_item = _assessment_row(
-                trace_id, trace_index, assessment_index, assessment
+                trace_id,
+                trace_index,
+                assessment_index,
+                assessment,
+                overridden_assessment_ids,
             )
             if case is not None:
                 cases.append(case)
@@ -365,6 +403,7 @@ def mlflow_assessments_to_seed(path: str | Path) -> dict[str, Any]:
         "source_format": "mlflow_trace_export",
         "trace_count": trace_count,
         "source_trace_count": len(source_traces),
+        "source_traces_included": include_source_traces,
         "case_count": len(cases),
         "review_item_count": len(review_items),
         "cases": cases,

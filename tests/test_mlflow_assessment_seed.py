@@ -62,7 +62,11 @@ def test_expectation_becomes_review_only_candidate_with_provenance(
 
     assert seed["case_count"] == 1
     assert seed["source_trace_count"] == 1
-    assert seed["source_traces"][0]["trace"]["info"]["trace_id"] == TRACE_ID
+    source_reference = seed["source_traces"][0]
+    assert source_reference["trace_id"] == TRACE_ID
+    assert len(source_reference["trace_sha256"]) == 64
+    assert "trace" not in source_reference
+    assert seed["source_traces_included"] is False
     case = seed["cases"][0]
     assert case["source"]["trace_id"] == TRACE_ID
     assert case["source"]["assessment"]["assessment_id"] == "asmt-1"
@@ -153,6 +157,60 @@ def test_invalid_overridden_expectation_is_excluded_with_provenance(
     assert seed["cases"] == []
     assert seed["review_items"][0]["classification"] == "superseded_expectation"
     assert seed["review_items"][0]["provenance"]["overrides"] == "new-expectation"
+
+
+def test_override_link_excludes_old_expectation_even_if_valid_flag_is_stale(
+    tmp_path: Path,
+) -> None:
+    seed = mlflow_assessments_to_seed(
+        _write(
+            tmp_path,
+            _trace(
+                [
+                    {
+                        "assessment_id": "old-expectation",
+                        "assessment_name": "expected_answer",
+                        "source": {"source_type": "HUMAN"},
+                        "valid": True,
+                        "expectation": {"value": "old"},
+                    },
+                    {
+                        "assessment_id": "new-expectation",
+                        "assessment_name": "expected_answer",
+                        "source": {"source_type": "HUMAN"},
+                        "overrides": "old-expectation",
+                        "expectation": {"value": "new"},
+                    },
+                ]
+            ),
+        )
+    )
+
+    assert [case["candidate_expected_value"]["value"] for case in seed["cases"]] == [
+        "new"
+    ]
+    assert seed["review_items"][0]["classification"] == "superseded_expectation"
+    assert "overrides field" in seed["review_items"][0]["reason"]
+
+
+def test_full_source_traces_require_explicit_opt_in(tmp_path: Path) -> None:
+    source = _write(
+        tmp_path,
+        _trace(
+            [
+                {
+                    "assessment_name": "expected_answer",
+                    "source": {"source_type": "HUMAN"},
+                    "expectation": {"value": "safe"},
+                }
+            ]
+        ),
+    )
+
+    seed = mlflow_assessments_to_seed(source, include_source_traces=True)
+
+    assert seed["source_traces_included"] is True
+    assert seed["source_traces"][0]["trace"]["info"]["trace_id"] == TRACE_ID
 
 
 @pytest.mark.parametrize(
@@ -289,6 +347,7 @@ def test_cli_writes_seed_and_blocks_input_overwrite(tmp_path: Path, capsys) -> N
     assert main(["mlflow-assessment-seed", str(source), "--json-out", str(output)]) == 0
     written = json.loads(output.read_text(encoding="utf-8"))
     assert written["case_count"] == 1
+    assert written["source_traces_included"] is False
     assert (
         written["cases"][0]["candidate_expected_value"]["value"]["token"]
         == "keep-this-literal-value"
@@ -297,6 +356,23 @@ def test_cli_writes_seed_and_blocks_input_overwrite(tmp_path: Path, capsys) -> N
 
     assert main(["mlflow-assessment-seed", str(source), "--json-out", str(source)]) == 2
     assert "would overwrite input" in capsys.readouterr().err
+
+    full_output = tmp_path / "seed-with-traces.json"
+    assert (
+        main(
+            [
+                "mlflow-assessment-seed",
+                str(source),
+                "--json-out",
+                str(full_output),
+                "--include-source-traces",
+            ]
+        )
+        == 0
+    )
+    full_written = json.loads(full_output.read_text(encoding="utf-8"))
+    assert full_written["source_traces_included"] is True
+    assert full_written["source_traces"][0]["trace"]["info"]["trace_id"] == TRACE_ID
 
 
 def test_assessments_field_must_be_an_array(tmp_path: Path) -> None:

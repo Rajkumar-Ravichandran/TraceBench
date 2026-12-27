@@ -468,8 +468,10 @@ and recorded timestamps. It does not need the MLflow package or a tracking serve
 details. To turn per-trace MLflow assessments into a review-only seed artifact, use
 `tracebench mlflow-assessment-seed input.jsonl --json-out output/assessment-seed.json`.
 Expectation values remain unapproved candidates. Feedback is classified separately and is never
-promoted to an expected result. See the integration guide for the schema and review rules. All JSON
-inputs have a 128-level nesting limit to keep parsing predictable across Python
+promoted to an expected result. Full source spans are omitted by default. Add
+`--include-source-traces` only when you need them in the artifact. See the integration guide for
+the schema and review rules. All JSON inputs have a 128-level nesting limit to keep parsing
+predictable across Python
 versions. The OTLP reader normalizes trace/span IDs, parent IDs, nanosecond timestamps, resource
 and instrumentation-scope attributes, span attributes, events, links, and status. Common tool-name
 attributes include

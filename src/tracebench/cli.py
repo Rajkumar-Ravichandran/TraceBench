@@ -757,6 +757,11 @@ def _parser() -> argparse.ArgumentParser:
     )
     mlflow_assessment_seed.add_argument("traces", type=Path)
     mlflow_assessment_seed.add_argument("--json-out", type=Path, required=True)
+    mlflow_assessment_seed.add_argument(
+        "--include-source-traces",
+        action="store_true",
+        help="include complete source spans in the output (may contain private data)",
+    )
 
     laminar_discover = commands.add_parser(
         "laminar-discover-import",
@@ -3735,7 +3740,10 @@ def main(argv: list[str] | None = None) -> int:
             from .mlflow_assessment_seed import mlflow_assessments_to_seed
 
             _validate_output_paths(args.json_out, None, None, {"traces": args.traces})
-            payload = mlflow_assessments_to_seed(args.traces)
+            payload = mlflow_assessments_to_seed(
+                args.traces,
+                include_source_traces=args.include_source_traces,
+            )
             try:
                 write_atomic(
                     args.json_out,
