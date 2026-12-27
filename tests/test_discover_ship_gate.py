@@ -16,6 +16,7 @@ AUTOFA_KGA = ROOT / "examples" / "autofa" / "kga-skillevaluator-tier1-sketch.jso
 CHARTSCOPE_ABSTAIN = ROOT / "examples" / "abstain" / "chartscope-gemma-sketch.json"
 FEED_HEALTH_RELAI = ROOT / "examples" / "feed-health" / "sketch-relai-audit.json"
 DSAL = ROOT.parent / "ds-decision-agents"
+DSAL_RECEIPT_MODULE = DSAL / "src" / "dsal" / "relai_discover_ship_receipt.py"
 
 
 class DiscoverShipGateTests(unittest.TestCase):
@@ -108,14 +109,16 @@ class DiscoverShipGateTests(unittest.TestCase):
             )
             self.assertEqual(main(["discover-ship-gate", str(discover)]), 0)
 
-    @unittest.skipUnless(DSAL.is_dir(), "ds-decision-agents sibling")
+    @unittest.skipUnless(
+        DSAL_RECEIPT_MODULE.is_file(), "ds-decision-agents receipt module"
+    )
     def test_parity_with_ds_decision_module(self) -> None:
         import importlib.util
         import sys
 
         spec = importlib.util.spec_from_file_location(
             "dsal_relai",
-            DSAL / "src" / "dsal" / "relai_discover_ship_receipt.py",
+            DSAL_RECEIPT_MODULE,
         )
         assert spec and spec.loader
         mod = importlib.util.module_from_spec(spec)
