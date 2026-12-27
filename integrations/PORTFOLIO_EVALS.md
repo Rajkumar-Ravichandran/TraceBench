@@ -92,6 +92,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | OpenLit OTel guardrails | [OPENLIT_DISCOVER.md](OPENLIT_DISCOVER.md) | `openlit-discover-import` (per-guardrail span coverage + pass-rate floor) |
 | OpenLLMetry GenAI eval spans | [OPENLLMETRY_DISCOVER.md](OPENLLMETRY_DISCOVER.md) | `openllmetry-discover-import` (per-instrumentation eval-attribute coverage) |
 | MLflow GenAI scorers | [MLFLOW_DISCOVER.md](MLFLOW_DISCOVER.md) | `mlflow-discover-import` (per-scorer assessment coverage + pass-rate floor) |
+| Saved MLflow GenAI evaluation rows | [MLFLOW_EVALUATION_RESULT.md](MLFLOW_EVALUATION_RESULT.md) | `mlflow-evaluation-import` (row-level score coverage, missing feedback, and scorer errors) |
 | Laminar eval suites | [LAMINAR_DISCOVER.md](LAMINAR_DISCOVER.md) | `laminar-discover-import` (per-case run coverage + pass-rate floor) |
 | Helicone gateway eval properties | [HELICONE_DISCOVER.md](HELICONE_DISCOVER.md) | `helicone-discover-import` (per-property request-log coverage + pass-rate floor) |
 | LiteLLM router deployments | [LITELLM_DISCOVER.md](LITELLM_DISCOVER.md) | `litellm-discover-import` (per-deployment request success coverage + rate floor) |

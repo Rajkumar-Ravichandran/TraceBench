@@ -763,6 +763,18 @@ def _parser() -> argparse.ArgumentParser:
         help="include complete source spans in the output (may contain private data)",
     )
 
+    mlflow_eval_result = commands.add_parser(
+        "mlflow-evaluation-import",
+        help="audit row-level feedback from a saved MLflow GenAI evaluation result",
+    )
+    mlflow_eval_result.add_argument("result", type=Path)
+    mlflow_eval_result.add_argument("--json-out", type=Path, required=True)
+    mlflow_eval_result.add_argument(
+        "--include-values",
+        action="store_true",
+        help="include raw scorer values, which may contain private text",
+    )
+
     laminar_discover = commands.add_parser(
         "laminar-discover-import",
         help="convert portable Laminar eval suite rollup JSON into RELAI discover audit",
@@ -3756,6 +3768,60 @@ def main(argv: list[str] | None = None) -> int:
                 "status": "ok",
                 "cases": payload["case_count"],
                 "review_items": payload["review_item_count"],
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
+
+        if args.command == "mlflow-evaluation-import":
+            from .mlflow_eval_result import mlflow_evaluation_result_audit
+            from .jsonutil import JSONNestingError, check_json_nesting
+            from .otel import MAX_INPUT_BYTES
+
+            _validate_output_paths(args.json_out, None, None, {"result": args.result})
+            try:
+                if args.result.stat().st_size > MAX_INPUT_BYTES:
+                    raise InputError(
+                        f"MLflow evaluation result exceeds the {MAX_INPUT_BYTES}-byte input limit"
+                    )
+                text = args.result.read_text(encoding="utf-8")
+                check_json_nesting(text)
+                raw = json.loads(
+                    text,
+                    object_pairs_hook=reject_duplicate_keys,
+                    parse_constant=_reject_non_json_constant,
+                )
+            except InputError:
+                raise
+            except (
+                OSError,
+                UnicodeError,
+                json.JSONDecodeError,
+                DuplicateJSONKeyError,
+                JSONNestingError,
+                ValueError,
+                RecursionError,
+            ) as exc:
+                raise InputError(f"cannot read MLflow evaluation result {args.result}: {exc}") from exc
+            report = mlflow_evaluation_result_audit(
+                raw,
+                include_values=args.include_values,
+            )
+            try:
+                payload = json.dumps(
+                    report,
+                    indent=2,
+                    sort_keys=True,
+                    ensure_ascii=False,
+                    allow_nan=False,
+                ) + "\n"
+                write_atomic(args.json_out, payload)
+            except (OSError, ValueError) as exc:
+                reason = getattr(exc, "strerror", None) or str(exc)
+                raise InputError(f"cannot write MLflow evaluation audit {args.json_out}: {reason}") from exc
+            print(json.dumps({
+                "status": "ok",
+                "rows": report["row_count"],
+                "assessments": len(report["assessment_summary"]),
                 "out": str(args.json_out),
             }, sort_keys=True))
             return 0
