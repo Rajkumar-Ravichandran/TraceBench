@@ -751,6 +751,13 @@ def _parser() -> argparse.ArgumentParser:
     mlflow_discover.add_argument("report", type=Path)
     mlflow_discover.add_argument("--json-out", type=Path, required=True)
 
+    mlflow_assessment_seed = commands.add_parser(
+        "mlflow-assessment-seed",
+        help="create human-reviewable regression seeds from saved MLflow assessments",
+    )
+    mlflow_assessment_seed.add_argument("traces", type=Path)
+    mlflow_assessment_seed.add_argument("--json-out", type=Path, required=True)
+
     laminar_discover = commands.add_parser(
         "laminar-discover-import",
         help="convert portable Laminar eval suite rollup JSON into RELAI discover audit",
@@ -3720,6 +3727,27 @@ def main(argv: list[str] | None = None) -> int:
                 "status": "ok",
                 "gate_status": audit["gate_status"],
                 "findings": len(audit["findings"]),
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
+
+        if args.command == "mlflow-assessment-seed":
+            from .mlflow_assessment_seed import mlflow_assessments_to_seed
+
+            _validate_output_paths(args.json_out, None, None, {"traces": args.traces})
+            payload = mlflow_assessments_to_seed(args.traces)
+            try:
+                write_atomic(
+                    args.json_out,
+                    json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+                )
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(f"cannot write assessment seed {args.json_out}: {reason}") from exc
+            print(json.dumps({
+                "status": "ok",
+                "cases": payload["case_count"],
+                "review_items": payload["review_item_count"],
                 "out": str(args.json_out),
             }, sort_keys=True))
             return 0
