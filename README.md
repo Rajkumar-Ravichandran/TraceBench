@@ -1,6 +1,6 @@
 # TraceBench
 
-TraceBench turns saved OpenTelemetry (OTLP JSON) agent traces into deterministic regression checks. It runs locally, needs no API key, does not call an agent, and does not send traces anywhere.
+TraceBench turns saved OpenTelemetry (OTLP JSON), MLflow trace JSON, ATIF, and AG-UI exports into deterministic regression checks. It runs locally, needs no API key, does not call an agent, and does not send traces anywhere.
 
 Its focus is **trace evidence**: compare the tool actions and recorded outcomes from two workflow versions, catch safety or orchestration regressions, and show the exact spans behind each result. It complements framework-specific evaluators by operating on exported traces rather than requiring a particular agent runtime.
 
@@ -459,10 +459,16 @@ The baseline passes and the candidate fails because its recorded state is `pendi
 
 ## Trace input and reports
 
-The importer reads OTLP JSON exports with `resourceSpans`, `scopeSpans`, and spans. All JSON inputs
-have a 128-level nesting limit to keep parsing predictable across Python versions. It normalizes
-trace/span IDs, parent IDs, nanosecond timestamps, resource and instrumentation-scope attributes,
-span attributes, events, links, and status. Common tool-name attributes include
+The importer reads OTLP JSON exports with `resourceSpans`, `scopeSpans`, and spans. It also reads
+saved MLflow trace JSON documents and JSON Lines exports from
+`mlflow traces search --output jsonl --all-pages`. The MLflow adapter supports current base64-ID
+spans and the documented older span shape. It keeps parentage, attributes, events, links, status,
+and recorded timestamps. It does not need the MLflow package or a tracking server. See
+[integrations/MLFLOW_TRACE_IMPORT.md](integrations/MLFLOW_TRACE_IMPORT.md) for export and privacy
+details. All JSON inputs have a 128-level nesting limit to keep parsing predictable across Python
+versions. The OTLP reader normalizes trace/span IDs, parent IDs, nanosecond timestamps, resource
+and instrumentation-scope attributes, span attributes, events, links, and status. Common tool-name
+attributes include
 `gen_ai.tool.name`, `tool.name`, `toolName`, and `function.name`. For Claude Code OTLP spans named
 `claude_code.tool`, TraceBench also reads `tool_name` and `tool_name_safe`. It checks execution
 failures on child `claude_code.tool.execution` spans. Claude Code tracing is beta and off by

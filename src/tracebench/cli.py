@@ -158,12 +158,15 @@ def _validate_output_paths(
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="tracebench", description="Evaluate saved OTLP, ATIF, or AG-UI agent traces offline."
+        prog="tracebench",
+        description="Evaluate saved OTLP, MLflow, ATIF, or AG-UI traces offline.",
     )
     parser.add_argument("--version", action="version", version=f"tracebench {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    validate = commands.add_parser("validate", help="validate an OTLP, ATIF v2, or AG-UI event export")
+    validate = commands.add_parser(
+        "validate", help="validate an OTLP, MLflow, ATIF v2, or AG-UI trace export"
+    )
     validate.add_argument("traces", type=Path)
 
     noca_import = commands.add_parser(

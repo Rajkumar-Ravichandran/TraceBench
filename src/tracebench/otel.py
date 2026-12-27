@@ -327,7 +327,7 @@ def load_otlp(path: str | Path) -> list[Trace]:
 
 
 def load_trace_file(path: str | Path) -> list[Trace]:
-    """Read OTLP JSON, ATIF v2, or AG-UI event data by its content header."""
+    """Read OTLP JSON, MLflow trace JSON/JSONL, ATIF v2, or AG-UI events."""
     source = Path(path)
     try:
         with source.open(encoding="utf-8") as stream:
@@ -356,6 +356,17 @@ def load_trace_file(path: str | Path) -> list[Trace]:
         from .atif import load_atif
 
         return load_atif(source)
+    if isinstance(header, dict) and "info" in header and "data" in header:
+        from .mlflow_trace import load_mlflow_trace
+
+        return load_mlflow_trace(source)
+    if (
+        first_line.lstrip().startswith("{") and not isinstance(header, dict)
+    ) or first_line.lstrip().startswith("["):
+        from .mlflow_trace import load_mlflow_trace, looks_like_mlflow_export
+
+        if looks_like_mlflow_export(source):
+            return load_mlflow_trace(source)
     if isinstance(header, dict) and isinstance(header.get("type"), str):
         kind = header["type"].upper()
         if kind.startswith(("RUN_", "TEXT_MESSAGE_", "TOOL_CALL_", "STATE_", "CUSTOM_", "REASONING_")):
