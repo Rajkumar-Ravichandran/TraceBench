@@ -126,7 +126,7 @@ def relai_audit_from_claw_eval_summary(report: dict[str, Any]) -> dict[str, Any]
         "benchmark_id": f"{validated['benchmark_id']}:{validated['run_id']}",
         "gate_status": gate_status,
         "relai_discover_hint": (
-            f"Pair with harness-benchmark pass_cubed block; full claw-eval bench stays outside CI."
+            "Pair with harness-benchmark pass_cubed block; full claw-eval bench stays outside CI."
         ),
         "findings": findings,
     }
