@@ -20,6 +20,11 @@ DSAL_RECEIPT_MODULE = DSAL / "src" / "dsal" / "relai_discover_ship_receipt.py"
 
 
 class DiscoverShipGateTests(unittest.TestCase):
+    def test_context_mode_help_builds_parser(self) -> None:
+        with self.assertRaises(SystemExit) as error:
+            main(["context-mode-report", "--help"])
+        self.assertEqual(error.exception.code, 0)
+
     def test_skillevaluator_fail_import_holds(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             discover = Path(tmp) / "discover.json"

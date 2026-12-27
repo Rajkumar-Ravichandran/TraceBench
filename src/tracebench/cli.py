@@ -1671,7 +1671,7 @@ def _parser() -> argparse.ArgumentParser:
         type=int,
         default=0,
         metavar="DRAWS",
-        help="add descriptive 95% hierarchical bootstrap intervals (minimum 100 draws)",
+        help="add descriptive 95 percent hierarchical bootstrap intervals (minimum 100 draws)",
     )
     context_mode_report.add_argument("--seed", type=int, default=42, help="bootstrap random seed")
     retrieval_benchmark.add_argument("--json-out", type=Path)
