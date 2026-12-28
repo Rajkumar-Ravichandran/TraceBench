@@ -23,7 +23,7 @@ PYTHONPATH=src python -m tracebench agent-learning-run-import \
   --require-pass
 ```
 
-This fixture represents the CLI run-manifest envelope. Its result rows use `metadata.status`, and its summary includes `case_count` and `evaluation_passed`. It has no row-level `passed` field or task-result `passed_count` and `failed_count` fields. A row with no usable case status is reported as unknown. TraceBench does not copy status text into the audit.
+This fixture represents the CLI run-manifest envelope. Its result rows use `metadata.status`, and its summary includes `case_count` and `evaluation_passed`. It has no `exit_code`, row-level `passed` field, or task-result `passed_count` and `failed_count` fields. TraceBench accepts a missing `exit_code` and checks it when present. A row with no usable case status is reported as unknown. TraceBench does not copy status text into the audit.
 
 To use a passing run as a local or CI gate, add `--require-pass`. The command writes the audit, then exits `1` if the status or counts do not show a consistent pass. Invalid input exits `2`.
 

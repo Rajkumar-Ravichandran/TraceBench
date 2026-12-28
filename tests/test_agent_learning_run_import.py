@@ -81,6 +81,21 @@ class AgentLearningRunImportTests(unittest.TestCase):
         self.assertTrue(audit["summary_counts_consistent"])
         self.assertTrue(audit["status_consistent"])
         self.assertTrue(audit["execution_passed"])
+        self.assertIsNone(audit["exit_code"])
+
+    def test_manifest_exit_code_is_optional_but_checked_when_present(self) -> None:
+        artifact = _read(MANIFEST_EXAMPLE)
+        artifact["exit_code"] = 1
+
+        audit = audit_agent_learning_run(artifact)
+
+        self.assertFalse(audit["status_consistent"])
+        self.assertFalse(audit["execution_passed"])
+
+        artifact["exit_code"] = "SYNTHETIC_PRIVATE_EXIT_CODE"
+        with self.assertRaisesRegex(InputError, "exit_code must be") as error:
+            audit_agent_learning_run(artifact)
+        self.assertNotIn("SYNTHETIC_PRIVATE_EXIT_CODE", str(error.exception))
 
     def test_manifest_unknown_case_is_counted_without_disclosing_status(self) -> None:
         artifact = _read(MANIFEST_EXAMPLE)

@@ -29,8 +29,10 @@ def _task_run_audit(value: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(status, str) or status not in _RUN_STATUSES:
         raise InputError("Agent Learning run status is not supported")
     exit_code = value.get("exit_code")
-    if type(exit_code) is not int or exit_code < 0:
-        raise InputError("Agent Learning run exit_code must be a non-negative integer")
+    if exit_code is not None and (type(exit_code) is not int or exit_code < 0):
+        raise InputError(
+            "Agent Learning run exit_code must be a non-negative integer or null"
+        )
 
     summary = _object(value.get("summary"), "summary")
     report = _object(value.get("report"), "report")
@@ -140,11 +142,11 @@ def _task_run_audit(value: dict[str, Any]) -> dict[str, Any]:
     status_consistent = (
         status != "passed"
         or (
-            exit_code == 0
+            (exit_code is None or exit_code == 0)
             and failed_count == 0
             and reported_evaluation_passed is not False
         )
-    ) and (status != "failed" or exit_code != 0)
+    ) and (status != "failed" or exit_code is None or exit_code != 0)
     return {
         "schema_version": 1,
         "report_type": "tracebench.agent_learning_run_audit.v1",

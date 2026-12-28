@@ -2,7 +2,6 @@
   "kind": "agent-learning.run.v1",
   "name": "synthetic-manifest-run",
   "status": "passed",
-  "exit_code": 0,
   "summary": {
     "case_count": 2,
     "evaluation_passed": true,
