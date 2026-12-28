@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "experiment": {
+    "benchmark": "Synthetic Harness² repository maintenance",
+    "model": "offline-synthetic-model",
+    "executor": "synthetic-fixture",
+    "subset": "demo",
+    "k": 1,
+    "tag": "offline-demo"
+  },
+  "records": [
+    {
+      "summary_sha256": "fc6ac09fe5b171482892c1cb70c1fc6c1c379bddf5fef4d1c9b9e3b3ff5c062a",
+      "task_id": "inspect",
+      "seed": 7,
+      "repository_id": "repo-a",
+      "task_fingerprint": "sha256:synthetic-inspect",
+      "measurements": {
+        "agg": {
+          "run_label": "final1",
+          "success": true,
+          "cost_usd": 0.1,
+          "duration_seconds": 5.0,
+          "evidence": {
+            "verifier": "synthetic-fixture-check",
+            "reference": "artifact://synthetic/0/agg.json"
+          }
+        },
+        "seq": {
+          "run_label": "final1",
+          "success": true,
+          "cost_usd": 0.15,
+          "duration_seconds": 4.0,
+          "evidence": {
+            "verifier": "synthetic-fixture-check",
+            "reference": "artifact://synthetic/0/seq.json"
+          }
+        }
+      },
+      "summary_index": 1
+    },
+    {
+      "summary_sha256": "a30e2f575c529e492cd0b9e60d36eaf12ca86f03bafbf888d3d8eb602a47fafb",
+      "task_id": "change",
+      "seed": 7,
+      "repository_id": "repo-a",
+      "task_fingerprint": "sha256:synthetic-change",
+      "measurements": {
+        "agg": {
+          "run_label": "final1",
+          "success": true,
+          "cost_usd": 0.1,
+          "duration_seconds": 5.0,
+          "evidence": {
+            "verifier": "synthetic-fixture-check",
+            "reference": "artifact://synthetic/1/agg.json"
+          }
+        },
+        "seq": {
+          "run_label": "final1",
+          "success": true,
+          "cost_usd": 0.15,
+          "duration_seconds": 4.0,
+          "evidence": {
+            "verifier": "synthetic-fixture-check",
+            "reference": "artifact://synthetic/1/seq.json"
+          }
+        }
+      },
+      "summary_index": 2
+    },
+    {
+      "summary_sha256": "6fcf8fdd86daf5ac657bacf82615ba194e229fd5eee0e016fdfca8ac3da37d6c",
+      "task_id": "inspect",
+      "seed": 7,
+      "repository_id": "repo-b",
+      "task_fingerprint": "sha256:synthetic-inspect",
+      "measurements": {
+        "agg": {
+          "run_label": "final1",
+          "success": true,
+          "cost_usd": 0.1,
+          "duration_seconds": 5.0,
+          "evidence": {
+            "verifier": "synthetic-fixture-check",
+            "reference": "artifact://synthetic/2/agg.json"
+          }
+        },
+        "seq": {
+          "run_label": "final1",
+          "success": true,
+          "cost_usd": 0.15,
+          "duration_seconds": 4.0,
+          "evidence": {
+            "verifier": "synthetic-fixture-check",
+            "reference": "artifact://synthetic/2/seq.json"
+          }
+        }
+      },
+      "summary_index": 3
+    },
+    {
+      "summary_sha256": "f38df9a87374df2d998a31a1307ac77f974b35d9901b58429bcd26e05df5ee56",
+      "task_id": "change",
+      "seed": 7,
+      "repository_id": "repo-b",
+      "task_fingerprint": "sha256:synthetic-change",
+      "measurements": {
+        "agg": {
+          "run_label": "final1",
+          "success": true,
+          "cost_usd": 0.1,
+          "duration_seconds": 5.0,
+          "evidence": {
+            "verifier": "synthetic-fixture-check",
+            "reference": "artifact://synthetic/3/agg.json"
+          }
+        },
+        "seq": {
+          "run_label": "final1",
+          "success": true,
+          "cost_usd": 0.15,
+          "duration_seconds": 4.0,
+          "evidence": {
+            "verifier": "synthetic-fixture-check",
+            "reference": "artifact://synthetic/3/seq.json"
+          }
+        }
+      },
+      "summary_index": 4
+    }
+  ]
+}
