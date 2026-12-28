@@ -679,6 +679,8 @@ tracebench harness-sequence-benchmark output/harness2-sequence.json \
 
 The import requires one manifest record per input file, in the same order as the summary paths. Each record is bound to the exact summary bytes by SHA-256 and its position. This supports identical summary bytes from separate repositories while rejecting a reordered, changed, missing, or extra summary. Partial runs, failed selections, mismatched recursion budgets, and measurements for a different selected label also fail. Measurements are keyed by mode, so `agg` and `seq` can both select a run named `final1` and still have distinct results.
 
+Harness² permits an omitted run seed. TraceBench represents a null seed as the explicit sequence key `unseeded`, while the source lineage keeps the original null value. Do not import multiple unseeded repetitions for the same repository in one benchmark because the source summaries do not provide a seed to distinguish those repetitions.
+
 The importer keeps only bounded stage metadata. It omits stage notes and error text because these can contain task or trace content. It does not infer success, cost, or duration from Harness² selection data. Repository clusters must represent independent benchmark units. Review task pairing and all independent measurements before using the report.
 
 The bundled files under [`examples/harness2/native`](examples/harness2/native) show a synthetic, offline example. They use the native summary shape and synthetic measurement references. They do not show model performance or a real Harness² run. The original enriched-record input format remains available when `--manifest` is not supplied.
