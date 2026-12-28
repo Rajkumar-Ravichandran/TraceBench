@@ -245,7 +245,30 @@ def test_trajectory_final_metrics_override_step_sums_without_double_counting(
     assert redacted["cases"][0]["metrics"]["output_usage"]["total"] == 120
 
 
-@pytest.mark.parametrize("value", [True, -1, 1.5, "12"])
+def test_accepts_protojson_decimal_strings_for_token_metrics(tmp_path: Path) -> None:
+    records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    trajectory = next(row["trajectory"] for row in records if row.get("type") == "trajectory")
+    trajectory["final_metrics"] = {
+        "total_input_tokens": "900",
+        "total_output_tokens": "120",
+    }
+    step = next(row["step"] for row in records if row.get("type") == "step" and row["step"]["source"] == "agent")
+    step["metrics"] = {"input_tokens": "80", "output_tokens": "12"}
+
+    root = next(
+        trace for trace in load_atif(_write_atif_records(tmp_path, "protojson-metrics.jsonl", records))
+        if trace.trajectory_id == "case-safe-send"
+    )
+    assert any(span.attributes.get("gen_ai.usage.input_tokens") == 80 for span in root.spans)
+    assert any(span.attributes.get("gen_ai.usage.output_tokens") == 12 for span in root.spans)
+
+    from tracebench.evaluate import _input_usage, _output_usage
+
+    assert _input_usage(root)["total"] == 900
+    assert _output_usage(root)["total"] == 120
+
+
+@pytest.mark.parametrize("value", [True, -1, 1.5, "12.0", "-12", ""])
 def test_rejects_invalid_trajectory_final_token_metrics(tmp_path: Path, value: object) -> None:
     records = [json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()]
     trajectory = next(row["trajectory"] for row in records if row.get("type") == "trajectory")
