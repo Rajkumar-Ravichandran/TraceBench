@@ -3,6 +3,7 @@ import json
 import pytest
 
 from tracebench import report_diff
+from tracebench.cli import main
 from tracebench.errors import InputError
 from tracebench.report import write_html
 from tracebench.report_diff import diff_score_reports, load_score_report
@@ -68,6 +69,83 @@ def test_status_changes(old, new, change):
         [{"id": "case", "assertions": [{"id": "a", "type": "check", "status": new}]}]
     )
     assert diff_score_reports(b, c)["cases"][0]["change"] == change
+
+
+def test_paired_case_bootstrap_is_reproducible_and_excludes_ineligible_pairs():
+    def cases(statuses):
+        return [
+            {
+                "id": f"case-{index}",
+                "assertions": [{"id": "a", "type": "check", "status": status}],
+            }
+            for index, status in enumerate(statuses)
+        ]
+
+    baseline = report(cases(["pass", "pass", "fail", "fail", "not_evaluable", "pass"]))
+    candidate = report(cases(["pass", "fail", "pass", "fail", "pass", "pass"]))
+
+    first = diff_score_reports(baseline, candidate, bootstrap_draws=500, seed=13)
+    second = diff_score_reports(baseline, candidate, bootstrap_draws=500, seed=13)
+    bootstrap = first["summary"]["paired_case_bootstrap"]
+
+    assert bootstrap == second["summary"]["paired_case_bootstrap"]
+    assert bootstrap["paired_cases"] == 5
+    assert bootstrap["shared_not_evaluable_cases"] == 1
+    assert bootstrap["baseline_pass_rate"] == 0.6
+    assert bootstrap["candidate_pass_rate"] == 0.6
+    assert bootstrap["candidate_minus_baseline"] == 0
+    assert bootstrap["interval_lower"] <= 0 <= bootstrap["interval_upper"]
+    assert "statistical significance" in bootstrap["interpretation"]
+
+
+def test_paired_case_bootstrap_reports_unmatched_and_unavailable_pairs():
+    baseline = report(
+        [
+            {"id": "shared", "assertions": []},
+            {"id": "old-only", "assertions": []},
+        ]
+    )
+    candidate = report(
+        [
+            {
+                "id": "shared",
+                "assertions": [{"id": "a", "type": "check", "status": "pass"}],
+            },
+            {
+                "id": "new-only",
+                "assertions": [{"id": "a", "type": "check", "status": "pass"}],
+            },
+        ]
+    )
+
+    bootstrap = diff_score_reports(baseline, candidate)["summary"][
+        "paired_case_bootstrap"
+    ]
+
+    assert bootstrap["paired_cases"] == 0
+    assert bootstrap["unmatched_baseline_cases"] == 1
+    assert bootstrap["unmatched_candidate_cases"] == 1
+    assert bootstrap["interval_lower"] is None
+    assert "at least two" in bootstrap["unavailable_reason"]
+
+
+def test_paired_case_bootstrap_validates_draws_seed_and_operation_limit():
+    with pytest.raises(InputError, match="between 100 and 100000"):
+        diff_score_reports(report(), report(), bootstrap_draws=99)
+    with pytest.raises(InputError, match="between 100 and 100000"):
+        diff_score_reports(report(), report(), bootstrap_draws=100_001)
+    with pytest.raises(InputError, match="seed must be an integer"):
+        diff_score_reports(report(), report(), seed=True)
+
+    cases = [
+        {
+            "id": f"case-{index}",
+            "assertions": [{"id": "a", "type": "check", "status": "pass"}],
+        }
+        for index in range(101)
+    ]
+    with pytest.raises(InputError, match="10,000,000 resampling-operation limit"):
+        diff_score_reports(report(cases), report(cases), bootstrap_draws=100_000)
 
 
 def test_unexpected_flag_change_is_reported_when_case_stays_failed():
@@ -196,6 +274,56 @@ def test_html_reports_unexpected_case_without_assertions(tmp_path):
     assert "added" in content
 
 
+def test_html_report_shows_paired_case_interval(tmp_path):
+    cases = [
+        {
+            "id": f"case-{index}",
+            "assertions": [{"id": "a", "type": "check", "status": status}],
+        }
+        for index, status in enumerate(("pass", "fail", "pass"))
+    ]
+    result = diff_score_reports(report(cases), report(cases))
+    target = tmp_path / "diff.html"
+
+    write_html(result, target)
+
+    content = target.read_text(encoding="utf-8")
+    assert "Paired evaluable cases" in content
+    assert "Paired case pass-rate change" in content
+    assert "95% paired case interval" in content
+
+
+def test_cli_diff_reports_writes_seeded_bootstrap_summary(tmp_path):
+    baseline_path = tmp_path / "baseline.json"
+    candidate_path = tmp_path / "candidate.json"
+    output_path = tmp_path / "diff.json"
+    baseline_path.write_text(json.dumps(report()), encoding="utf-8")
+    candidate_path.write_text(json.dumps(report()), encoding="utf-8")
+
+    result = main(
+        [
+            "diff-reports",
+            str(baseline_path),
+            str(candidate_path),
+            "--bootstrap",
+            "100",
+            "--seed",
+            "9",
+            "--json-out",
+            str(output_path),
+        ]
+    )
+
+    assert result == 0
+    bootstrap = json.loads(output_path.read_text(encoding="utf-8"))["summary"][
+        "paired_case_bootstrap"
+    ]
+    assert bootstrap["draws"] == 100
+    assert bootstrap["seed"] == 9
+    assert bootstrap["paired_cases"] == 1
+    assert bootstrap["interval_lower"] is None
+
+
 def test_rejects_summary_status_that_conflicts_with_assertions():
     invalid = report()
     invalid["cases"][0]["assertions"][0]["status"] = "fail"
@@ -267,5 +395,7 @@ def test_loader_rejects_oversized_report_without_reading_it_all(tmp_path, monkey
     path.write_bytes(b"{" + b" " * 32 + b"}")
     monkeypatch.setattr(report_diff, "MAX_INPUT_BYTES", 16)
 
-    with pytest.raises(InputError, match="score report exceeds the 16-byte input limit"):
+    with pytest.raises(
+        InputError, match="score report exceeds the 16-byte input limit"
+    ):
         load_score_report(path)

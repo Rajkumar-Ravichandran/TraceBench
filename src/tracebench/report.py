@@ -178,6 +178,19 @@ def _summary_fields(summary: dict[str, Any]) -> list[tuple[str, str]]:
                 ("Output token reduction", usage.get("reduction_percent")),
                 ("Output usage cases compared", f"{usage.get('paired_cases', 0)} / {usage.get('eligible_cases', 0)}"),
             ])
+        bootstrap = summary.get("paired_case_bootstrap")
+        if isinstance(bootstrap, dict):
+            fields.append(("Paired evaluable cases", bootstrap.get("paired_cases", 0)))
+            delta = bootstrap.get("candidate_minus_baseline")
+            lower = bootstrap.get("interval_lower")
+            upper = bootstrap.get("interval_upper")
+            if all(isinstance(value, (int, float)) for value in (delta, lower, upper)):
+                fields.extend([
+                    ("Paired case pass-rate change", delta),
+                    ("95% paired case interval", f"{lower:.1%} to {upper:.1%}"),
+                ])
+            else:
+                fields.append(("Paired case interval", bootstrap.get("unavailable_reason", "Not available")))
     else:
         fields = [
             ("Assertions", summary.get("assertions")),

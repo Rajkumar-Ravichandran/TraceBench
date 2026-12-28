@@ -1757,6 +1757,8 @@ def _parser() -> argparse.ArgumentParser:
     report_diff.add_argument("--json-out", type=Path)
     report_diff.add_argument("--html-out", type=Path)
     report_diff.add_argument("--junit-out", type=Path, help="write a CI-friendly JUnit XML report")
+    report_diff.add_argument("--bootstrap", type=int, default=2_000, help="paired case bootstrap draws")
+    report_diff.add_argument("--seed", type=int, default=42, help="paired case bootstrap seed")
 
     triage = commands.add_parser(
         "triage",
@@ -7182,7 +7184,10 @@ def main(argv: list[str] | None = None) -> int:
                 {"baseline score report": args.baseline, "candidate score report": args.candidate},
             )
             report = diff_score_reports(
-                load_score_report(args.baseline), load_score_report(args.candidate)
+                load_score_report(args.baseline),
+                load_score_report(args.candidate),
+                bootstrap_draws=args.bootstrap,
+                seed=args.seed,
             )
             _emit(report, args.json_out, args.html_out, args.junit_out)
             return 0 if report["summary"]["status"] == "pass" else 1
