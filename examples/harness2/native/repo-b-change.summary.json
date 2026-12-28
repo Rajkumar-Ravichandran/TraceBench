@@ -1,0 +1,51 @@
+{
+  "task_id": "change",
+  "domain": "repo-b",
+  "k": 1,
+  "seed": 7,
+  "status": "ok",
+  "base": [],
+  "errors": [],
+  "modes": {
+    "agg": {
+      "ok": true,
+      "finals": [
+        "final1"
+      ],
+      "stages": [
+        {
+          "label": "INV",
+          "dim": "invariant",
+          "usd": 0.1,
+          "notes": "synthetic private canary"
+        }
+      ],
+      "fell_back": []
+    },
+    "seq": {
+      "ok": true,
+      "finals": [
+        "final1"
+      ],
+      "stages": [
+        {
+          "label": "SEQ",
+          "dim": "domain",
+          "usd": 0.15,
+          "error": "synthetic private canary"
+        }
+      ],
+      "fell_back": []
+    }
+  },
+  "selections": {
+    "agg": {
+      "ok": true,
+      "chosen_label": "final1"
+    },
+    "seq": {
+      "ok": true,
+      "chosen_label": "final1"
+    }
+  }
+}

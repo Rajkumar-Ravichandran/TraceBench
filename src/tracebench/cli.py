@@ -56,7 +56,9 @@ from .bloom_rollout_discover_import import relai_audit_from_bloom_run_summary
 from .harness_eval_verdict_discover_import import relai_audit_from_harness_eval_verdict
 from .langextract_discover_import import relai_audit_from_langextract_run_summary
 from .harness2_import import (
+    harness2_manifest_template,
     harness2_summaries_to_sequence_benchmark,
+    load_harness2_native_inputs,
     load_harness2_summaries,
 )
 from .harness_benchmark import (
@@ -1600,12 +1602,24 @@ def _parser() -> argparse.ArgumentParser:
         help="convert TraceBench import manifests assembled from Harness² runs",
     )
     harness2_import.add_argument("summaries", type=Path, nargs="+")
+    harness2_import.add_argument(
+        "--manifest",
+        type=Path,
+        help="join native Harness² summary.json files with independent measurements",
+    )
     harness2_import.add_argument("--id", required=True)
     harness2_import.add_argument("--benchmark", required=True)
     harness2_import.add_argument("--model", required=True)
     harness2_import.add_argument("--baseline", required=True)
     harness2_import.add_argument("--candidate", required=True)
     harness2_import.add_argument("--json-out", type=Path, required=True)
+
+    harness2_template = commands.add_parser(
+        "harness2-manifest-template",
+        help="create a digest-bound measurement manifest template from native Harness² summaries",
+    )
+    harness2_template.add_argument("summaries", type=Path, nargs="+")
+    harness2_template.add_argument("--json-out", type=Path, required=True)
 
     retrieval_benchmark = commands.add_parser(
         "retrieval-benchmark", help="measure local retrieval quality and context cost"
@@ -6777,15 +6791,42 @@ def main(argv: list[str] | None = None) -> int:
                 "out": str(args.json_out),
             }, sort_keys=True))
             return 0
-        if args.command == "harness-import-harness2":
+        if args.command == "harness2-manifest-template":
             _validate_output_paths(
                 args.json_out,
                 None,
                 None,
                 {f"summary {index}": path for index, path in enumerate(args.summaries, 1)},
             )
+            payload = harness2_manifest_template(args.summaries)
+            try:
+                write_json(payload, args.json_out)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(f"cannot write Harness² manifest template {args.json_out}: {reason}") from exc
+            print(json.dumps({
+                "status": "template",
+                "summaries": len(payload["records"]),
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
+        if args.command == "harness-import-harness2":
+            input_paths = {f"summary {index}": path for index, path in enumerate(args.summaries, 1)}
+            if args.manifest is not None:
+                input_paths["measurement manifest"] = args.manifest
+            _validate_output_paths(
+                args.json_out,
+                None,
+                None,
+                input_paths,
+            )
+            summaries = (
+                load_harness2_native_inputs(args.summaries, args.manifest)
+                if args.manifest is not None
+                else load_harness2_summaries(args.summaries)
+            )
             payload = harness2_summaries_to_sequence_benchmark(
-                load_harness2_summaries(args.summaries),
+                summaries,
                 benchmark_id=args.id,
                 benchmark=args.benchmark,
                 model=args.model,
