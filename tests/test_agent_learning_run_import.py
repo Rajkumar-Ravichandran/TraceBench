@@ -18,6 +18,7 @@ from tracebench.errors import InputError
 ROOT = Path(__file__).resolve().parents[1]
 TASK_EXAMPLE = ROOT / "examples" / "agent-learning" / "run-v1.json"
 LIVE_EXAMPLE = ROOT / "examples" / "agent-learning" / "live-run-v1.json"
+MANIFEST_EXAMPLE = ROOT / "examples" / "agent-learning" / "manifest-run-v1.json"
 PRIVATE_SENTINELS = (
     "SYNTHETIC_PRIVATE_MESSAGE_MUST_NOT_APPEAR_IN_AUDIT",
     "SYNTHETIC_FAILURE_DETAIL_MUST_NOT_APPEAR_IN_AUDIT",
@@ -68,6 +69,60 @@ class AgentLearningRunImportTests(unittest.TestCase):
         self.assertFalse(audit["execution_passed"])
         for sentinel in PRIVATE_SENTINELS:
             self.assertNotIn(sentinel, encoded)
+
+    def test_manifest_run_accepts_producer_metadata_status_without_pass_fields(
+        self,
+    ) -> None:
+        audit = audit_agent_learning_run(_read(MANIFEST_EXAMPLE))
+
+        self.assertEqual(audit["case_count"], 2)
+        self.assertEqual(audit["passed_case_count"], 2)
+        self.assertEqual(audit["unknown_case_count"], 0)
+        self.assertTrue(audit["summary_counts_consistent"])
+        self.assertTrue(audit["status_consistent"])
+        self.assertTrue(audit["execution_passed"])
+
+    def test_manifest_unknown_case_is_counted_without_disclosing_status(self) -> None:
+        artifact = _read(MANIFEST_EXAMPLE)
+        artifact["report"]["results"][0]["metadata"].pop("status")
+
+        audit = audit_agent_learning_run(artifact)
+        encoded = json.dumps(audit)
+
+        self.assertEqual(audit["unknown_case_count"], 1)
+        self.assertTrue(audit["execution_passed"])
+        self.assertNotIn("SYNTHETIC_PRIVATE_STATUS", encoded)
+
+    def test_unrecognized_case_status_counts_as_failure_without_disclosure(
+        self,
+    ) -> None:
+        artifact = _read(MANIFEST_EXAMPLE)
+        artifact["report"]["results"][0]["metadata"]["status"] = (
+            "SYNTHETIC_PRIVATE_STATUS"
+        )
+
+        audit = audit_agent_learning_run(artifact)
+        encoded = json.dumps(audit)
+
+        self.assertEqual(audit["failed_case_count"], 1)
+        self.assertFalse(audit["execution_passed"])
+        self.assertNotIn("SYNTHETIC_PRIVATE_STATUS", encoded)
+
+    def test_manifest_rejects_unrecognized_run_status_without_echoing_it(self) -> None:
+        artifact = _read(MANIFEST_EXAMPLE)
+        artifact["status"] = "SYNTHETIC_PRIVATE_STATUS"
+
+        with self.assertRaisesRegex(InputError, "status is not supported") as error:
+            audit_agent_learning_run(artifact)
+
+        self.assertNotIn("SYNTHETIC_PRIVATE_STATUS", str(error.exception))
+
+    def test_manifest_detects_evaluation_disagreement(self) -> None:
+        artifact = _read(MANIFEST_EXAMPLE)
+        artifact["evaluation"]["passed"] = False
+
+        with self.assertRaisesRegex(InputError, "pass values do not match"):
+            audit_agent_learning_run(artifact)
 
     def test_rejects_wrong_kind_and_malformed_case_verdict(self) -> None:
         artifact = _read(TASK_EXAMPLE)

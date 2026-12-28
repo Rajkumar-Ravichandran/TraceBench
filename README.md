@@ -768,12 +768,21 @@ PYTHONPATH=src python -m tracebench agent-learning-report-import \
   --json-out /tmp/agent-learning-audit.json
 ```
 
-TraceBench also audits the Agent Learning Kit `agent-learning.run.v1` CLI artifact. It checks aggregate result counts and keeps case names, transcript content, evaluation details, and finding text out of its output. Add `--require-pass` to fail when the artifact does not show a consistent passing run. It supports task simulation and live-lane artifact shapes. It does not independently evaluate agent quality or produce a release decision. See [integrations/AGENT_LEARNING_RUN_IMPORT.md](integrations/AGENT_LEARNING_RUN_IMPORT.md) for examples and limits.
+TraceBench also audits the Agent Learning Kit `agent-learning.run.v1` CLI artifact. It supports simulation run-manifest rows with `metadata.status`, task-result rows with `passed`, and live-lane repeat evidence. It checks reported counts and keeps case names, transcript content, evaluation details, and finding text out of its output. Add `--require-pass` to fail when the artifact does not show a consistent passing run. Unknown per-case statuses remain unknown. TraceBench does not independently evaluate agent quality or produce a release decision. See [integrations/AGENT_LEARNING_RUN_IMPORT.md](integrations/AGENT_LEARNING_RUN_IMPORT.md) for examples and limits.
 
 ```bash
 PYTHONPATH=src python -m tracebench agent-learning-run-import \
   examples/agent-learning/run-v1.json \
   --json-out /tmp/agent-learning-run-audit.json
+```
+
+The run-manifest example uses producer-style `metadata.status` rows and passes the consistency gate.
+
+```bash
+PYTHONPATH=src python -m tracebench agent-learning-run-import \
+  examples/agent-learning/manifest-run-v1.json \
+  --json-out /tmp/agent-learning-manifest-audit.json \
+  --require-pass
 ```
 
 ## Demo contents

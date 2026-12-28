@@ -8,6 +8,7 @@ from .errors import InputError
 
 _RUN_KIND = "agent-learning.run.v1"
 _MAX_CASES = 10_000
+_RUN_STATUSES = frozenset({"passed", "failed"})
 _LIVE_VERDICTS = frozenset({"pass", "fail", "unstable", "void"})
 
 
@@ -25,8 +26,8 @@ def _count(value: Any, field: str) -> int:
 
 def _task_run_audit(value: dict[str, Any]) -> dict[str, Any]:
     status = value.get("status")
-    if not isinstance(status, str) or not status.strip():
-        raise InputError("Agent Learning run status must be a non-empty string")
+    if not isinstance(status, str) or status not in _RUN_STATUSES:
+        raise InputError("Agent Learning run status is not supported")
     exit_code = value.get("exit_code")
     if type(exit_code) is not int or exit_code < 0:
         raise InputError("Agent Learning run exit_code must be a non-negative integer")
@@ -41,27 +42,108 @@ def _task_run_audit(value: dict[str, Any]) -> dict[str, Any]:
 
     passed_count = 0
     failed_count = 0
+    unknown_count = 0
     for index, result in enumerate(results, start=1):
         row = _object(result, f"report.results[{index}]")
         passed = row.get("passed")
-        if not isinstance(passed, bool):
+        metadata = row.get("metadata")
+        if metadata is not None and not isinstance(metadata, dict):
             raise InputError(
-                f"Agent Learning run report.results[{index}].passed must be a boolean"
+                f"Agent Learning run report.results[{index}].metadata must be an object"
             )
-        passed_count += int(passed)
-        failed_count += int(not passed)
+        case_status = metadata.get("status") if isinstance(metadata, dict) else None
+        if case_status is not None and not isinstance(case_status, str):
+            raise InputError(
+                f"Agent Learning run report.results[{index}].metadata.status must be a string"
+            )
+        normalized_case_status = (case_status or "").strip().casefold()
+        metadata_passed = (
+            None
+            if not normalized_case_status
+            else normalized_case_status in {"completed", "passed"}
+        )
+        if passed is not None and not isinstance(passed, bool):
+            raise InputError(
+                f"Agent Learning run report.results[{index}].passed must be a boolean when present"
+            )
+        if (
+            isinstance(passed, bool)
+            and metadata_passed is not None
+            and passed != metadata_passed
+        ):
+            raise InputError(
+                f"Agent Learning run report.results[{index}] status and passed values do not match"
+            )
+        outcome = passed if isinstance(passed, bool) else metadata_passed
+        passed_count += int(outcome is True)
+        failed_count += int(outcome is False)
+        unknown_count += int(outcome is None)
 
     case_count = _count(summary.get("case_count"), "summary.case_count")
-    declared_passed = _count(summary.get("passed_count"), "summary.passed_count")
-    declared_failed = _count(summary.get("failed_count"), "summary.failed_count")
-    counts_consistent = (
-        case_count == len(results)
-        and declared_passed == passed_count
-        and declared_failed == failed_count
-        and case_count == declared_passed + declared_failed
+    case_count_consistent = case_count == len(results)
+    declared_counts_present = "passed_count" in summary or "failed_count" in summary
+    if declared_counts_present:
+        declared_passed = _count(summary.get("passed_count"), "summary.passed_count")
+        declared_failed = _count(summary.get("failed_count"), "summary.failed_count")
+        declared_counts_consistent = (
+            declared_passed == passed_count
+            and declared_failed == failed_count
+            and case_count == declared_passed + declared_failed
+            and unknown_count == 0
+        )
+    else:
+        declared_counts_consistent = True
+    if (
+        "evaluation_passed" in summary
+        and summary["evaluation_passed"] is not None
+        and not isinstance(summary["evaluation_passed"], bool)
+    ):
+        raise InputError(
+            "Agent Learning run summary.evaluation_passed must be a boolean or null"
+        )
+    if (
+        "passed" in summary
+        and summary["passed"] is not None
+        and not isinstance(summary["passed"], bool)
+    ):
+        raise InputError("Agent Learning run summary.passed must be a boolean or null")
+
+    evaluation = value.get("evaluation")
+    if evaluation is not None and not isinstance(evaluation, dict):
+        raise InputError("Agent Learning run evaluation must be an object or null")
+    evaluation_passed = (
+        evaluation.get("passed") if isinstance(evaluation, dict) else None
     )
+    summary_evaluation_passed = summary.get("evaluation_passed")
+    if evaluation_passed is not None and not isinstance(evaluation_passed, bool):
+        raise InputError(
+            "Agent Learning run evaluation.passed must be a boolean or null"
+        )
+    if summary_evaluation_passed is not None and not isinstance(
+        summary_evaluation_passed, bool
+    ):
+        raise InputError(
+            "Agent Learning run summary.evaluation_passed must be a boolean or null"
+        )
+    if (
+        isinstance(evaluation_passed, bool)
+        and isinstance(summary_evaluation_passed, bool)
+        and evaluation_passed != summary_evaluation_passed
+    ):
+        raise InputError("Agent Learning run evaluation pass values do not match")
+    reported_evaluation_passed = (
+        evaluation_passed
+        if isinstance(evaluation_passed, bool)
+        else summary_evaluation_passed
+    )
+    counts_consistent = case_count_consistent and declared_counts_consistent
     status_consistent = (
-        status != "passed" or (exit_code == 0 and failed_count == 0)
+        status != "passed"
+        or (
+            exit_code == 0
+            and failed_count == 0
+            and reported_evaluation_passed is not False
+        )
     ) and (status != "failed" or exit_code != 0)
     return {
         "schema_version": 1,
@@ -74,6 +156,8 @@ def _task_run_audit(value: dict[str, Any]) -> dict[str, Any]:
         "case_count": len(results),
         "passed_case_count": passed_count,
         "failed_case_count": failed_count,
+        "unknown_case_count": unknown_count,
+        "evaluation_reported_pass": reported_evaluation_passed,
         "summary_counts_consistent": counts_consistent,
         "status_consistent": status_consistent,
         "execution_passed": (
@@ -81,6 +165,7 @@ def _task_run_audit(value: dict[str, Any]) -> dict[str, Any]:
             and status_consistent
             and status == "passed"
             and case_count > 0
+            and failed_count == 0
         ),
         "quality_assessment": "not_independently_evaluated_by_tracebench",
         "release_decision": "not_produced",
