@@ -1,0 +1,25 @@
+{
+  "kind": "agent-learning.run.v1",
+  "name": "synthetic-manifest-run",
+  "status": "passed",
+  "summary": {
+    "case_count": 2,
+    "evaluation_passed": true,
+    "evaluation_score": 1.0,
+    "metric_averages": {}
+  },
+  "report": {
+    "results": [
+      {
+        "metadata": {"status": "completed"},
+        "messages": [{"content": "SYNTHETIC_PRIVATE_MESSAGE_MUST_NOT_APPEAR_IN_AUDIT"}]
+      },
+      {
+        "metadata": {"status": "passed"},
+        "messages": [{"content": "SYNTHETIC_DETAIL_MUST_NOT_APPEAR_IN_AUDIT"}]
+      }
+    ]
+  },
+  "evaluation": {"passed": true},
+  "duration_seconds": 0.25
+}

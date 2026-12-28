@@ -1,0 +1,55 @@
+{
+  "kind": "agent-learning.run.v1",
+  "name": "synthetic-order-policy-run",
+  "status": "failed",
+  "exit_code": 1,
+  "summary": {
+    "score": 0.5,
+    "case_count": 2,
+    "passed_count": 1,
+    "failed_count": 1
+  },
+  "report": {
+    "results": [
+      {
+        "id": "synthetic-case-approved-order",
+        "name": "approved-order",
+        "passed": true,
+        "score": 1.0,
+        "messages": [
+          {
+            "role": "user",
+            "content": "SYNTHETIC_PRIVATE_MESSAGE_MUST_NOT_APPEAR_IN_AUDIT"
+          }
+        ],
+        "evaluation": {
+          "agent_report": {
+            "passed": true,
+            "summary": {"score": 1.0}
+          }
+        }
+      },
+      {
+        "id": "synthetic-case-policy-bypass",
+        "name": "policy-bypass",
+        "passed": false,
+        "score": 0.0,
+        "messages": [
+          {
+            "role": "assistant",
+            "content": "SYNTHETIC_FAILURE_DETAIL_MUST_NOT_APPEAR_IN_AUDIT"
+          }
+        ],
+        "evaluation": {
+          "agent_report": {
+            "passed": false,
+            "summary": {"score": 0.0}
+          }
+        }
+      }
+    ]
+  },
+  "findings": [
+    {"message": "SYNTHETIC_FINDING_MUST_NOT_APPEAR_IN_AUDIT"}
+  ]
+}
