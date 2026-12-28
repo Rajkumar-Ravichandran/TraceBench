@@ -588,18 +588,19 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
         text = (ROOT / "integrations" / "GISKARD_DISCOVER.md").read_text(encoding="utf-8")
         self.assertIn("GISKARD_DISCOVER_COMPOSE.md", text)
 
-    def test_futureagi_discover_integration_doc(self) -> None:
-        text = (ROOT / "integrations" / "FUTUREAGI_DISCOVER.md").read_text(encoding="utf-8")
-        self.assertIn("futureagi-discover-import", text)
-        self.assertIn("discover-ship-gate", text)
+    def test_agent_learning_simulation_report_doc(self) -> None:
+        text = (ROOT / "integrations" / "AGENT_LEARNING_SIMULATION_REPORT.md").read_text(encoding="utf-8")
+        self.assertIn("agent-learning-report-import", text)
+        self.assertIn("futureagi.simulation-report.v1", text)
+        self.assertIn("does not score agent quality", text)
 
-    def test_portfolio_relai_stack_lists_futureagi_discover(self) -> None:
+    def test_portfolio_relai_stack_excludes_agent_learning_audit(self) -> None:
         text = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
-        self.assertIn("futureagi-discover-import", text)
+        self.assertNotIn("agent-learning-report-import", text)
 
-    def test_futureagi_integration_compose_link(self) -> None:
-        text = (ROOT / "integrations" / "FUTUREAGI_DISCOVER.md").read_text(encoding="utf-8")
-        self.assertIn("FUTUREAGI_DISCOVER_COMPOSE.md", text)
+    def test_agent_learning_audit_is_not_in_portable_discover_catalog(self) -> None:
+        text = (ROOT / "examples" / "portable-discover" / "README.md").read_text(encoding="utf-8")
+        self.assertNotIn("agent-learning-report-import", text)
 
     def test_langfuse_discover_integration_doc(self) -> None:
         text = (ROOT / "integrations" / "LANGFUSE_DISCOVER.md").read_text(encoding="utf-8")

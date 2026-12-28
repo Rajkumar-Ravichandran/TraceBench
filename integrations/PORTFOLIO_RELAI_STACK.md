@@ -80,7 +80,6 @@ flowchart LR
   MleD["mlebench-discover-import"] --> DISC
   VrfD["verifiers-discover-import"] --> DISC
   GskD["giskard-discover-import"] --> DISC
-  FagiD["futureagi-discover-import"] --> DISC
   LfD["langfuse-discover-import"] --> DISC
   OpD["opik-discover-import"] --> DISC
   LwD["langwatch-discover-import"] --> DISC
