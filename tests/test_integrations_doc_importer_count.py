@@ -10,7 +10,7 @@ from tests.test_portfolio_discover_smoke import EXPECTED_DISCOVER_IMPORTERS
 ROOT = Path(__file__).resolve().parents[1]
 
 # Locked for portfolio_weekly_tick.sh (unittest tests.test_integrations_doc_importer_count).
-EXPECTED_INTEGRATION_DOC_TEST_METHODS = 478
+EXPECTED_INTEGRATION_DOC_TEST_METHODS = 479
 EXPECTED_HUB_TREND_COMPOSE_GUIDES = 165
 EXPECTED_HUB_MANIFEST_SKETCHES = 175
 
@@ -593,6 +593,12 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
         self.assertIn("agent-learning-report-import", text)
         self.assertIn("futureagi.simulation-report.v1", text)
         self.assertIn("does not score agent quality", text)
+
+    def test_agent_learning_run_v1_import_doc(self) -> None:
+        text = (ROOT / "integrations" / "AGENT_LEARNING_RUN_IMPORT.md").read_text(encoding="utf-8")
+        self.assertIn("agent-learning-run-import", text)
+        self.assertIn("agent-learning.run.v1", text)
+        self.assertIn("does not independently evaluate agent quality", text)
 
     def test_portfolio_relai_stack_excludes_agent_learning_audit(self) -> None:
         text = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
