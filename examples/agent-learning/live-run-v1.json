@@ -1,0 +1,30 @@
+{
+  "kind": "agent-learning.run.v1",
+  "name": "synthetic-live-lane-run",
+  "live_lane": {
+    "lane": "synthetic",
+    "verdict": "unstable",
+    "repeats": 3,
+    "repeats_completed": 3,
+    "quarantined_repeats": 1,
+    "per_repeat": [
+      {
+        "repeat": 0,
+        "passed": true,
+        "quarantined": false,
+        "detail": "SYNTHETIC_DETAIL_MUST_NOT_APPEAR_IN_AUDIT"
+      },
+      {"repeat": 1, "passed": false, "quarantined": false},
+      {"repeat": 2, "passed": null, "quarantined": true}
+    ]
+  },
+  "summary": {
+    "verdict": "unstable",
+    "repeats": 3,
+    "repeats_completed": 3,
+    "quarantined_repeats": 1
+  },
+  "findings": [
+    {"detail": "SYNTHETIC_LIVE_FINDING_MUST_NOT_APPEAR_IN_AUDIT"}
+  ]
+}

@@ -707,6 +707,17 @@ def _parser() -> argparse.ArgumentParser:
     )
     agent_learning_report.add_argument("report", type=Path)
     agent_learning_report.add_argument("--json-out", type=Path, required=True)
+    agent_learning_run = commands.add_parser(
+        "agent-learning-run-import",
+        help="audit an Agent Learning Kit run.v1 JSON artifact without copying run content",
+    )
+    agent_learning_run.add_argument("report", type=Path)
+    agent_learning_run.add_argument("--json-out", type=Path, required=True)
+    agent_learning_run.add_argument(
+        "--require-pass",
+        action="store_true",
+        help="exit 1 unless run status and aggregate counts show a consistent pass",
+    )
     langfuse_discover = commands.add_parser(
         "langfuse-discover-import",
         help="convert portable Langfuse trace score rollup JSON into RELAI discover audit",
@@ -3579,6 +3590,33 @@ def main(argv: list[str] | None = None) -> int:
                 "out": str(args.json_out),
             }, sort_keys=True))
             return 0
+
+        if args.command == "agent-learning-run-import":
+            from .agent_learning_run_import import audit_agent_learning_run
+
+            _validate_output_paths(args.json_out, None, None, {"report": args.report})
+            try:
+                raw = json.loads(
+                    args.report.read_text(encoding="utf-8"),
+                    object_pairs_hook=reject_duplicate_keys,
+                )
+            except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
+                raise InputError(f"cannot read Agent Learning run {args.report}: {exc}") from exc
+            audit = audit_agent_learning_run(raw)
+            payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(f"cannot write Agent Learning run audit {args.json_out}: {reason}") from exc
+            print(json.dumps({
+                "status": "ok",
+                "run_profile": audit["run_profile"],
+                "run_status": audit["run_status"],
+                "execution_passed": audit["execution_passed"],
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0 if not args.require_pass or audit["execution_passed"] else 1
 
         if args.command == "langfuse-discover-import":
             from .langfuse_discover_import import relai_audit_from_langfuse_summary
