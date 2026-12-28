@@ -645,20 +645,43 @@ tracebench harness-sequence-benchmark examples/harness-sequence-benchmark.json \
 
 The bundled [sequence example](examples/harness-sequence-benchmark.json) is synthetic. TraceBench does not run a model, controller, verifier, or repository task. Record success, cost, and duration from the same task order for both harnesses. Randomize or interleave which harness runs first. Review the task verifier and the raw measurements before you trust the result.
 
-#### Import Harness² summaries
+#### Import native Harness² summaries
 
-`harness-import-harness2` converts TraceBench import records assembled from Harness² output into the sequence benchmark format. Harness² does not define this combined import schema. Each record must include `repository_id`, `seed`, a stable `task_fingerprint`, a shared `experiment` identity (`benchmark`, `model`, `executor`, `subset`, `k`, and `tag`), successful records for both selected modes, and a `measurements` object keyed by each mode's `chosen_label`. Add `success`, `cost_usd`, and `duration_seconds` values to those selected final labels. Each measurement must name a verifier and a unique `artifact://` evidence reference. The importer checks that experiment identity and task fingerprints match. It keeps stage identifiers, bounded numeric and boolean metadata, chosen and final labels, fallback labels, and measurement references in `source.lineage`. Free-text stage notes and errors are not copied.
+`harness-import-harness2` can read the native per-task `summary.json` files written by Harness². It joins them to a separate measurement manifest. The manifest adds repository grouping, task fingerprints, experiment identity, and independent success, cost, duration, and evidence values. Harness² does not define these extra fields.
+
+First create a template from the native summaries. The template stores each summary's SHA-256 digest and the selected final label for each mode.
 
 ```bash
-tracebench harness-import-harness2 runs/repo-a/task-one/tracebench-import.json \
-  runs/repo-a/task-two/tracebench-import.json runs/repo-b/task-one/tracebench-import.json \
-  runs/repo-b/task-two/tracebench-import.json \
-  --id harness2-local --benchmark "Repository maintenance" --model "model-name" \
-  --baseline agg --candidate seq \
-  --json-out output/harness2-sequence.json
+tracebench harness2-manifest-template runs/repo-a/task-one/summary.json \
+  runs/repo-a/task-two/summary.json runs/repo-b/task-one/summary.json \
+  runs/repo-b/task-two/summary.json \
+  --json-out output/harness2-measurements.json
 ```
 
-The file is input for review and further editing. TraceBench records the evidence reference, but it does not verify the referenced result. Harness² stage evidence does not prove task correctness. Repository clusters must represent independent benchmark units. Review each measurement, verifier, and task pairing before you use the report. The importer rejects partial runs, mismatched experiment settings, task fingerprints, missing selections, and missing measurements.
+Fill the template's `experiment` and `records` fields. Add `repository_id`, `task_fingerprint`, and one measurement for each mode. Each measurement's `run_label` must match the selected final label. A measurement also needs a verifier name and a unique `artifact://` reference. The importer does not open or verify those evidence references.
+
+Then create the sequence benchmark:
+
+```bash
+tracebench harness-import-harness2 runs/repo-a/task-one/summary.json \
+  runs/repo-a/task-two/summary.json runs/repo-b/task-one/summary.json \
+  runs/repo-b/task-two/summary.json \
+  --manifest output/harness2-measurements.json \
+  --id harness2-repository-maintenance \
+  --benchmark "Repository maintenance" --model "model-name" \
+  --baseline agg --candidate seq \
+  --json-out output/harness2-sequence.json
+tracebench harness-sequence-benchmark output/harness2-sequence.json \
+  --bootstrap 2000 --seed 42 \
+  --json-out output/harness2-report.json \
+  --html-out output/harness2-report.html
+```
+
+The import requires one manifest record per input file, in the same order as the summary paths. Each record is bound to the exact summary bytes by SHA-256 and its position. This supports identical summary bytes from separate repositories while rejecting a reordered, changed, missing, or extra summary. Partial runs, failed selections, mismatched recursion budgets, and measurements for a different selected label also fail. Measurements are keyed by mode, so `agg` and `seq` can both select a run named `final1` and still have distinct results.
+
+The importer keeps only bounded stage metadata. It omits stage notes and error text because these can contain task or trace content. It does not infer success, cost, or duration from Harness² selection data. Repository clusters must represent independent benchmark units. Review task pairing and all independent measurements before using the report.
+
+The bundled files under [`examples/harness2/native`](examples/harness2/native) show a synthetic, offline example. They use the native summary shape and synthetic measurement references. They do not show model performance or a real Harness² run. The original enriched-record input format remains available when `--manifest` is not supplied.
 
 ### Benchmark indexed retrieval
 
