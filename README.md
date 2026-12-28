@@ -493,9 +493,16 @@ span, and response links. It omits event bodies and arbitrary attributes. It doe
 cases or compare runs. The event semantic convention is still in development, so producers can
 change its fields.
 
+TraceBench can also export one `gen_ai.evaluation.result` event for each assertion in a saved score
+report. It links an event to the case trace when that trace ID is available. A pass maps to score
+`1.0`, a fail maps to `0.0`, and a not-evaluable result has a label without a numeric score. The
+export omits case IDs, assertion IDs, messages, and evidence text. It does not select a span because
+an assertion can cover more than one span. See the [export format and limits](integrations/OTEL_EVALUATION_EVENTS.md).
+
 ```bash
 tracebench evaluation-events examples/evaluation-events.otlp.json
 tracebench evaluation-events run-logs.json --json-out output/evaluation-summary.json
+tracebench evaluation-events-export output/score.json --otlp-out output/evaluation-events.otlp.json
 ```
 
 TraceBench can also summarize saved OpenAI Agents API outcome-evaluation events. It groups

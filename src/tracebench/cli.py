@@ -81,6 +81,7 @@ from .noca_import import noca_to_atif
 from .openai_outcomes import summarize_openai_outcomes
 from .otel import load_trace_file
 from .otel_evaluations import summarize_evaluation_events
+from .otel_evaluation_export import export_score_report
 from .pr_evidence import render_context_validation_markdown
 from .privacy import redact
 from .relai_export import export_relai_trace_audit
@@ -186,6 +187,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     evaluation_events.add_argument("logs", type=Path)
     evaluation_events.add_argument("--json-out", type=Path)
+
+    evaluation_events_export = commands.add_parser(
+        "evaluation-events-export",
+        help="export a TraceBench score report as OTLP GenAI evaluation log events",
+    )
+    evaluation_events_export.add_argument("report", type=Path)
+    evaluation_events_export.add_argument("--otlp-out", type=Path, required=True)
 
     openai_outcomes = commands.add_parser(
         "openai-outcomes",
@@ -1862,6 +1870,22 @@ def main(argv: list[str] | None = None) -> int:
                 print(json.dumps({"status": "written", "event_count": report["event_count"]}, sort_keys=True))
             else:
                 print(json.dumps(report, indent=2, sort_keys=True))
+            return 0
+        if args.command == "evaluation-events-export":
+            _validate_output_paths(
+                args.otlp_out, None, None, {"--score-report": args.report}
+            )
+            payload = export_score_report(args.report)
+            try:
+                write_json(payload, args.otlp_out)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(f"cannot write OTLP evaluation events: {reason}") from exc
+            print(json.dumps({
+                "status": "written",
+                "event_count": len(payload["resourceLogs"][0]["scopeLogs"][0]["logRecords"]),
+                "out": str(args.otlp_out),
+            }, sort_keys=True))
             return 0
         if args.command == "openai-outcomes":
             _validate_output_paths(args.json_out, None, None, {"--events": args.events})
