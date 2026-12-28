@@ -119,9 +119,9 @@ def harness2_manifest_template(paths: list[str | Path]) -> dict[str, Any]:
         task_id = _text(value.get("task_id"), f"summary {index} task_id")
         seed = value.get("seed")
         k = value.get("k")
-        if type(seed) is not int or seed < 0:
+        if seed is not None and (type(seed) is not int or seed < 0):
             raise InputError(
-                f"Harness² summary {index} seed must be a non-negative integer"
+                f"Harness² summary {index} seed must be null or a non-negative integer"
             )
         if type(k) is not int or k < 1:
             raise InputError(f"Harness² summary {index} k must be a positive integer")
@@ -335,8 +335,8 @@ def harness2_summaries_to_sequence_benchmark(
         )
 
     lineage: list[dict[str, Any]] = []
-    seen: set[tuple[str, int, str]] = set()
-    grouped: dict[tuple[str, int], list[dict[str, Any]]] = {}
+    seen: set[tuple[str, int | str, str]] = set()
+    grouped: dict[tuple[str, int | str], list[dict[str, Any]]] = {}
     task_fingerprints: dict[str, str] = {}
     fingerprint_tasks: dict[str, str] = {}
     seen_evidence_references: set[str] = set()
@@ -398,9 +398,15 @@ def harness2_summaries_to_sequence_benchmark(
             raise InputError(
                 f"Harness² {where} experiment identity does not match earlier summaries"
             )
-        sequence_seed = summary.get("seed")
-        if type(sequence_seed) is not int or sequence_seed < 0:
-            raise InputError(f"Harness² {where} seed must be a non-negative integer")
+        source_seed = summary.get("seed")
+        if source_seed is None:
+            sequence_seed: int | str = "unseeded"
+        elif type(source_seed) is int and source_seed >= 0:
+            sequence_seed = source_seed
+        else:
+            raise InputError(
+                f"Harness² {where} seed must be null or a non-negative integer"
+            )
         task_key = (source_repository, sequence_seed, task_id)
         if task_key in seen:
             raise InputError(f"Harness² duplicate task_id {task_id!r}")
@@ -546,7 +552,7 @@ def harness2_summaries_to_sequence_benchmark(
         lineage.append(
             {
                 "repository_id": source_repository,
-                "seed": sequence_seed,
+                "seed": source_seed,
                 "task_id": task_id,
                 "task_fingerprint": task_fingerprint,
                 "modes": mode_lineage,
@@ -586,7 +592,9 @@ def harness2_summaries_to_sequence_benchmark(
                 "seed": seed,
                 "tasks": rows,
             }
-            for (source_repository, seed), rows in sorted(grouped.items())
+            for (source_repository, seed), rows in sorted(
+                grouped.items(), key=lambda item: (item[0][0], str(item[0][1]))
+            )
         ],
         "source": {
             "format": "TraceBench Harness² import manifest",

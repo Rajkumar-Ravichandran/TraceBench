@@ -96,7 +96,7 @@ def valid_rows() -> list[dict]:
     ]
 
 
-def native_summary(task_id: str, seed: int = 7) -> dict:
+def native_summary(task_id: str, seed: int | None = 7) -> dict:
     """Match the public TaskResult shape emitted by Harness² schedule.run_task."""
     return {
         "task_id": task_id,
@@ -162,6 +162,67 @@ class Harness2ImportTests(unittest.TestCase):
         report = evaluate_sequential_harness_benchmark(payload, bootstrap_draws=100)
         self.assertEqual(report["counts"]["repository_clusters"], 2)
         self.assertEqual(report["counts"]["tasks_per_sequence"], 2)
+
+    def test_unseeded_native_summaries_keep_null_lineage_and_import(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths: list[Path] = []
+            for repository, task in (
+                ("repo-a", "inspect"),
+                ("repo-a", "change"),
+                ("repo-b", "inspect"),
+                ("repo-b", "change"),
+            ):
+                path = root / f"{repository}-{task}.json"
+                summary_record = native_summary(task, seed=None)
+                summary_record["domain"] = repository
+                path.write_text(json.dumps(summary_record), encoding="utf-8")
+                paths.append(path)
+
+            manifest = harness2_manifest_template(paths)
+            manifest["experiment"].update(
+                {
+                    "benchmark": "Synthetic Harness² tasks",
+                    "model": "offline-model-label",
+                    "executor": "offline-demo",
+                    "subset": "synthetic",
+                    "tag": "unseeded",
+                }
+            )
+            for index, record in enumerate(manifest["records"]):
+                record["repository_id"] = "repo-a" if index < 2 else "repo-b"
+                record["task_fingerprint"] = (
+                    f"sha256:{'inspect' if index % 2 == 0 else 'change'}"
+                )
+                record["measurements"] = {
+                    "agg": native_measurement(
+                        True, f"artifact://unseeded/{index}/agg.json"
+                    ),
+                    "seq": native_measurement(
+                        True, f"artifact://unseeded/{index}/seq.json"
+                    ),
+                }
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+            rows = load_harness2_native_inputs(paths, manifest_path)
+            payload = harness2_summaries_to_sequence_benchmark(
+                rows,
+                benchmark_id="unseeded-demo",
+                benchmark="Synthetic Harness² tasks",
+                model="offline-model-label",
+                baseline="agg",
+                candidate="seq",
+            )
+            self.assertEqual(
+                {sequence["seed"] for sequence in payload["sequences"]},
+                {"unseeded"},
+            )
+            self.assertTrue(
+                all(row["seed"] is None for row in payload["source"]["lineage"])
+            )
+            report = evaluate_sequential_harness_benchmark(payload, bootstrap_draws=100)
+            self.assertEqual(report["counts"]["repository_clusters"], 2)
 
     def test_native_summary_template_and_manifest_import_round_trip(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
