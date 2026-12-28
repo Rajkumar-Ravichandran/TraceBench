@@ -57,6 +57,11 @@ def _resolved(path: Path, *, base: Path) -> Path:
     return (base / path).resolve() if not path.is_absolute() else path.resolve()
 
 
+def _changed_paths(repo: Path, base_commit: str, head_commit: str) -> set[str]:
+    output = _git(repo, "diff", "--name-only", "-z", base_commit, head_commit, "--")
+    return {path for path in output.split("\0") if path}
+
+
 def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> dict:
     """Return deterministic consistency checks for a worktree manifest."""
     try:
@@ -84,6 +89,7 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
     paths: set[Path] = set()
     branches: set[str] = set()
     results: list[dict] = []
+    comparable_workers: list[tuple[str, str, set[str]]] = []
     for index, worker in enumerate(workers):
         if not isinstance(worker, dict):
             raise InputError(f"workers[{index}] must be an object")
@@ -126,6 +132,18 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
                     checks["base_is_ancestor"] = True
                 except InputError:
                     checks["base_is_ancestor"] = False
+                if (
+                    checks["base_is_ancestor"] is True
+                    and checks["head_matches"] is True
+                    and checks["branch_matches"] is True
+                ):
+                    comparable_workers.append(
+                        (
+                            worker_id,
+                            base_commit.lower(),
+                            _changed_paths(root, base_commit, str(actual["head"])),
+                        )
+                    )
             else:
                 checks["base_is_ancestor"] = None
         else:
@@ -141,10 +159,31 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
             }
         )
     ok = all(item["status"] == "pass" for item in results)
+    integration_risks = []
+    for index, (left_id, left_base, left_paths) in enumerate(comparable_workers):
+        for right_id, right_base, right_paths in comparable_workers[index + 1 :]:
+            if left_base != right_base:
+                continue
+            overlapping_paths = sorted(left_paths & right_paths)
+            if overlapping_paths:
+                integration_risks.append(
+                    {
+                        "status": "review",
+                        "workers": [left_id, right_id],
+                        "base_commit": left_base,
+                        "overlapping_paths": overlapping_paths,
+                        "reason": "Both workers changed these paths from the same base; review integration before merge.",
+                    }
+                )
     return {
         "schema_version": 1,
         "status": "pass" if ok else "fail",
         "repository": str(root),
         "workers": results,
+        "integration_risks": integration_risks,
+        "integration_risk_limit": (
+            "Reports paths changed by multiple workers from the same base. Overlap is a review signal; "
+            "it does not prove a textual merge conflict or detect semantic conflicts."
+        ),
         "evidence_limit": "Checks Git worktree registration and recorded branch/commit values only. It does not prove process or OS isolation, worker identity, exclusive access, or correct work.",
     }
