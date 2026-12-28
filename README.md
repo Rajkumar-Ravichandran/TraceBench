@@ -270,7 +270,7 @@ See [integrations/AGENTBUS.md](integrations/AGENTBUS.md) for the AgentBus cost-r
 
 ### Check recorded worker worktrees
 
-`tracebench worktree-audit workers.json` compares each manifest entry with Git's registered worktree list. The manifest uses `schema_version: 1`, a repository path, and a non-empty `workers` array. Each worker has a unique `id`, `path`, `branch`, and full `head_commit` object ID. An optional full `base_commit` object ID must be an ancestor of the registered worktree `HEAD`. Relative repository and worktree paths resolve from the manifest directory.
+`tracebench worktree-audit workers.json` compares each manifest entry with Git's registered worktree list. The manifest uses `schema_version: 1`, a repository path, and a non-empty `workers` array. Each worker has a unique `id`, `path`, `branch`, and full `head_commit` object ID. An optional full `base_commit` object ID must be an ancestor of the registered worktree `HEAD`. Relative repository and worktree paths resolve from the manifest directory. For workers with matching registered state and the same base commit, the report lists paths changed by more than one worker under `integration_risks`. This is a review signal. It does not determine whether the changes conflict or whether separate paths have semantic dependencies.
 
 ```json
 {
@@ -288,7 +288,7 @@ See [integrations/AGENTBUS.md](integrations/AGENTBUS.md) for the AgentBus cost-r
 }
 ```
 
-The command returns a non-zero status for a mismatch. It checks Git registration and the manifest's branch and commit values. It does not prove process or OS isolation, worker identity, exclusive file access, or correct work. The manifest is supplied evidence and can be stale or inaccurate.
+The command returns a non-zero status for a worktree mismatch. A shared changed path does not fail the registration check; it appears as a review risk. The audit checks Git registration, the manifest's branch and commit values, and changed-path overlap against a shared base. It does not prove process or OS isolation, worker identity, exclusive file access, correct work, textual merge conflicts, or semantic independence. The manifest is supplied evidence and can be stale or inaccurate.
 
 The `cross_span_value_not_contains` assertion supports deterministic privacy regression checks across recorded channels. For example, select `memory.store` and `record.value` as the source, then select `logger.*` and `log.message` as the target:
 

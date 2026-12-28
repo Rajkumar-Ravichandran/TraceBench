@@ -51,7 +51,56 @@ def test_matches_registered_worktree_and_checks_base_ancestry(tmp_path: Path) ->
         "registered": True, "branch_matches": True, "head_matches": True,
         "base_is_ancestor": True,
     }
+    assert result["integration_risks"] == []
     assert "does not prove process or OS isolation" in result["evidence_limit"]
+
+
+def test_reports_overlapping_worker_paths_from_the_same_base(tmp_path: Path) -> None:
+    repo, manifest, base, _ = _fixture(tmp_path)
+    worker_path = tmp_path / "worker-b"
+    _git(repo, "worktree", "add", "-b", "worker-b", str(worker_path), base)
+    (worker_path / "file.txt").write_text("second worker\n", encoding="utf-8")
+    _git(worker_path, "commit", "-am", "worker b update")
+    worker_head = _git(worker_path, "rev-parse", "HEAD")
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    payload["workers"].append({
+        "id": "worker-b", "path": str(worker_path), "branch": "worker-b",
+        "base_commit": base, "head_commit": worker_head,
+    })
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+
+    result = audit_worktrees(manifest)
+
+    assert result["status"] == "pass"
+    assert result["integration_risks"] == [{
+        "status": "review",
+        "workers": ["worker-a", "worker-b"],
+        "base_commit": base,
+        "overlapping_paths": ["file.txt"],
+        "reason": "Both workers changed these paths from the same base; review integration before merge.",
+    }]
+    assert "does not prove a textual merge conflict" in result["integration_risk_limit"]
+
+
+def test_does_not_report_disjoint_worker_paths_as_an_integration_risk(tmp_path: Path) -> None:
+    repo, manifest, base, _ = _fixture(tmp_path)
+    worker_path = tmp_path / "worker-b"
+    _git(repo, "worktree", "add", "-b", "worker-b", str(worker_path), base)
+    (worker_path / "new-file.txt").write_text("second worker\n", encoding="utf-8")
+    _git(worker_path, "add", "new-file.txt")
+    _git(worker_path, "commit", "-m", "worker b adds a file")
+    worker_head = _git(worker_path, "rev-parse", "HEAD")
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    payload["workers"].append({
+        "id": "worker-b", "path": str(worker_path), "branch": "worker-b",
+        "base_commit": base, "head_commit": worker_head,
+    })
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+
+    result = audit_worktrees(manifest)
+
+    assert result["status"] == "pass"
+    assert result["integration_risks"] == []
 
 
 def test_cli_writes_report_and_returns_failure_for_wrong_head(tmp_path: Path, capsys) -> None:
