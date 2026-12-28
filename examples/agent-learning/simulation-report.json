@@ -1,0 +1,72 @@
+{
+  "artifacts": {
+    "entries": [],
+    "manifest_hash": "sha256:fb356ec965802c8f7b57813d09e9bdfee0b93149a087f2c895d4c469ef8ff420",
+    "run_id": "synthetic-agent-learning-run",
+    "schema_version": "futureagi.artifact-manifest.v1"
+  },
+  "cleanup_status": "completed",
+  "ended_at": "2026-12-27T12:00:01+00:00",
+  "report_hash": "sha256:f64881891168089799ee27ce9d33f5094102f980e578ee16a871d91baacb24c1",
+  "run_id": "synthetic-agent-learning-run",
+  "schema_version": "futureagi.simulation-report.v1",
+  "spec_hash": "sha256:synthetic-spec",
+  "started_at": "2026-12-27T12:00:00+00:00",
+  "status": "completed",
+  "test_cases": [
+    {
+      "persona": {
+        "outcome": "Synthetic outcome.",
+        "persona": {
+          "name": "Synthetic user"
+        },
+        "situation": "Synthetic input. Do not use real user data.",
+        "knowledge": []
+      },
+      "result": {
+        "persona": {
+          "outcome": "Synthetic outcome.",
+          "persona": {
+            "name": "Synthetic user"
+          },
+          "situation": "Synthetic input. Do not use real user data.",
+          "knowledge": []
+        },
+        "transcript": "SYNTHETIC_TRANSCRIPT_MUST_NOT_APPEAR_IN_AUDIT",
+        "messages": [],
+        "tool_calls": [],
+        "artifacts": [],
+        "events": [],
+        "metadata": {}
+      },
+      "status": "completed",
+      "test_case_id": "synthetic-case-complete",
+      "evidence": [],
+      "artifact_ids": [],
+      "metadata": {}
+    },
+    {
+      "failure": {
+        "code": "synthetic_timeout",
+        "message": "SYNTHETIC_FAILURE_TEXT_MUST_NOT_APPEAR_IN_AUDIT",
+        "retryable": false,
+        "details": {},
+        "stage": "running"
+      },
+      "persona": {
+        "outcome": "Synthetic outcome.",
+        "persona": {
+          "name": "Synthetic user"
+        },
+        "situation": "Synthetic timeout case.",
+        "knowledge": []
+      },
+      "status": "timed_out",
+      "test_case_id": "synthetic-case-timeout",
+      "evidence": [],
+      "artifact_ids": [],
+      "metadata": {}
+    }
+  ],
+  "metadata": {}
+}

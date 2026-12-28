@@ -18,6 +18,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | Agent gateway cost caps | [AGENTBUS.md](AGENTBUS.md), [AGENTBUS_COMPOSE.md](AGENTBUS_COMPOSE.md) | Receipt grade (agent-evals-lab) → OTLP; `max_total_cost_usd` + `required_tool` |
 | Computer-use sandboxes | [NOCA.md](NOCA.md) | `noca-import` → ATIF → `score` / `compare`; [NOCA_DISCOVER.md](NOCA_DISCOVER.md) `noca-discover-import` |
 | Context + evidence gates | [HEADROOM.md](HEADROOM.md), [KGA_TOOL_OUTPUT.md](KGA_TOOL_OUTPUT.md), [AGENT_EVAL_PLATFORM.md](AGENT_EVAL_PLATFORM.md) | `context-benchmark`, `general-case-context-import` |
+| Agent Learning Kit runtime report | [AGENT_LEARNING_SIMULATION_REPORT.md](AGENT_LEARNING_SIMULATION_REPORT.md) | `agent-learning-report-import` (native report integrity and execution status; no RELAI gate) |
 | Memory bank recall and system benchmarks | [HINDSIGHT.md](HINDSIGHT.md) | `evaluate` (OTLP suites), `hindsight-session-report`, `hindsight-benchmark-report` |
 | Local agent session usage | [FREEHAND.md](FREEHAND.md) | `freehand-session-report` (offline budgets and redacted usage summary) |
 | Need graphs (no judge) | [PROACTIVE_INQUIRER.md](PROACTIVE_INQUIRER.md) | optional `evidence_need_graph` on cases |
@@ -82,7 +83,6 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | MLE-bench Kaggle engineering | [MLEBENCH_DISCOVER.md](MLEBENCH_DISCOVER.md) | `mlebench-discover-import` (lite-split Any Medal % floor; medal vs submission gaps) |
 | Prime Verifiers RL env rollouts | [VERIFIERS_DISCOVER.md](VERIFIERS_DISCOVER.md) | `verifiers-discover-import` (`plan_rollouts` fulfillment; episode.ok per task) |
 | Giskard v3 Checks suites | [GISKARD_DISCOVER.md](GISKARD_DISCOVER.md) | `giskard-discover-import` (full scenario check coverage vs static SkillEvaluator tier-1) |
-| Future AGI Simulate personas | [FUTUREAGI_DISCOVER.md](FUTUREAGI_DISCOVER.md) | `futureagi-discover-import` (goal-by-goal simulation fulfillment) |
 | Langfuse trace eval scores | [LANGFUSE_DISCOVER.md](LANGFUSE_DISCOVER.md) | `langfuse-discover-import` (named-score sample coverage + pass-rate floor) |
 | Opik dataset experiments | [OPIK_DISCOVER.md](OPIK_DISCOVER.md) | `opik-discover-import` (per-metric dataset item coverage + pass-rate floor) |
 | LangWatch agent scenarios | [LANGWATCH_DISCOVER.md](LANGWATCH_DISCOVER.md) | `langwatch-discover-import` (judge criterion run coverage + pass-rate floor) |
@@ -216,7 +216,7 @@ tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch
 tracebench cloudflare-security-audit-import examples/cloudflare-security-audit/findings-sketch.json --json-out /tmp/cloudflare-security-discover.json
 tracebench verdict-discover-import examples/verdict/summary-sketch.json --json-out /tmp/verdict-discover.json
 tracebench abstain-discover-import examples/abstain/summary-sketch.json --json-out /tmp/abstain-discover.json
-# unittest: tests.test_portfolio_discover_smoke (173 offline discover-import rows; examples/portable-discover/README.md)
+# unittest: tests.test_portfolio_discover_smoke (172 offline discover-import rows; examples/portable-discover/README.md)
 # unittest: tests.test_discover_ship_gate (discover-ship-gate CLI; DISCOVER_SHIP_COMPOSE.md)
 ```
 

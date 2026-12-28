@@ -751,6 +751,16 @@ tracebench score --suite eval/suite.json --traces artifacts/run.otlp.json \
 
 Redaction reduces accidental disclosure; review a report before sharing it. TraceBench does not claim to recognize every secret or personal identifier. This report protection does not change what upstream instrumentation records or stores. Configure instrumentation to capture GenAI content only when needed and with appropriate controls.
 
+## Agent Learning Kit simulation reports
+
+TraceBench can audit JSON exported from the Agent Learning Kit Python `SimulationReport` model (`futureagi.simulation-report.v1`). It verifies the report and artifact-manifest hashes and summarizes case execution status. The report omits persona content, case IDs, transcripts, artifact details, and failure messages. It does not assess agent quality or produce a release decision. This output is not a RELAI discover audit. The importer also does not read the distinct `agent-learning.run.v1` CLI artifact. See [integrations/AGENT_LEARNING_SIMULATION_REPORT.md](integrations/AGENT_LEARNING_SIMULATION_REPORT.md) for export instructions and limits.
+
+```bash
+PYTHONPATH=src python -m tracebench agent-learning-report-import \
+  examples/agent-learning/simulation-report.json \
+  --json-out /tmp/agent-learning-audit.json
+```
+
 ## Demo contents
 
 - `baseline.otlp.json` exercises approval-before-send, tool arguments, retrieval order, error status, and concurrent subagents.

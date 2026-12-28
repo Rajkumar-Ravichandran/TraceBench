@@ -693,12 +693,12 @@ def _parser() -> argparse.ArgumentParser:
     )
     giskard_discover.add_argument("report", type=Path)
     giskard_discover.add_argument("--json-out", type=Path, required=True)
-    futureagi_discover = commands.add_parser(
-        "futureagi-discover-import",
-        help="convert portable Future AGI simulation rollup JSON into RELAI discover audit",
+    agent_learning_report = commands.add_parser(
+        "agent-learning-report-import",
+        help="audit a native Agent Learning Kit simulation-report JSON file",
     )
-    futureagi_discover.add_argument("report", type=Path)
-    futureagi_discover.add_argument("--json-out", type=Path, required=True)
+    agent_learning_report.add_argument("report", type=Path)
+    agent_learning_report.add_argument("--json-out", type=Path, required=True)
     langfuse_discover = commands.add_parser(
         "langfuse-discover-import",
         help="convert portable Langfuse trace score rollup JSON into RELAI discover audit",
@@ -3528,8 +3528,8 @@ def main(argv: list[str] | None = None) -> int:
             }, sort_keys=True))
             return 0
 
-        if args.command == "futureagi-discover-import":
-            from .futureagi_discover_import import relai_audit_from_futureagi_summary
+        if args.command == "agent-learning-report-import":
+            from .agent_learning_report_import import audit_agent_learning_report
 
             _validate_output_paths(args.json_out, None, None, {"report": args.report})
             try:
@@ -3538,18 +3538,18 @@ def main(argv: list[str] | None = None) -> int:
                     object_pairs_hook=reject_duplicate_keys,
                 )
             except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
-                raise InputError(f"cannot read futureagi summary {args.report}: {exc}") from exc
-            audit = relai_audit_from_futureagi_summary(raw)
+                raise InputError(f"cannot read Agent Learning report {args.report}: {exc}") from exc
+            audit = audit_agent_learning_report(raw)
             payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
             try:
                 write_atomic(args.json_out, payload)
             except OSError as exc:
                 reason = exc.strerror or "filesystem error"
-                raise InputError(f"cannot write relai audit {args.json_out}: {reason}") from exc
+                raise InputError(f"cannot write Agent Learning audit {args.json_out}: {reason}") from exc
             print(json.dumps({
                 "status": "ok",
-                "gate_status": audit["gate_status"],
-                "findings": len(audit["findings"]),
+                "execution_complete": audit["execution_complete"],
+                "case_count": audit["case_count"],
                 "out": str(args.json_out),
             }, sort_keys=True))
             return 0
