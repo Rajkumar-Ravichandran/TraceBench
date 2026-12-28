@@ -75,6 +75,24 @@ def _non_negative_integer(value: Any, label: str) -> int:
     return value
 
 
+def _token_count(value: Any, label: str) -> int:
+    """Parse ATIF token counts, including decimal strings from protojson writers."""
+    count = _non_negative_integer(value, label)
+    if count >= 2**63:
+        raise InputError(f"ATIF {label} must be a non-negative int64")
+    return count
+
+
+def _optional_token_count(value: Any) -> int | None:
+    """Return valid step usage, while keeping malformed optional usage unevaluable."""
+    if value is None:
+        return None
+    try:
+        return _token_count(value, "step token metric")
+    except InputError:
+        return None
+
+
 def _manifest_values_match(actual: Any, expected: Any, path: str) -> bool:
     """Check that each populated manifest value agrees with its body record."""
     if isinstance(expected, dict):
@@ -586,10 +604,12 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
             ("total_input_tokens", final_input_tokens),
             ("total_output_tokens", final_output_tokens),
         ):
-            if count is not None and (type(count) is not int or not 0 <= count < 2**63):
-                raise InputError(
-                    f"ATIF trajectory {trajectory_id!r} final_metrics.{label} must be a non-negative integer"
+            if count is not None:
+                final_metrics[label] = _token_count(
+                    count, f"trajectory {trajectory_id!r} final_metrics.{label}"
                 )
+        final_input_tokens = final_metrics.get("total_input_tokens")
+        final_output_tokens = final_metrics.get("total_output_tokens")
 
         agent = trajectory["agent"]
         agent_attributes: dict[str, Any] = {}
@@ -685,12 +705,12 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
                 step_attrs["gen_ai.operation.name"] = "chat"
                 metrics = step.get("metrics", {})
                 if isinstance(metrics, dict):
-                    count = metrics.get("input_tokens")
-                    if type(count) is int and 0 <= count < 2**63:
-                        step_attrs["gen_ai.usage.input_tokens"] = count
-                    count = metrics.get("output_tokens")
-                    if type(count) is int and 0 <= count < 2**63:
-                        step_attrs["gen_ai.usage.output_tokens"] = count
+                    input_tokens = _optional_token_count(metrics.get("input_tokens"))
+                    if input_tokens is not None:
+                        step_attrs["gen_ai.usage.input_tokens"] = input_tokens
+                    output_tokens = _optional_token_count(metrics.get("output_tokens"))
+                    if output_tokens is not None:
+                        step_attrs["gen_ai.usage.output_tokens"] = output_tokens
                 if step.get("error") is not None or step.get("stop_reason") == "errored":
                     step_status = "ERROR"
                 else:
