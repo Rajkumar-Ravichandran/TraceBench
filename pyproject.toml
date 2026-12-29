@@ -20,6 +20,7 @@ tokenizer = ["tiktoken>=0.14,<1"]
 compression = ["ilogs==0.1.2"]
 zstd = ["zstandard>=0.26,<1"]
 headroom = ["headroom-ai>=0.1.0"]
+skill-signing = ["cryptography>=45"]
 
 [project.scripts]
 tracebench = "tracebench.cli:main"
