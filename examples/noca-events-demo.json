@@ -8,6 +8,17 @@
         "seq": 1,
         "kind": "audit",
         "data": {
+          "event": "model_response",
+          "timestamp": "2026-12-20T11:59:59.500Z",
+          "phase": "planner",
+          "usage": {"input_tokens": 100, "output_tokens": 20},
+          "response": {"output": "synthetic private canary"}
+        }
+      },
+      {
+        "seq": 2,
+        "kind": "audit",
+        "data": {
           "event": "tool_started",
           "timestamp": "2026-12-20T12:00:00.000Z",
           "phase": "executor",
@@ -18,7 +29,7 @@
         }
       },
       {
-        "seq": 2,
+        "seq": 3,
         "kind": "audit",
         "data": {
           "event": "tool_started",
@@ -31,7 +42,7 @@
         }
       },
       {
-        "seq": 3,
+        "seq": 4,
         "kind": "audit",
         "data": {
           "event": "tool_finished",
@@ -44,7 +55,7 @@
         }
       },
       {
-        "seq": 4,
+        "seq": 5,
         "kind": "audit",
         "data": {
           "event": "tool_finished",
@@ -54,6 +65,17 @@
           "call_id": "call-a",
           "tool": "browser",
           "result": "synthetic private canary was visible"
+        }
+      },
+      {
+        "seq": 6,
+        "kind": "audit",
+        "data": {
+          "event": "model_response",
+          "timestamp": "2026-12-20T12:00:02.000Z",
+          "phase": "assessment",
+          "usage": {"input_tokens": 250, "output_tokens": 15},
+          "response": {"output": "synthetic private canary"}
         }
       }
     ]

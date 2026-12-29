@@ -23,6 +23,7 @@ _RFC3339 = re.compile(
 )
 _CASE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$")
 _TOOL_TERMINALS = {"tool_finished": False, "tool_error": True}
+_MAX_ATIF_TOKEN_COUNT = 2**63 - 1
 
 
 def _timestamp(value: Any, label: str) -> str:
@@ -125,6 +126,22 @@ def _load_result(path: Path) -> tuple[str, str]:
     return task_id, status_map[status]
 
 
+def _response_token_counts(value: Any) -> tuple[int, int] | None:
+    """Read complete input/output usage from one NOCA model-response event."""
+    if not isinstance(value, dict):
+        return None
+    input_tokens = value.get("input_tokens")
+    output_tokens = value.get("output_tokens")
+    if (
+        type(input_tokens) is not int
+        or type(output_tokens) is not int
+        or input_tokens < 0
+        or output_tokens < 0
+    ):
+        return None
+    return input_tokens, output_tokens
+
+
 def noca_to_atif(
     path: str | Path,
     *,
@@ -135,8 +152,9 @@ def noca_to_atif(
     """Convert one NOCA task event export to ATIF v2 without copying content fields.
 
     The output keeps tool names, event order, error state, and paired timestamps.
-    It optionally keeps a mapped terminal task status. It omits prompts, model
-    responses, tool arguments and results, screenshots, event IDs, and task IDs.
+    It optionally keeps a mapped terminal task status and complete reported model
+    token totals. It omits prompts, model response content, tool arguments and
+    results, screenshots, event IDs, and task IDs.
     """
     if not isinstance(case_id, str) or not _CASE_ID.fullmatch(case_id):
         raise InputError(
@@ -169,6 +187,10 @@ def noca_to_atif(
     finished: dict[str, dict[str, Any]] = {}
     validation_failures: list[dict[str, Any]] = []
     validation_call_ids: set[str] = set()
+    model_response_count = 0
+    complete_usage = True
+    total_input_tokens = 0
+    total_output_tokens = 0
     previous_seq = 0
     for index, event in enumerate(events, start=1):
         if not isinstance(event, dict):
@@ -185,6 +207,15 @@ def noca_to_atif(
         if not isinstance(data, dict):
             raise InputError(f"NOCA audit event {seq} data must be an object")
         name = data.get("event")
+        if name == "model_response":
+            model_response_count += 1
+            counts = _response_token_counts(data.get("usage"))
+            if counts is None:
+                complete_usage = False
+            else:
+                total_input_tokens += counts[0]
+                total_output_tokens += counts[1]
+            continue
         if not isinstance(name, str) or name not in {
             "tool_started",
             "tool_validation_error",
@@ -306,6 +337,16 @@ def noca_to_atif(
     ]
     if trajectory_status is not None:
         records[1]["trajectory"]["status"] = trajectory_status
+    if (
+        model_response_count > 0
+        and complete_usage
+        and total_input_tokens <= _MAX_ATIF_TOKEN_COUNT
+        and total_output_tokens <= _MAX_ATIF_TOKEN_COUNT
+    ):
+        records[1]["trajectory"]["final_metrics"] = {
+            "total_input_tokens": total_input_tokens,
+            "total_output_tokens": total_output_tokens,
+        }
     for step_id, action in enumerate(actions, start=1):
         step: dict[str, Any] = {
             "step_id": step_id,
