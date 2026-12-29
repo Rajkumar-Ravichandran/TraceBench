@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -44,6 +45,14 @@ def _manifest_for(skill: Path, root: Path, *, verdict: str = "pass") -> dict:
 
 def _write_manifest(path: Path, manifest: dict) -> None:
     path.write_text(json.dumps(manifest), encoding="utf-8")
+
+
+def _trust_policy(*, max_age_days: int = 30) -> dict:
+    return {
+        "schema_version": 1,
+        "max_age_days": max_age_days,
+        "allowed_auditors": [{"tool": "local-example-scanner", "versions": ["1.2.0"]}],
+    }
 
 
 def test_skill_directory_digest_is_stable_and_covers_names_and_bytes(
@@ -178,6 +187,91 @@ def test_content_freshness_does_not_override_a_failed_audit(tmp_path: Path) -> N
     assert report["summary"]["nonpassing_audit_count"] == 1
 
 
+def test_trust_policy_accepts_an_approved_recent_audit(tmp_path: Path) -> None:
+    root = tmp_path / "skills"
+    skill = _make_skill(root)
+    manifest_path = tmp_path / "audits.json"
+    policy_path = tmp_path / "policy.json"
+    manifest = _manifest_for(skill, root)
+    manifest["skills"][0]["audit"]["audited_at"] = (
+        datetime.now(timezone.utc) - timedelta(days=2)
+    ).isoformat()
+    _write_manifest(manifest_path, manifest)
+    policy_path.write_text(json.dumps(_trust_policy()), encoding="utf-8")
+
+    report = check_skill_audit_freshness(manifest_path, root, policy_path=policy_path)
+
+    assert report["status"] == "pass"
+    assert report["summary"]["policy_rejected_count"] == 0
+    assert report["skills"][0]["policy_check"]["status"] == "accepted"
+    assert report["trust_policy"]["sha256"]
+
+
+@pytest.mark.parametrize(
+    ("tool", "version", "age_days", "expected_status"),
+    [
+        ("other-scanner", "1.2.0", 1, "unapproved_tool_version"),
+        (
+            "local-example-scanner",
+            "2.0.0",
+            1,
+            "unapproved_tool_version",
+        ),
+        ("local-example-scanner", "1.2.0", 31, "expired"),
+        ("local-example-scanner", "1.2.0", -1, "future_timestamp"),
+    ],
+)
+def test_trust_policy_holds_unapproved_or_old_audits(
+    tmp_path: Path, tool: str, version: str, age_days: int, expected_status: str
+) -> None:
+    root = tmp_path / "skills"
+    skill = _make_skill(root)
+    manifest = _manifest_for(skill, root)
+    manifest["skills"][0]["audit"].update(
+        tool=tool,
+        version=version,
+        audited_at=(datetime.now(timezone.utc) - timedelta(days=age_days)).isoformat(),
+    )
+    manifest_path = tmp_path / "audits.json"
+    policy_path = tmp_path / "policy.json"
+    _write_manifest(manifest_path, manifest)
+    policy_path.write_text(json.dumps(_trust_policy()), encoding="utf-8")
+
+    report = check_skill_audit_freshness(manifest_path, root, policy_path=policy_path)
+
+    assert report["status"] == "hold"
+    assert report["summary"]["policy_rejected_count"] == 1
+    assert report["skills"][0]["policy_check"]["status"] == expected_status
+
+
+@pytest.mark.parametrize(
+    ("mutate", "message"),
+    [
+        (lambda data: data.update(schema_version=True), "schema_version"),
+        (lambda data: data.update(max_age_days=0), "max_age_days"),
+        (lambda data: data.update(allowed_auditors=[]), "allowed_auditors"),
+        (
+            lambda data: data["allowed_auditors"][0].update(versions=[]),
+            "versions must be a non-empty array",
+        ),
+    ],
+)
+def test_malformed_trust_policy_is_rejected(
+    tmp_path: Path, mutate, message: str
+) -> None:
+    root = tmp_path / "skills"
+    skill = _make_skill(root)
+    manifest_path = tmp_path / "audits.json"
+    policy_path = tmp_path / "policy.json"
+    _write_manifest(manifest_path, _manifest_for(skill, root))
+    policy = _trust_policy()
+    mutate(policy)
+    policy_path.write_text(json.dumps(policy), encoding="utf-8")
+
+    with pytest.raises(InputError, match=message):
+        check_skill_audit_freshness(manifest_path, root, policy_path=policy_path)
+
+
 @pytest.mark.parametrize(
     ("mutate", "message"),
     [
@@ -297,6 +391,35 @@ def test_cli_hash_and_check_commands_report_pass_and_stale_exit_codes(
         main(["skill-audit-check", str(manifest_path), "--skills-root", str(root)]) == 1
     )
     assert json.loads(capsys.readouterr().out)["status"] == "hold"
+
+
+def test_cli_check_accepts_an_optional_trust_policy(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = tmp_path / "skills"
+    skill = _make_skill(root)
+    manifest = _manifest_for(skill, root)
+    manifest["skills"][0]["audit"]["audited_at"] = datetime.now(
+        timezone.utc
+    ).isoformat()
+    manifest_path = tmp_path / "audits.json"
+    policy_path = tmp_path / "policy.json"
+    _write_manifest(manifest_path, manifest)
+    policy_path.write_text(json.dumps(_trust_policy()), encoding="utf-8")
+
+    status = main(
+        [
+            "skill-audit-check",
+            str(manifest_path),
+            "--skills-root",
+            str(root),
+            "--policy",
+            str(policy_path),
+        ]
+    )
+
+    assert status == 0
+    assert json.loads(capsys.readouterr().out)["trust_policy"]["rejected_count"] == 0
 
 
 def test_cli_refuses_report_output_inside_skills_root(tmp_path: Path) -> None:

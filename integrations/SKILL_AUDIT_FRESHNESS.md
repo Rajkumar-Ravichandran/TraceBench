@@ -17,6 +17,7 @@ Then check one or more records against the current files:
 ```bash
 tracebench skill-audit-check audit-manifest.json \
   --skills-root ./skills \
+  --policy ./audit-trust-policy.json \
   --json-out ./reports/skill-audit-freshness.json
 ```
 
@@ -24,6 +25,26 @@ The command exits with `0` when every content hash matches and every recorded ve
 `pass`. It exits with `1` when a skill is stale, cannot be checked, or has another verdict. It
 exits with `2` when the manifest or command input is invalid. The JSON report gives each skill a
 `fresh`, `stale`, or `not_evaluable` state. It does not include skill file contents.
+
+The optional `--policy` file adds two local checks: an exact allowlist of scanner names and
+versions, and a maximum audit age. The command returns `hold` if the scanner version is not
+allowed, the audit is too old, or its timestamp is in the future. Without `--policy`, existing
+behavior does not change.
+
+Example policy:
+
+```json
+{
+  "schema_version": 1,
+  "max_age_days": 30,
+  "allowed_auditors": [
+    {"tool": "scanner-name", "versions": ["1.2.3"]}
+  ]
+}
+```
+
+The policy file is the operator's local trust decision. The report includes a hash of its exact
+bytes so that each result records which policy it used.
 
 ## Manifest format
 
@@ -60,8 +81,9 @@ sample skill is safe.
 
 ## Limits
 
-This check measures content freshness. It does not prove that an auditor or scanner is effective,
-authenticate the manifest, verify a scanner policy against a current trust policy, or prevent a
-change after the command exits. The manifest is unsigned. Protect it with normal review controls
-and run the check against a stable directory. TraceBench rejects symlinks and non-regular skill
-files because they do not give the manifest a clear content scope.
+This check measures content freshness and can enforce a local scanner-version and age policy. It
+does not prove that an auditor or scanner is effective, authenticate the manifest or policy, or
+prevent a change after the command exits. Audit timestamps are supplied metadata. Protect the
+manifest and policy with normal review controls and run the check against a stable directory.
+TraceBench rejects symlinks and non-regular skill files because they do not give the manifest a
+clear content scope.
