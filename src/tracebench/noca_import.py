@@ -35,19 +35,21 @@ def _timestamp(value: Any, label: str) -> str:
     return value
 
 
-def _load_export(path: Path) -> tuple[list[dict[str, Any]], str | None]:
+def _load_json_object(path: Path, *, label: str) -> dict[str, Any]:
     try:
         if path.is_symlink() or not path.is_file():
-            raise InputError("NOCA input must be a regular file, not a symlink")
+            raise InputError(
+                f"NOCA {label} input must be a regular file, not a symlink"
+            )
         if path.stat().st_size > MAX_INPUT_BYTES:
             raise InputError(
-                f"NOCA input exceeds the {MAX_INPUT_BYTES}-byte input limit"
+                f"NOCA {label} input exceeds the {MAX_INPUT_BYTES}-byte input limit"
             )
         text = path.read_text(encoding="utf-8")
     except InputError:
         raise
     except (OSError, UnicodeError) as exc:
-        raise InputError(f"cannot read NOCA event export: {path}") from exc
+        raise InputError(f"cannot read NOCA {label}: {path}") from exc
 
     try:
         check_json_nesting(text)
@@ -59,13 +61,18 @@ def _load_export(path: Path) -> tuple[list[dict[str, Any]], str | None]:
             ),
         )
     except JSONNestingError as exc:
-        raise InputError(f"NOCA input contains {exc}") from exc
+        raise InputError(f"NOCA {label} input contains {exc}") from exc
     except DuplicateJSONKeyError as exc:
-        raise InputError(f"NOCA input contains {exc}") from exc
+        raise InputError(f"NOCA {label} input contains {exc}") from exc
     except (json.JSONDecodeError, RecursionError) as exc:
-        raise InputError("NOCA event export is not valid JSON") from exc
+        raise InputError(f"NOCA {label} is not valid JSON") from exc
     if not isinstance(raw, dict):
-        raise InputError("NOCA event export must be a JSON object")
+        raise InputError(f"NOCA {label} must be a JSON object")
+    return raw
+
+
+def _load_export(path: Path) -> tuple[list[dict[str, Any]], str | None]:
+    raw = _load_json_object(path, label="event export")
     if "ok" in raw and raw["ok"] is not True:
         raise InputError("NOCA event export reports that the command failed")
 
@@ -80,12 +87,56 @@ def _load_export(path: Path) -> tuple[list[dict[str, Any]], str | None]:
     return data["events"], task_id
 
 
-def noca_to_atif(path: str | Path, *, case_id: str, task_id: str | None = None) -> str:
+def _load_result(path: Path) -> tuple[str, str]:
+    raw = _load_json_object(path, label="task result")
+    if "ok" in raw and raw["ok"] is not True:
+        raise InputError("NOCA task result reports that the command failed")
+    if "command" in raw and raw["command"] != "result":
+        raise InputError("NOCA result envelope command must be 'result'")
+
+    data = raw.get("data", raw)
+    if not isinstance(data, dict):
+        raise InputError("NOCA task result data must be an object")
+    envelope_task_id = raw.get("task_id")
+    result_task_id = data.get("task_id")
+    for value in (envelope_task_id, result_task_id):
+        if value is not None and (not isinstance(value, str) or not value.strip()):
+            raise InputError("NOCA task result task_id must be a non-empty string")
+    if (
+        envelope_task_id is not None
+        and result_task_id is not None
+        and envelope_task_id != result_task_id
+    ):
+        raise InputError("NOCA task result task_id does not match its envelope")
+    task_id = result_task_id or envelope_task_id
+    if task_id is None:
+        raise InputError("NOCA task result must include task_id")
+
+    status = data.get("status")
+    status_map = {
+        "succeeded": "completed",
+        "failed": "failed",
+        "stopped": "cancelled",
+    }
+    if not isinstance(status, str) or status not in status_map:
+        raise InputError(
+            "NOCA task result status must be terminal: succeeded, failed, or stopped"
+        )
+    return task_id, status_map[status]
+
+
+def noca_to_atif(
+    path: str | Path,
+    *,
+    case_id: str,
+    task_id: str | None = None,
+    result_path: str | Path | None = None,
+) -> str:
     """Convert one NOCA task event export to ATIF v2 without copying content fields.
 
     The output keeps tool names, event order, error state, and paired timestamps.
-    It omits prompts, model responses, tool arguments and results, screenshots,
-    event IDs, and the source task ID.
+    It optionally keeps a mapped terminal task status. It omits prompts, model
+    responses, tool arguments and results, screenshots, event IDs, and task IDs.
     """
     if not isinstance(case_id, str) or not _CASE_ID.fullmatch(case_id):
         raise InputError(
@@ -101,6 +152,12 @@ def noca_to_atif(path: str | Path, *, case_id: str, task_id: str | None = None) 
     ):
         raise InputError("NOCA task_id does not match the event export envelope")
     source_task_id = task_id or envelope_task_id
+    trajectory_status = None
+    if result_path is not None:
+        result_task_id, trajectory_status = _load_result(Path(result_path))
+        if source_task_id is not None and source_task_id != result_task_id:
+            raise InputError("NOCA task result task_id does not match the event export")
+        source_task_id = source_task_id or result_task_id
     normalized_case = case_id.casefold()
     normalized_task = source_task_id.casefold() if source_task_id else ""
     if normalized_task and (
@@ -247,6 +304,8 @@ def noca_to_atif(path: str | Path, *, case_id: str, task_id: str | None = None) 
             },
         },
     ]
+    if trajectory_status is not None:
+        records[1]["trajectory"]["status"] = trajectory_status
     for step_id, action in enumerate(actions, start=1):
         step: dict[str, Any] = {
             "step_id": step_id,

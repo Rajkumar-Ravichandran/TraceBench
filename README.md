@@ -175,7 +175,21 @@ tracebench score --suite examples/noca-demo-suite.json \
   --json-out output/noca-report.json
 ```
 
-The importer keeps tool names, paired start and completion times, and explicit tool error state. Export the full event list without `--limit`; a partial export can omit a matching tool event and will fail import. It omits model prompts and responses, tool arguments and results, screenshots, event IDs, and raw task IDs. It accepts only short case labels made from letters, digits, periods, underscores, colons, and hyphens. Use a non-personal suite label. When the source task ID is present or supplied with `--task-id`, the importer rejects a case label that contains it. Tool names, timestamps, and the case label remain in the output; review them before sharing a report. The importer rejects duplicate or unordered event sequence numbers, unmatched or conflicting tool events, changed tool names, and invalid timestamps. It maps tool validation failures to failed tool attempts. These checks do not prove that a task succeeded, that an approval policy was followed, or that a sandbox blocked an action. The importer does not read NOCA's separate task result or infer success from a complete event log.
+To include the task outcome, save the JSON output from `noca task result` and pass it with
+`--result`. TraceBench checks that the result and event export refer to the same task. It maps
+NOCA `succeeded`, `failed`, and `stopped` to ATIF `completed`, `failed`, and `cancelled`. A
+non-terminal result is rejected. The importer copies only this mapped status; it does not copy
+the task query, final answer, plan, step details, or other result fields. Without `--result`,
+the ATIF trajectory has no status and TraceBench does not infer one from the events.
+
+```bash
+tracebench noca-import run-events.json \
+  --case-id computer-use-demo \
+  --result run-result.json \
+  --atif-out output/noca-run.atif.jsonl
+```
+
+The importer keeps tool names, paired start and completion times, and explicit tool error state. Export the full event list without `--limit`; a partial export can omit a matching tool event and will fail import. It omits model prompts and responses, tool arguments and results, screenshots, event IDs, and raw task IDs. It accepts only short case labels made from letters, digits, periods, underscores, colons, and hyphens. Use a non-personal suite label. When the source task ID is present or supplied with `--task-id`, the importer rejects a case label that contains it. Tool names, timestamps, and the case label remain in the output; review them before sharing a report. The importer rejects duplicate or unordered event sequence numbers, unmatched or conflicting tool events, changed tool names, and invalid timestamps. It maps tool validation failures to failed tool attempts. These checks do not prove that a task result is correct, that an approval policy was followed, or that a sandbox blocked an action.
 
 The bundled fixture contains synthetic tool events and private canary text in arguments and results. The importer must remove that text from its ATIF output:
 
