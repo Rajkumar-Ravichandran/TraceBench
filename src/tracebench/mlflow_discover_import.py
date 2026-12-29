@@ -72,6 +72,7 @@ def load_mlflow_portable_summary(value: Any) -> dict[str, Any]:
         failure_summary = row.get("failure_summary")
         if not isinstance(scorer_name, str) or not scorer_name.strip():
             raise InputError(f"{where} scorer_name must be a non-empty string")
+        scorer_name = scorer_name.strip()
         if scorer_name in seen:
             raise InputError(f"duplicate scorer_name {scorer_name!r}")
         seen.add(scorer_name)
@@ -107,7 +108,7 @@ def load_mlflow_portable_summary(value: Any) -> dict[str, Any]:
             if gap_verdict == "pass_rate_floor" and pass_rate_milli >= min_pass_rate_milli:
                 raise InputError(f"{where} pass_rate_floor requires rate below floor")
         entry: dict[str, Any] = {
-            "scorer_name": scorer_name.strip(),
+            "scorer_name": scorer_name,
             "assessments_required": assessments_required,
             "assessments_observed": assessments_observed,
             "pass_count": pass_count,
