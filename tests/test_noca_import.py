@@ -113,22 +113,39 @@ def test_cli_imports_optional_task_result_status(tmp_path: Path) -> None:
 
 def test_noca_demo_passes_existing_deterministic_suite(tmp_path: Path) -> None:
     output = tmp_path / "noca.atif.jsonl"
-    output.write_text(
-        noca_to_atif(EXAMPLE, case_id="computer-use-demo"), encoding="utf-8"
-    )
+    payload = noca_to_atif(EXAMPLE, case_id="computer-use-demo")
+    output.write_text(payload, encoding="utf-8")
+    trace = load_atif_text(payload)[0]
+    assert trace.atif_final_input_tokens == 350
+    assert trace.atif_final_output_tokens == 35
+    assert PRIVATE not in payload
     report = evaluate_file(
         Path(__file__).parents[1] / "examples" / "noca-demo-suite.json",
         output,
     )
     assert report["summary"]["status"] == "pass"
-    assert report["summary"]["passed"] == 3
+    assert report["summary"]["passed"] == 4
+
+
+def test_incomplete_model_response_usage_does_not_emit_partial_totals(
+    tmp_path: Path,
+) -> None:
+    raw = _events()
+    raw["data"]["events"][0]["data"].pop("usage")
+
+    trace = load_atif_text(
+        noca_to_atif(_write(tmp_path, raw), case_id="partial-usage")
+    )[0]
+
+    assert trace.atif_final_input_tokens is None
+    assert trace.atif_final_output_tokens is None
 
 
 def test_failed_tool_event_becomes_atif_error_without_copying_error_text(
     tmp_path: Path,
 ) -> None:
     raw = _events()
-    terminal = raw["data"]["events"][2]["data"]
+    terminal = raw["data"]["events"][3]["data"]
     terminal["event"] = "tool_error"
     terminal["error"] = "synthetic private canary"
     trace = load_atif_text(noca_to_atif(_write(tmp_path, raw), case_id="failed-task"))[
@@ -304,15 +321,15 @@ def test_rejects_incomplete_or_ambiguous_event_logs(
     elif mutation == "missing_completion":
         del events[3]
     elif mutation == "unmatched_completion":
-        events[2]["data"]["call_id"] = "unknown-call"
+        events[3]["data"]["call_id"] = "unknown-call"
     elif mutation == "changed_tool":
-        events[2]["data"]["tool"] = "shell"
+        events[3]["data"]["tool"] = "shell"
     elif mutation == "validation_conflict":
-        events[0]["data"]["event"] = "tool_validation_error"
+        events[1]["data"]["event"] = "tool_validation_error"
     elif mutation == "bad_time":
-        events[0]["data"]["timestamp"] = "2026-12-20 12:00:00"
+        events[1]["data"]["timestamp"] = "2026-12-20 12:00:00"
     elif mutation == "reverse_time":
-        events[2]["data"]["timestamp"] = "2026-12-20T11:00:00Z"
+        events[3]["data"]["timestamp"] = "2026-12-20T11:00:00Z"
     elif mutation == "no_tools":
         raw["data"]["events"] = [
             {"seq": 1, "kind": "progress", "data": {"status": "succeeded"}}

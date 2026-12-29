@@ -191,7 +191,14 @@ tracebench noca-import run-events.json \
   --atif-out output/noca-run.atif.jsonl
 ```
 
-The importer keeps tool names, paired start and completion times, and explicit tool error state. Export the full event list without `--limit`; a partial export can omit a matching tool event and will fail import. It omits model prompts and responses, tool arguments and results, screenshots, event IDs, and raw task IDs. It accepts only short case labels made from letters, digits, periods, underscores, colons, and hyphens. Use a non-personal suite label. When the source task ID is present or supplied with `--task-id`, the importer rejects a case label that contains it. Tool names, timestamps, and the case label remain in the output; review them before sharing a report. The importer rejects duplicate or unordered event sequence numbers, unmatched or conflicting tool events, changed tool names, and invalid timestamps. It maps tool validation failures to failed tool attempts. These checks do not prove that a task result is correct, that an approval policy was followed, or that a sandbox blocked an action.
+The importer keeps tool names, paired start and completion times, and explicit tool error state. Export the full event list without `--limit`; a partial export can omit a matching tool event and will fail import. It omits model prompts and response content, tool arguments and results, screenshots, event IDs, and raw task IDs. It accepts only short case labels made from letters, digits, periods, underscores, colons, and hyphens. Use a non-personal suite label. When the source task ID is present or supplied with `--task-id`, the importer rejects a case label that contains it. Tool names, timestamps, and the case label remain in the output; review them before sharing a report. The importer rejects duplicate or unordered event sequence numbers, unmatched or conflicting tool events, changed tool names, and invalid timestamps. It maps tool validation failures to failed tool attempts. These checks do not prove that a task result is correct, that an approval policy was followed, or that a sandbox blocked an action.
+
+When every `model_response` event has valid non-negative integer `input_tokens` and
+`output_tokens`, the importer sums those fields into ATIF trajectory `final_metrics`. A missing
+or invalid count in any response omits both totals; TraceBench never reports partial totals as
+complete. Response text and other model fields are discarded. A suite can then use its existing
+`max_input_tokens` assertion. These counts cover reported model responses, not failed requests
+without usage, and they are not a billing estimate.
 
 The bundled fixture contains synthetic tool events and private canary text in arguments and results. The importer must remove that text from its ATIF output:
 

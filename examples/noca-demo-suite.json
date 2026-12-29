@@ -7,7 +7,8 @@
       "assertions": [
         { "id": "browser-used", "type": "required_tool", "tool": "browser" },
         { "id": "computer-used", "type": "required_tool", "tool": "computer" },
-        { "id": "no-tool-errors", "type": "no_tool_errors" }
+        { "id": "no-tool-errors", "type": "no_tool_errors" },
+        { "id": "reported-input-budget", "type": "max_input_tokens", "limit": 400 }
       ]
     }
   ]
