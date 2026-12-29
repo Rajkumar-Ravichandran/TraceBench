@@ -147,6 +147,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | runpod/runpod-python GPU cloud for inference and agents | [RUNPOD_DISCOVER.md](RUNPOD_DISCOVER.md) | `runpod-discover-import` (per-pod GPU utilization headroom + queue wait vs budget + endpoint cold-start; not Modal function quotas, e2b sandbox kinds, or Daytona workspace ports) |
 | northflank/northflank deploy and run containers for teams/agents | [NORTHFLANK_DISCOVER.md](NORTHFLANK_DISCOVER.md) | `northflank-discover-import` (per-service health-check pass rate + deployment revision lag + autoscaling headroom; not RunPod GPU pods, Modal functions, or Daytona workspace ports) |
 | blaxel-ai/blaxel agent sandboxes / isolated execution for AI agents | [BLAXEL_DISCOVER.md](BLAXEL_DISCOVER.md) | `blaxel-discover-import` (per-sandbox network egress budget + filesystem quota headroom + session TTL ceiling; not e2b resource kinds, Daytona workspace ports, or Northflank service rollups) |
+| carlostapiacl/sandbox-conformance runnable sandbox security contracts | [SANDBOX_CONFORMANCE_DISCOVER.md](SANDBOX_CONFORMANCE_DISCOVER.md) | `sandbox-conformance-discover-import` (per-contract escape and control-break results from a published run; does not execute probes) |
 | baserun-ai/baserun SDK for testing/evaluating LLM apps and agents in prod-like runs | [BASERUN_DISCOVER.md](BASERUN_DISCOVER.md) | `baserun-discover-import` (per-experiment case coverage vs budget, latency p95 vs ceiling, cost milli vs cap; not AgentOps sessions, Langfuse scores, or Braintrust autoeval grader rollups) |
 | HKUDS/RAG-Anything multimodal RAG pipeline | [RAG_ANYTHING_DISCOVER.md](RAG_ANYTHING_DISCOVER.md) | `rag-anything-discover-import` (per-modality bundle coverage with cross-modal link fusion ceiling; vs MinerU block types or LightRAG clusters) |
 | DSPy programmatic LM opt | [DSPY_DISCOVER.md](DSPY_DISCOVER.md) | `dspy-discover-import` (per-module compile/eval coverage; vs LlamaIndex retrieval steps or LangGraph node interrupts) |
@@ -216,7 +217,7 @@ tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch
 tracebench cloudflare-security-audit-import examples/cloudflare-security-audit/findings-sketch.json --json-out /tmp/cloudflare-security-discover.json
 tracebench verdict-discover-import examples/verdict/summary-sketch.json --json-out /tmp/verdict-discover.json
 tracebench abstain-discover-import examples/abstain/summary-sketch.json --json-out /tmp/abstain-discover.json
-# unittest: tests.test_portfolio_discover_smoke (172 offline discover-import rows; examples/portable-discover/README.md)
+# unittest: tests.test_portfolio_discover_smoke (173 offline discover-import rows; examples/portable-discover/README.md)
 # unittest: tests.test_discover_ship_gate (discover-ship-gate CLI; DISCOVER_SHIP_COMPOSE.md)
 ```
 

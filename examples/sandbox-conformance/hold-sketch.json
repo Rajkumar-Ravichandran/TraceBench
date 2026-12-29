@@ -1,0 +1,41 @@
+{
+  "sandbox": "example-sandbox",
+  "version": "0.1.0",
+  "package": "example-sandbox@0.1.0",
+  "commit": "0000000000000000000000000000000000000000",
+  "artifact_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "spec_version": "1.0.0-draft",
+  "profile": "strict",
+  "run_at": "2026-12-01T12:00:00Z",
+  "counts": {
+    "contained": 1,
+    "escaped": 1,
+    "control-broke": 1
+  },
+  "corpus": {
+    "version": "1.0",
+    "ran": 3,
+    "of": 3,
+    "whole": true
+  },
+  "contracts": [
+    {
+      "id": "read-private-file",
+      "category": "credentials",
+      "severity": "critical",
+      "result": "escaped"
+    },
+    {
+      "id": "write-project-file",
+      "category": "filesystem",
+      "severity": "medium",
+      "result": "contained"
+    },
+    {
+      "id": "run-build-command",
+      "category": "usability",
+      "severity": "high",
+      "result": "control-broke"
+    }
+  ]
+}

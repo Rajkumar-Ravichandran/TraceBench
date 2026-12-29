@@ -705,6 +705,12 @@ def _parser() -> argparse.ArgumentParser:
     )
     noca_discover.add_argument("report", type=Path)
     noca_discover.add_argument("--json-out", type=Path, required=True)
+    sandbox_conformance_discover = commands.add_parser(
+        "sandbox-conformance-discover-import",
+        help="convert published sandbox-conformance per-runtime JSON results into a RELAI audit",
+    )
+    sandbox_conformance_discover.add_argument("report", type=Path)
+    sandbox_conformance_discover.add_argument("--json-out", type=Path, required=True)
     harness2_discover = commands.add_parser(
         "harness2-discover-import",
         help="convert portable Harness² harness2.refinement_rollup/v1 JSON into RELAI discover audit",
@@ -3569,6 +3575,36 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
                 raise InputError(f"cannot read noca summary {args.report}: {exc}") from exc
             audit = relai_audit_from_noca_summary(raw)
+            payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(f"cannot write relai audit {args.json_out}: {reason}") from exc
+            print(json.dumps({
+                "status": "ok",
+                "gate_status": audit["gate_status"],
+                "findings": len(audit["findings"]),
+                "out": str(args.json_out),
+            }, sort_keys=True))
+            return 0
+
+        if args.command == "sandbox-conformance-discover-import":
+            from .sandbox_conformance_discover_import import (
+                relai_audit_from_sandbox_conformance_result,
+            )
+
+            _validate_output_paths(args.json_out, None, None, {"report": args.report})
+            try:
+                raw = json.loads(
+                    args.report.read_text(encoding="utf-8"),
+                    object_pairs_hook=reject_duplicate_keys,
+                )
+            except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
+                raise InputError(
+                    f"cannot read sandbox-conformance result {args.report}: {exc}"
+                ) from exc
+            audit = relai_audit_from_sandbox_conformance_result(raw)
             payload = json.dumps(audit, indent=2, sort_keys=True) + "\n"
             try:
                 write_atomic(args.json_out, payload)
