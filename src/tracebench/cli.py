@@ -223,6 +223,20 @@ def _parser() -> argparse.ArgumentParser:
     validate_suite = commands.add_parser("validate-suite", help="validate an evaluation suite")
     validate_suite.add_argument("suite", type=Path)
 
+    skill_audit_hash = commands.add_parser(
+        "skill-audit-hash",
+        help="hash every file in a local skill directory for an audit record",
+    )
+    skill_audit_hash.add_argument("skill_dir", type=Path)
+
+    skill_audit_check = commands.add_parser(
+        "skill-audit-check",
+        help="check whether audit records match current local skill content",
+    )
+    skill_audit_check.add_argument("manifest", type=Path)
+    skill_audit_check.add_argument("--skills-root", type=Path, required=True)
+    skill_audit_check.add_argument("--json-out", type=Path)
+
     context_benchmark = commands.add_parser(
         "context-benchmark", help="measure tool-output size, evidence, and forbidden-text retention"
     )
@@ -1923,6 +1937,50 @@ def main(argv: list[str] | None = None) -> int:
                 "assertions": sum(len(case["assertions"]) for case in suite["cases"]),
             }, sort_keys=True))
             return 0
+        if args.command == "skill-audit-hash":
+            from .skill_audit_freshness import skill_directory_digest
+
+            print(json.dumps(skill_directory_digest(args.skill_dir), sort_keys=True))
+            return 0
+        if args.command == "skill-audit-check":
+            from .skill_audit_freshness import check_skill_audit_freshness
+
+            if args.json_out is not None:
+                try:
+                    root = args.skills_root.resolve(strict=True)
+                    output = args.json_out.resolve()
+                except OSError as exc:
+                    raise InputError(f"cannot resolve report path: {exc}") from exc
+                if output == root or root in output.parents:
+                    raise InputError("JSON output must be outside the skills root")
+            _validate_output_paths(
+                args.json_out,
+                None,
+                None,
+                {"audit manifest": args.manifest},
+            )
+            report = check_skill_audit_freshness(args.manifest, args.skills_root)
+            if args.json_out is not None:
+                try:
+                    write_json(report, args.json_out)
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(
+                        f"cannot write skill audit report: {reason}"
+                    ) from exc
+                print(
+                    json.dumps(
+                        {
+                            "status": report["status"],
+                            "skill_count": report["summary"]["skill_count"],
+                            "out": str(args.json_out),
+                        },
+                        sort_keys=True,
+                    )
+                )
+            else:
+                print(json.dumps(report, indent=2, sort_keys=True))
+            return 0 if report["status"] == "pass" else 1
         if args.command == "context-benchmark":
             _validate_output_paths(
                 args.json_out, args.html_out, None,
