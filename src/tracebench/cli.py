@@ -234,6 +234,25 @@ def _parser() -> argparse.ArgumentParser:
     )
     skill_audit_hash.add_argument("skill_dir", type=Path)
 
+    skill_audit_keygen = commands.add_parser(
+        "skill-audit-keygen",
+        help="create an Ed25519 key pair for signed skill audit manifests",
+    )
+    skill_audit_keygen.add_argument("--private-key-out", type=Path, required=True)
+    skill_audit_keygen.add_argument("--public-key-out", type=Path, required=True)
+
+    skill_audit_sign = commands.add_parser(
+        "skill-audit-sign",
+        help="sign a current passing skill audit manifest with Ed25519",
+    )
+    skill_audit_sign.add_argument("manifest", type=Path)
+    skill_audit_sign.add_argument("--skills-root", type=Path, required=True)
+    skill_audit_sign.add_argument("--private-key", type=Path, required=True)
+    skill_audit_sign.add_argument("--key-id", required=True)
+    skill_audit_sign.add_argument("--source-repository", required=True)
+    skill_audit_sign.add_argument("--source-commit", required=True)
+    skill_audit_sign.add_argument("--json-out", type=Path, required=True)
+
     skill_audit_check = commands.add_parser(
         "skill-audit-check",
         help="check whether audit records match current local skill content",
@@ -243,6 +262,11 @@ def _parser() -> argparse.ArgumentParser:
     skill_audit_check.add_argument(
         "--policy", type=Path, help="optional local allowlist and audit-age policy"
     )
+    skill_audit_check.add_argument(
+        "--signature", type=Path, help="optional detached Ed25519 manifest attestation"
+    )
+    skill_audit_check.add_argument("--expected-source-repository")
+    skill_audit_check.add_argument("--expected-source-commit")
     skill_audit_check.add_argument("--json-out", type=Path)
 
     context_benchmark = commands.add_parser(
@@ -1968,6 +1992,64 @@ def main(argv: list[str] | None = None) -> int:
 
             print(json.dumps(skill_directory_digest(args.skill_dir), sort_keys=True))
             return 0
+        if args.command == "skill-audit-keygen":
+            from .skill_audit_freshness import generate_skill_audit_keypair
+
+            if _same_path(args.private_key_out, args.public_key_out):
+                raise InputError("private and public key outputs must be different files")
+            for label, path in (
+                ("private key", args.private_key_out),
+                ("public key", args.public_key_out),
+            ):
+                if path.exists() or path.is_symlink():
+                    raise InputError(f"{label} output already exists: {path}")
+            keys = generate_skill_audit_keypair(
+                args.private_key_out, args.public_key_out
+            )
+            print(
+                json.dumps(
+                    {
+                        **keys,
+                        "private_key_out": str(args.private_key_out),
+                        "public_key_out": str(args.public_key_out),
+                    },
+                    sort_keys=True,
+                )
+            )
+            return 0
+        if args.command == "skill-audit-sign":
+            from .skill_audit_freshness import sign_skill_audit_manifest
+
+            _validate_output_paths(
+                args.json_out,
+                None,
+                None,
+                {"manifest": args.manifest, "private key": args.private_key},
+            )
+            attestation = sign_skill_audit_manifest(
+                args.manifest,
+                args.skills_root,
+                args.private_key,
+                key_id=args.key_id,
+                source_repository=args.source_repository,
+                source_commit=args.source_commit,
+            )
+            try:
+                write_json(attestation, args.json_out)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(f"cannot write skill audit signature: {reason}") from exc
+            print(
+                json.dumps(
+                    {
+                        "status": "signed",
+                        "key_id": attestation["key_id"],
+                        "out": str(args.json_out),
+                    },
+                    sort_keys=True,
+                )
+            )
+            return 0
         if args.command == "skill-audit-check":
             from .skill_audit_freshness import check_skill_audit_freshness
 
@@ -1986,10 +2068,26 @@ def main(argv: list[str] | None = None) -> int:
                 {
                     "audit manifest": args.manifest,
                     **({"trust policy": args.policy} if args.policy else {}),
+                    **({"signature": args.signature} if args.signature else {}),
                 },
             )
+            if args.signature is not None and args.policy is None:
+                raise InputError("--signature requires --policy with trusted_signers")
+            if (args.expected_source_repository is None) != (
+                args.expected_source_commit is None
+            ):
+                raise InputError(
+                    "expected source repository and commit must be supplied together"
+                )
+            if args.signature is None and args.expected_source_repository is not None:
+                raise InputError("expected source fields require --signature")
             report = check_skill_audit_freshness(
-                args.manifest, args.skills_root, policy_path=args.policy
+                args.manifest,
+                args.skills_root,
+                policy_path=args.policy,
+                signature_path=args.signature,
+                expected_source_repository=args.expected_source_repository,
+                expected_source_commit=args.expected_source_commit,
             )
             if args.json_out is not None:
                 try:
