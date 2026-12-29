@@ -511,6 +511,12 @@ keeps scorer errors and missing feedback visible, and omits inputs, outputs, spa
 and error messages. It does not infer scorer pass rules. See
 [integrations/MLFLOW_EVALUATION_RESULT.md](integrations/MLFLOW_EVALUATION_RESULT.md).
 
+To compare two saved `mlflow.genai.search_issues()` exports, use
+`tracebench mlflow-issue-diff before.json after.json --json-out issue-diff.json`. It reports new
+and absent IDs, status changes, and changed fields. It omits issue text by default. Use the same
+experiment and search scope for both snapshots. An absent ID does not prove that an issue was
+resolved. See [integrations/MLFLOW_ISSUE_DIFF.md](integrations/MLFLOW_ISSUE_DIFF.md).
+
 TraceBench can summarize OTLP JSON `resourceLogs` that contain the development-status
 `gen_ai.evaluation.result` event. This reads saved results only. It does not call an evaluator or
 agent. The report groups numeric scores and labels by evaluation name and keeps optional trace,

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "experiment_id": "synthetic-experiment",
+  "scope": "all-issues",
+  "captured_at": "2026-12-28T10:00:00Z",
+  "issues": [
+    {
+      "issue_id": "issue-001",
+      "experiment_id": "synthetic-experiment",
+      "name": "Repeated lookup",
+      "description": "The agent repeats a synthetic lookup step.",
+      "status": "pending",
+      "severity": "medium",
+      "categories": ["execution"],
+      "trace_count": 4
+    },
+    {
+      "issue_id": "issue-002",
+      "experiment_id": "synthetic-experiment",
+      "name": "Missing format",
+      "description": "The agent returns a synthetic result in the wrong format.",
+      "status": "pending",
+      "severity": "low",
+      "categories": ["adherence"],
+      "trace_count": 2
+    }
+  ]
+}

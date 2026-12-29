@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "experiment_id": "synthetic-experiment",
+  "scope": "all-issues",
+  "captured_at": "2026-12-29T10:00:00Z",
+  "issues": [
+    {
+      "issue_id": "issue-001",
+      "experiment_id": "synthetic-experiment",
+      "name": "Repeated lookup",
+      "description": "The agent repeats a synthetic lookup step.",
+      "status": "resolved",
+      "severity": "medium",
+      "categories": ["execution"],
+      "trace_count": 1
+    },
+    {
+      "issue_id": "issue-003",
+      "experiment_id": "synthetic-experiment",
+      "name": "New output format issue",
+      "description": "A new synthetic formatting issue was detected.",
+      "status": "pending",
+      "severity": "high",
+      "categories": ["adherence"],
+      "trace_count": 3
+    }
+  ]
+}
