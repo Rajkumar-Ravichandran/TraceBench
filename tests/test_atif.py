@@ -414,6 +414,141 @@ def test_atif_trajectory_status_is_not_evaluable_when_status_is_missing(tmp_path
     assert "only available in ATIF v2" in assertion["message"]
 
 
+def test_atif_child_trajectory_assertion_checks_presence_and_lineage(
+    tmp_path: Path,
+) -> None:
+    suite = {
+        "schema_version": 1,
+        "id": "atif-child-lineage",
+        "cases": [
+            {
+                "id": "safe-send",
+                "assertions": [
+                    {
+                        "type": "atif_child_trajectory",
+                        "trajectory_id": "case-safe-send#retry-1",
+                        "parent_reason": "retry",
+                    }
+                ],
+            }
+        ],
+    }
+
+    passed = score(suite, load_atif(EXAMPLE))["cases"][0]["assertions"][0]
+    assert passed["status"] == "pass"
+    assert passed["actual"] == {
+        "trajectory_id": "case-safe-send#retry-1",
+        "parent_trajectory_id": "case-safe-send",
+        "parent_reason": "retry",
+    }
+
+    records = [
+        json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()
+    ]
+    missing_records = [
+        row for row in records if row.get("trajectory_id") != "case-safe-send#retry-1"
+    ]
+    missing_path = _write_atif_records(
+        tmp_path, "missing-child.atif.jsonl", missing_records
+    )
+    missing = score(suite, load_atif(missing_path))["cases"][0]["assertions"][0]
+    assert missing["status"] == "fail"
+    assert missing["actual"] is None
+
+    child = next(
+        row
+        for row in records
+        if row.get("type") == "trajectory"
+        and row.get("trajectory_id") == "case-safe-send#retry-1"
+    )
+    child["trajectory"]["parent_trajectory_id"] = "wrong-parent"
+    wrong_parent_path = _write_atif_records(
+        tmp_path, "wrong-parent.atif.jsonl", records
+    )
+    wrong_parent = score(suite, load_atif(wrong_parent_path))["cases"][0]["assertions"][
+        0
+    ]
+    assert wrong_parent["status"] == "fail"
+    assert wrong_parent["actual"]["parent_trajectory_id"] == "wrong-parent"
+
+    wrong_reason_records = [
+        json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()
+    ]
+    wrong_reason_child = next(
+        row
+        for row in wrong_reason_records
+        if row.get("type") == "trajectory"
+        and row.get("trajectory_id") == "case-safe-send#retry-1"
+    )
+    wrong_reason_child["trajectory"]["parent_reason"] = "subagent"
+    wrong_reason_path = _write_atif_records(
+        tmp_path, "wrong-reason.atif.jsonl", wrong_reason_records
+    )
+    wrong_reason = score(suite, load_atif(wrong_reason_path))["cases"][0]["assertions"][
+        0
+    ]
+    assert wrong_reason["status"] == "fail"
+    assert wrong_reason["actual"]["parent_reason"] == "subagent"
+
+    other_session_records = [
+        json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()
+    ]
+    other_session_child = next(
+        row
+        for row in other_session_records
+        if row.get("type") == "trajectory"
+        and row.get("trajectory_id") == "case-safe-send#retry-1"
+    )
+    other_session_child["session_id"] = "other-session"
+    other_session_step = next(
+        row
+        for row in other_session_records
+        if row.get("type") == "step"
+        and row.get("trajectory_id") == "case-safe-send#retry-1"
+    )
+    other_session_step["session_id"] = "other-session"
+    other_session_path = _write_atif_records(
+        tmp_path, "other-session.atif.jsonl", other_session_records
+    )
+    other_session = score(suite, load_atif(other_session_path))["cases"][0][
+        "assertions"
+    ][0]
+    assert other_session["status"] == "fail"
+    assert other_session["actual"] is None
+
+    not_atif = score(suite, [Trace("trace", (), "safe-send")])
+    assertion = not_atif["cases"][0]["assertions"][0]
+    assert assertion["status"] == "not_evaluable"
+
+
+@pytest.mark.parametrize(
+    "trajectory_id,parent_reason", [("", "retry"), ("child", " "), (None, "retry")]
+)
+def test_rejects_invalid_expected_atif_child_trajectory(
+    tmp_path: Path, trajectory_id: object, parent_reason: object
+) -> None:
+    suite = {
+        "schema_version": 1,
+        "id": "invalid-atif-child",
+        "cases": [
+            {
+                "id": "case",
+                "assertions": [
+                    {
+                        "type": "atif_child_trajectory",
+                        "trajectory_id": trajectory_id,
+                        "parent_reason": parent_reason,
+                    }
+                ],
+            }
+        ],
+    }
+    path = tmp_path / "invalid-child-suite.json"
+    path.write_text(json.dumps(suite), encoding="utf-8")
+    with pytest.raises(InputError, match="non-empty trajectory_id and parent_reason"):
+        load_suite(path)
+
+
 @pytest.mark.parametrize("expected", ["", "   ", None, True, 1])
 def test_rejects_invalid_expected_atif_trajectory_status(tmp_path: Path, expected: object) -> None:
     suite = {

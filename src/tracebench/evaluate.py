@@ -79,6 +79,15 @@ ASSERTION_CAPABILITIES = {
         "field_types": {"equals": "non-empty string"},
         "limits": "Checks the ATIF trajectory status recorded by the harness. It does not prove task correctness or detect missing trajectory records.",
     },
+    "atif_child_trajectory": {
+        "required": ["trajectory_id", "parent_reason"],
+        "optional": [],
+        "field_types": {
+            "trajectory_id": "non-empty string",
+            "parent_reason": "non-empty string",
+        },
+        "limits": "Checks that an expected child trajectory is present in the same ATIF session and points to the case trajectory with the expected parent reason. It cannot prove the child export is complete.",
+    },
     "max_output_tokens": {
         "required": ["limit"],
         "optional": [],
@@ -364,6 +373,13 @@ def load_suite(path: str | Path) -> dict[str, Any]:
                     raise InputError("max_compaction_token_ratio limit must be finite and non-negative")
             if assertion["type"] == "atif_trajectory_status" and not _nonblank(assertion.get("equals")):
                 raise InputError("atif_trajectory_status requires a non-empty expected status")
+            if assertion["type"] == "atif_child_trajectory" and not all(
+                _nonblank(assertion.get(key))
+                for key in ("trajectory_id", "parent_reason")
+            ):
+                raise InputError(
+                    "atif_child_trajectory requires non-empty trajectory_id and parent_reason"
+                )
             if assertion["type"] in {"max_input_tokens", "max_output_tokens"}:
                 limit = assertion.get("limit")
                 if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
@@ -593,7 +609,11 @@ def _result(
 
 
 def _score_assertion(
-    trace: Trace, assertion: dict[str, Any], index: int, redact_keys: tuple[str, ...] = ()
+    trace: Trace,
+    assertion: dict[str, Any],
+    index: int,
+    redact_keys: tuple[str, ...] = (),
+    all_traces: list[Trace] | None = None,
 ) -> dict[str, Any]:
     def result(
         assertion: dict[str, Any], status: str, message: str, spans: list[Span] = (), **extra: Any
@@ -617,6 +637,50 @@ def _score_assertion(
             f"ATIF trajectory status is {observed!r}; expected {expected!r}",
             actual=observed,
             expected=expected,
+        )
+    if kind == "atif_child_trajectory":
+        if trace.source_format != "atif-v2" or not _nonblank(trace.trajectory_id):
+            return result(
+                assertion,
+                "not_evaluable",
+                "child trajectory checks are only available for an ATIF v2 case trajectory",
+            )
+        expected_id = assertion["trajectory_id"]
+        candidates = [
+            candidate
+            for candidate in (all_traces or [trace])
+            if candidate.source_format == "atif-v2"
+            and candidate.session_id == trace.session_id
+            and candidate.trajectory_id == expected_id
+        ]
+        expected = {
+            "trajectory_id": expected_id,
+            "parent_trajectory_id": trace.trajectory_id,
+            "parent_reason": assertion["parent_reason"],
+        }
+        if not candidates:
+            return result(
+                assertion,
+                "fail",
+                f"expected ATIF child trajectory {expected_id!r} is missing from this session",
+                expected=expected,
+                actual=None,
+            )
+        child = candidates[0]
+        actual = {
+            "trajectory_id": child.trajectory_id,
+            "parent_trajectory_id": child.parent_trajectory_id,
+            "parent_reason": child.parent_reason,
+        }
+        status = "pass" if actual == expected else "fail"
+        return result(
+            assertion,
+            status,
+            "ATIF child trajectory has the expected parent and reason"
+            if status == "pass"
+            else "ATIF child trajectory lineage does not match the expected parent and reason",
+            expected=expected,
+            actual=actual,
         )
     if kind in {"async_tool_completion", "max_latency_ms"} and not trace.timing_complete:
         return result(
@@ -1409,7 +1473,12 @@ def score(
             trace = trace_list[0]
             trace_id = trace.trace_id
             orphan_span_ids = list(trace.orphan_span_ids)
-            results = [_score_assertion(trace, assertion, i, redact_keys) for i, assertion in enumerate(case["assertions"], 1)]
+            results = [
+                _score_assertion(
+                    trace, assertion, i, redact_keys, all_traces=traces
+                )
+                for i, assertion in enumerate(case["assertions"], 1)
+            ]
         case_result = {
             "id": case_id,
             "dimensions": case.get("dimensions", {}),

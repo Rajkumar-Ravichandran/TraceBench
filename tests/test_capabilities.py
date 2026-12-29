@@ -55,6 +55,11 @@ class CapabilityTests(unittest.TestCase):
             {"type": "forbidden_tool", "tool": "dangerous"},
             {"type": "max_compaction_token_ratio", "limit": 0.5},
             {"type": "atif_trajectory_status", "equals": "completed"},
+            {
+                "type": "atif_child_trajectory",
+                "trajectory_id": "child",
+                "parent_reason": "retry",
+            },
             {"type": "max_input_tokens", "limit": 10},
             {"type": "max_output_tokens", "limit": 10},
             {"type": "max_total_cost_usd", "limit": 0.05},
@@ -108,6 +113,10 @@ class CapabilityTests(unittest.TestCase):
             self._trace(item["type"], index)
             for index, item in enumerate(assertions, 1)
         ]
+        traces.append(Trace(
+            "child-trace", (), None, source_format="atif-v2", session_id="session",
+            trajectory_id="child", parent_trajectory_id="parent", parent_reason="retry",
+        ))
 
         report = score(suite, traces)
 
@@ -154,8 +163,14 @@ class CapabilityTests(unittest.TestCase):
             trace_id,
             spans,
             case_id,
-            source_format="atif-v2" if case_id == "atif_trajectory_status" else "otlp",
-            trajectory_status="completed" if case_id == "atif_trajectory_status" else None,
+            source_format="atif-v2"
+            if case_id in {"atif_trajectory_status", "atif_child_trajectory"}
+            else "otlp",
+            trajectory_status="completed"
+            if case_id == "atif_trajectory_status"
+            else None,
+            session_id="session" if case_id == "atif_child_trajectory" else None,
+            trajectory_id="parent" if case_id == "atif_child_trajectory" else None,
         )
 
 
