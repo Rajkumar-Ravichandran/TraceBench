@@ -240,6 +240,9 @@ def _parser() -> argparse.ArgumentParser:
     )
     skill_audit_check.add_argument("manifest", type=Path)
     skill_audit_check.add_argument("--skills-root", type=Path, required=True)
+    skill_audit_check.add_argument(
+        "--policy", type=Path, help="optional local allowlist and audit-age policy"
+    )
     skill_audit_check.add_argument("--json-out", type=Path)
 
     context_benchmark = commands.add_parser(
@@ -1980,9 +1983,14 @@ def main(argv: list[str] | None = None) -> int:
                 args.json_out,
                 None,
                 None,
-                {"audit manifest": args.manifest},
+                {
+                    "audit manifest": args.manifest,
+                    **({"trust policy": args.policy} if args.policy else {}),
+                },
             )
-            report = check_skill_audit_freshness(args.manifest, args.skills_root)
+            report = check_skill_audit_freshness(
+                args.manifest, args.skills_root, policy_path=args.policy
+            )
             if args.json_out is not None:
                 try:
                     write_json(report, args.json_out)

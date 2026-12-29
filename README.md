@@ -158,7 +158,8 @@ The reader checks populated manifest fields, trajectory-before-step ordering, an
 
 Use `tracebench skill-audit-hash` to bind an audit record to the files in a local skill directory.
 Use `tracebench skill-audit-check` to detect changed or missing content before use. This check does
-not run a scanner or prove that a skill is safe. See the [audit freshness guide](integrations/SKILL_AUDIT_FRESHNESS.md)
+not run a scanner or prove that a skill is safe. An optional `--policy` file can require an
+approved scanner version and a maximum audit age. See the [audit freshness guide](integrations/SKILL_AUDIT_FRESHNESS.md)
 for the manifest format, example, and limits.
 
 ### NVIDIA NOCA task event input

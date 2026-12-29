@@ -7,7 +7,7 @@ import json
 import os
 import re
 import stat
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -16,6 +16,7 @@ from .jsonutil import DuplicateJSONKeyError, reject_duplicate_keys
 
 SCHEMA_VERSION = 1
 MAX_MANIFEST_BYTES = 4 * 1024 * 1024
+MAX_POLICY_BYTES = 64 * 1024
 MAX_SKILLS = 1_000
 MAX_SKILL_FILES = 10_000
 MAX_SKILL_FILE_BYTES = 25 * 1024 * 1024
@@ -24,12 +25,14 @@ _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _VERDICTS = frozenset({"pass", "fail", "needs_review"})
 
 
-def _read_manifest(path: str | Path) -> dict[str, Any]:
+def _read_json_object(
+    path: str | Path, label: str, max_bytes: int
+) -> tuple[dict[str, Any], str]:
     source = Path(path)
     try:
         path_info = source.lstat()
         if not stat.S_ISREG(path_info.st_mode):
-            raise InputError("skill audit manifest must be a regular file")
+            raise InputError(f"{label} must be a regular file")
         descriptor = os.open(
             source,
             os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0),
@@ -40,19 +43,24 @@ def _read_manifest(path: str | Path) -> dict[str, Any]:
                 path_info.st_dev,
                 path_info.st_ino,
             ):
-                raise InputError("skill audit manifest changed while it was opened")
-            if opened.st_size > MAX_MANIFEST_BYTES:
-                raise InputError("skill audit manifest exceeds 4 MiB")
-            raw = stream.read(MAX_MANIFEST_BYTES + 1)
-            if len(raw) > MAX_MANIFEST_BYTES:
-                raise InputError("skill audit manifest exceeds 4 MiB")
+                raise InputError(f"{label} changed while it was opened")
+            if opened.st_size > max_bytes:
+                raise InputError(f"{label} exceeds {max_bytes} bytes")
+            raw = stream.read(max_bytes + 1)
+            if len(raw) > max_bytes:
+                raise InputError(f"{label} exceeds {max_bytes} bytes")
         value = json.loads(raw.decode("utf-8"), object_pairs_hook=reject_duplicate_keys)
     except InputError:
         raise
     except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
-        raise InputError(f"cannot read skill audit manifest {source}: {exc}") from exc
+        raise InputError(f"cannot read {label} {source}: {exc}") from exc
     if not isinstance(value, dict):
-        raise InputError("skill audit manifest must be a JSON object")
+        raise InputError(f"{label} must be a JSON object")
+    return value, hashlib.sha256(raw).hexdigest()
+
+
+def _read_manifest(path: str | Path) -> dict[str, Any]:
+    value, _ = _read_json_object(path, "skill audit manifest", MAX_MANIFEST_BYTES)
     if (
         type(value.get("schema_version")) is not int
         or value["schema_version"] != SCHEMA_VERSION
@@ -66,6 +74,46 @@ def _read_manifest(path: str | Path) -> dict[str, Any]:
             f"skill audit manifest skills must contain 1 to {MAX_SKILLS} entries"
         )
     return value
+
+
+def _read_policy(path: str | Path) -> dict[str, Any]:
+    value, digest = _read_json_object(
+        path, "skill audit trust policy", MAX_POLICY_BYTES
+    )
+    if type(value.get("schema_version")) is not int or value["schema_version"] != 1:
+        raise InputError("skill audit trust policy schema_version must be 1")
+    max_age_days = value.get("max_age_days")
+    if type(max_age_days) is not int or not 1 <= max_age_days <= 3_650:
+        raise InputError(
+            "skill audit trust policy max_age_days must be an integer from 1 to 3650"
+        )
+    entries = value.get("allowed_auditors")
+    if not isinstance(entries, list) or not 1 <= len(entries) <= 100:
+        raise InputError(
+            "skill audit trust policy allowed_auditors must contain 1 to 100 entries"
+        )
+    allowed: dict[str, frozenset[str]] = {}
+    for index, entry in enumerate(entries, start=1):
+        where = f"skill audit trust policy auditor {index}"
+        if not isinstance(entry, dict):
+            raise InputError(f"{where} must be an object")
+        tool = _nonempty_text(entry.get("tool"), f"{where} tool")
+        versions = entry.get("versions")
+        if not isinstance(versions, list) or not versions:
+            raise InputError(f"{where} versions must be a non-empty array")
+        normalized = [
+            _nonempty_text(version, f"{where} version") for version in versions
+        ]
+        if len(normalized) != len(set(normalized)):
+            raise InputError(f"{where} contains duplicate versions")
+        if tool in allowed:
+            raise InputError("skill audit trust policy contains duplicate tools")
+        allowed[tool] = frozenset(normalized)
+    return {
+        "sha256": digest,
+        "max_age_days": max_age_days,
+        "allowed_auditors": allowed,
+    }
 
 
 def _nonempty_text(value: Any, field: str) -> str:
@@ -240,15 +288,43 @@ def _validated_skill_record(record: Any, index: int) -> dict[str, Any]:
     }
 
 
+def _check_audit_policy(
+    audit: dict[str, str], policy: dict[str, Any], checked_at: datetime
+) -> dict[str, str]:
+    versions = policy["allowed_auditors"].get(audit["tool"])
+    if versions is None or audit["version"] not in versions:
+        return {
+            "status": "unapproved_tool_version",
+            "reason": "audit tool and version are not in the trust policy",
+        }
+    audited_at = datetime.fromisoformat(audit["audited_at"]).astimezone(timezone.utc)
+    if audited_at > checked_at:
+        return {
+            "status": "future_timestamp",
+            "reason": "audit timestamp is later than the check time",
+        }
+    if checked_at - audited_at > timedelta(days=policy["max_age_days"]):
+        return {
+            "status": "expired",
+            "reason": "audit is older than the trust policy limit",
+        }
+    return {"status": "accepted", "reason": "tool version and audit age meet policy"}
+
+
 def check_skill_audit_freshness(
-    manifest_path: str | Path, skills_root: str | Path
+    manifest_path: str | Path,
+    skills_root: str | Path,
+    *,
+    policy_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Compare audited content hashes with the current local skill directories."""
+    """Compare audited skill content and, when supplied, auditor trust policy."""
     root = Path(skills_root)
     if root.is_symlink() or not root.is_dir():
         raise InputError("skills root must be a real directory")
     root = root.resolve(strict=True)
     manifest = _read_manifest(manifest_path)
+    policy = _read_policy(policy_path) if policy_path is not None else None
+    checked_at = datetime.now(timezone.utc)
     validated = [
         _validated_skill_record(item, index)
         for index, item in enumerate(manifest["skills"], 1)
@@ -261,7 +337,15 @@ def check_skill_audit_freshness(
         raise InputError("skill audit manifest contains duplicate skill paths")
 
     results: list[dict[str, Any]] = []
+    policy_rejected_count = 0
     for record in validated:
+        policy_check = (
+            _check_audit_policy(record["audit"], policy, checked_at)
+            if policy is not None
+            else None
+        )
+        if policy_check is not None and policy_check["status"] != "accepted":
+            policy_rejected_count += 1
         try:
             skill_path = _resolve_skill_directory(root, record["path"])
             current = skill_directory_digest(skill_path)
@@ -275,6 +359,7 @@ def check_skill_audit_freshness(
                     "current_sha256": None,
                     "reason": str(exc),
                     "audit": record["audit"],
+                    **({"policy_check": policy_check} if policy_check else {}),
                 }
             )
             continue
@@ -289,6 +374,7 @@ def check_skill_audit_freshness(
                 "file_count": current["file_count"],
                 "total_bytes": current["total_bytes"],
                 "audit": record["audit"],
+                **({"policy_check": policy_check} if policy_check else {}),
             }
         )
     fresh_count = sum(item["freshness"] == "fresh" for item in results)
@@ -296,23 +382,42 @@ def check_skill_audit_freshness(
     not_evaluable_count = sum(item["freshness"] == "not_evaluable" for item in results)
     nonpassing_audit_count = sum(item["audit"]["verdict"] != "pass" for item in results)
     passed = (
-        stale_count == 0 and not_evaluable_count == 0 and nonpassing_audit_count == 0
+        stale_count == 0
+        and not_evaluable_count == 0
+        and nonpassing_audit_count == 0
+        and policy_rejected_count == 0
     )
-    return {
+    summary = {
+        "skill_count": len(results),
+        "fresh_count": fresh_count,
+        "stale_count": stale_count,
+        "not_evaluable_count": not_evaluable_count,
+        "nonpassing_audit_count": nonpassing_audit_count,
+    }
+    report = {
         "schema_version": SCHEMA_VERSION,
         "status": "pass" if passed else "hold",
-        "summary": {
-            "skill_count": len(results),
-            "fresh_count": fresh_count,
-            "stale_count": stale_count,
-            "not_evaluable_count": not_evaluable_count,
-            "nonpassing_audit_count": nonpassing_audit_count,
-        },
+        "summary": summary,
         "skills": results,
         "limitations": [
             "Content freshness does not prove that an audit tool is effective or that a skill is safe.",
-            "This check does not compare scanner versions or policy updates with a current trust policy.",
             "The manifest is not signed. Protect its source and audit records with your normal review controls.",
             "Run this check against a stable skill directory. The check cannot prevent changes after it exits.",
         ],
     }
+    if policy is not None:
+        summary["policy_rejected_count"] = policy_rejected_count
+        report["trust_policy"] = {
+            "sha256": policy["sha256"],
+            "max_age_days": policy["max_age_days"],
+            "approved_tool_count": len(policy["allowed_auditors"]),
+            "rejected_count": policy_rejected_count,
+        }
+        report["limitations"].append(
+            "The trust policy and audit metadata are unsigned local inputs. A policy pass does not authenticate the scanner or timestamp."
+        )
+    else:
+        report["limitations"].append(
+            "This check does not compare scanner versions or policy updates with a current trust policy."
+        )
+    return report
