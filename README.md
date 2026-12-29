@@ -154,6 +154,13 @@ tracebench score --suite examples/atif-compaction-suite.json \
 
 The reader checks populated manifest fields, trajectory-before-step ordering, and ascending step IDs. Token-budget checks use `trajectory.final_metrics.total_input_tokens` and `total_output_tokens` when present. These ATIF trajectory totals include metrics from steps and tool actions, so TraceBench does not add step totals a second time. When a final total is absent, TraceBench uses its existing span-level measurements. Timing checks return `not_evaluable` when ATIF omits a step or action start or end time. TraceBench does not infer timing or download external output blobs. This adapter maps the ATIF fields used by TraceBench; it is not a full ATIF conformance validator.
 
+### Check skill audit freshness
+
+Use `tracebench skill-audit-hash` to bind an audit record to the files in a local skill directory.
+Use `tracebench skill-audit-check` to detect changed or missing content before use. This check does
+not run a scanner or prove that a skill is safe. See the [audit freshness guide](integrations/SKILL_AUDIT_FRESHNESS.md)
+for the manifest format, example, and limits.
+
 ### NVIDIA NOCA task event input
 
 TraceBench converts one [NVIDIA NOCA](https://github.com/NVIDIA/NOCA) task event export to ATIF v2. Use the JSON output from `noca task events`; the importer accepts the NOCA event object and its CLI envelope. Give each export a case ID that matches an evaluation suite:
