@@ -248,6 +248,14 @@ def load_review_results(path: str | Path, benchmark: dict[str, Any]) -> dict[str
                 "summary": summary,
                 "evidence": normalized_evidence,
             })
+        if normalized_reviewed_files is not None:
+            reported_finding_files = {finding["file"] for finding in normalized_findings}
+            unreported_files = sorted(reported_finding_files - set(normalized_reviewed_files))
+            if unreported_files:
+                raise InputError(
+                    f"{field} reviewed_files omits file with a reported finding "
+                    f"{unreported_files[0]!r}"
+                )
         run_ids.add(run_id)
         if len(normalized_findings) * len(benchmark["defects"]) > MAX_MATCH_COMPARISONS_PER_RUN:
             raise InputError(

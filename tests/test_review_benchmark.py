@@ -77,6 +77,25 @@ class ReviewBenchmarkTests(unittest.TestCase):
                 with self.assertRaisesRegex(InputError, message):
                     load_review_results(path, self.benchmark)
 
+    def test_reviewed_files_must_include_each_file_with_a_reported_finding(self):
+        finding = self.results["runs"][0]["findings"][0]
+        reviewed_files = [path for path in self.benchmark["files"] if path != finding["file"]]
+        value = {
+            "schema_version": 1,
+            "benchmark_id": self.benchmark["id"],
+            "runs": [{
+                "id": "contradictory-coverage",
+                "reviewer": "r",
+                "reviewed_files": reviewed_files,
+                "findings": [finding],
+            }],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "results.json"
+            path.write_text(json.dumps(value), encoding="utf-8")
+            with self.assertRaisesRegex(InputError, "reported finding"):
+                load_review_results(path, self.benchmark)
+
     def test_correct_match_with_wrong_evidence_counts_as_detection_but_evidence_fails(self):
         run = self.results["runs"][1]
         report = evaluate_review_benchmark(self.benchmark, {"benchmark_id": self.benchmark["id"], "runs": [run]})
