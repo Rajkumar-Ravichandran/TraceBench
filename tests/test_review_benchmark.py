@@ -36,6 +36,46 @@ class ReviewBenchmarkTests(unittest.TestCase):
         self.assertEqual(alpha["stability"]["pairs"], 1)
         self.assertEqual(alpha["stability"]["finding_jaccard"], 0.5)
         self.assertEqual(alpha["stability"]["detected_defect_jaccard"], 2 / 3)
+        self.assertEqual(first["metrics"]["reviewed_file_count"], 2)
+        self.assertEqual(first["metrics"]["benchmark_file_count"], 3)
+        self.assertEqual(first["metrics"]["reviewed_file_coverage"], 2 / 3)
+        self.assertAlmostEqual(alpha["mean"]["reviewed_file_coverage"], 5 / 6)
+
+    def test_missing_file_coverage_is_unknown_not_zero(self):
+        run = {"id": "legacy", "reviewer": "r", "findings": []}
+        report = evaluate_review_benchmark(
+            self.benchmark, {"benchmark_id": self.benchmark["id"], "runs": [run]}
+        )
+        self.assertIsNone(report["runs"][0]["metrics"]["reviewed_file_coverage"])
+        self.assertIsNone(report["reviewers"][0]["mean"]["reviewed_file_coverage"])
+
+        run["reviewed_files"] = []
+        report = evaluate_review_benchmark(
+            self.benchmark, {"benchmark_id": self.benchmark["id"], "runs": [run]}
+        )
+        self.assertEqual(report["runs"][0]["metrics"]["reviewed_file_count"], 0)
+        self.assertEqual(report["runs"][0]["metrics"]["reviewed_file_coverage"], 0)
+
+    def test_reviewed_files_reject_unknown_and_duplicate_paths(self):
+        for reviewed_files, message in (
+            (["src/missing.py"], "unknown file"),
+            (["src/pricing.py", "src/pricing.py"], "duplicate file"),
+        ):
+            value = {
+                "schema_version": 1,
+                "benchmark_id": self.benchmark["id"],
+                "runs": [{
+                    "id": "invalid-coverage",
+                    "reviewer": "r",
+                    "reviewed_files": reviewed_files,
+                    "findings": [],
+                }],
+            }
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "results.json"
+                path.write_text(json.dumps(value), encoding="utf-8")
+                with self.assertRaisesRegex(InputError, message):
+                    load_review_results(path, self.benchmark)
 
     def test_correct_match_with_wrong_evidence_counts_as_detection_but_evidence_fails(self):
         run = self.results["runs"][1]
@@ -208,6 +248,7 @@ class ReviewBenchmarkTests(unittest.TestCase):
         self.assertIn("&lt;script&gt;", rendered)
         self.assertNotIn("<script>alert(1)</script>", rendered)
         self.assertNotIn("rate &lt; 0 and rate &gt; 1", rendered)
+        self.assertNotIn("src/pricing.py", rendered)
 
     def test_cli_writes_json_and_html_reports(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -222,6 +263,7 @@ class ReviewBenchmarkTests(unittest.TestCase):
             self.assertEqual(json.loads(json_out.read_text())["benchmark_id"],
                              "synthetic-review-fixture-v1")
             self.assertIn("Reviewer means", html_out.read_text())
+            self.assertIn("Reported file coverage", html_out.read_text())
 
     def test_cli_redacts_reviewer_email_from_stdout(self):
         results = json.loads((EXAMPLES / "results.json").read_text(encoding="utf-8"))

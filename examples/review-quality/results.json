@@ -5,6 +5,7 @@
     {
       "id": "review-a-1",
       "reviewer": "reviewer-a",
+      "reviewed_files": ["src/pricing.py", "src/access.py"],
       "findings": [
         {
           "id": "f-1",
@@ -53,6 +54,7 @@
     {
       "id": "review-a-2",
       "reviewer": "reviewer-a",
+      "reviewed_files": ["src/pricing.py", "src/access.py", "src/network.py"],
       "findings": [
         {
           "id": "g-1",
@@ -101,6 +103,7 @@
     {
       "id": "review-b-1",
       "reviewer": "reviewer-b",
+      "reviewed_files": ["src/pricing.py", "src/network.py"],
       "findings": [
         {
           "id": "h-1",
