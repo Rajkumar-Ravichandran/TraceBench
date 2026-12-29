@@ -360,23 +360,36 @@ h2{{font-size:1.2rem;margin:0 0 14px}}p{{max-width:76ch;color:var(--muted)}}.eye
 .hero,.panel{{background:white;border:1px solid var(--line);border-radius:18px;padding:24px;margin:20px 0}}
 .stats{{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:22px}}.stat{{background:var(--wash);border-radius:12px;padding:16px}}
 .stat strong{{display:block;font-size:1.55rem;letter-spacing:-.03em}}.stat span{{color:var(--muted);font-size:.88rem}}
-.scroll{{overflow-x:auto}}table{{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}}th,td{{padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}}thead th{{color:var(--muted);font-size:.84rem}}
+.scroll{{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--accent) var(--wash)}}.scroll:focus-visible{{outline:3px solid var(--accent);outline-offset:3px}}.scroll-hint{{display:none;margin:0 0 8px;font-size:.82rem;color:var(--muted)}}table{{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}}table.pass-rates{{min-width:42rem}}table.resource-use{{min-width:34rem}}table.task-results{{min-width:58rem}}th,td{{padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}}thead th{{color:var(--muted);font-size:.84rem}}
 .callout{{border-left:4px solid var(--accent);background:var(--wash);padding:12px 16px;border-radius:4px 10px 10px 4px}}.small{{font-size:.9rem}}footer{{margin-top:24px;color:var(--muted)}}
+@media(max-width:42rem){{.scroll-hint{{display:block}}}}
 </style></head><body><main><section class="hero"><div class="eyebrow">Offline benchmark · visible verification · k = {report['k']}</div>
 <h1>Does branch search solve more tasks?</h1><p>Compare the recorded greedy result with the branch selected by visible tests. The oracle line shows the best result found by hidden tests across all branches. It is an upper bound, not the deployed selection result.</p>
 <div class="stats"><div class="stat"><strong>{effect['selected_minus_greedy_percentage_points']:+.1f} pp</strong><span>selected minus greedy pass rate</span></div>
 <div class="stat"><strong>{effect['bootstrap_95_pct'][0]:+.1f} to {effect['bootstrap_95_pct'][1]:+.1f} pp</strong><span>paired task bootstrap 95% interval</span></div>
 <div class="stat"><strong>{report['selection']['rescued_greedy_failures']}</strong><span>greedy failures rescued</span></div>
 <div class="stat"><strong>{report['selection']['oracle_passes_missed_by_selection']}</strong><span>oracle successes missed by selector</span></div></div></section>
-<section class="panel"><h2>Pass rates</h2><div class="scroll"><table><thead><tr><th>Strategy</th><th>Tasks passed</th><th>Rate</th><th>Wilson 95% interval</th></tr></thead><tbody>{rate_rows}</tbody></table></div>
+<section class="panel"><h2>Pass rates</h2><p class="scroll-hint">Focus the table and press left or right arrow to view all columns.</p><div class="scroll" role="region" aria-label="Pass rates table. Use left and right arrow keys to scroll." tabindex="0"><table class="pass-rates"><thead><tr><th scope="col">Strategy</th><th scope="col">Tasks passed</th><th scope="col">Rate</th><th scope="col">Wilson 95% interval</th></tr></thead><tbody>{rate_rows}</tbody></table></div>
 <p class="small">Rates use {report['task_count']} paired tasks. The interval for the difference resamples tasks with seed {effect['seed']} across {effect['draws']:,} draws.</p></section>
-<section class="panel"><h2>Resource use</h2><div class="scroll"><table><tbody>
+<section class="panel"><h2>Resource use</h2><p class="scroll-hint">Focus the table and press left or right arrow to view all values.</p><div class="scroll" role="region" aria-label="Resource use table. Use left and right arrow keys to scroll." tabindex="0"><table class="resource-use"><tbody>
 <tr><th scope="row">Mean calls in greedy branch</th><td>{resources['mean_greedy_branch_calls_per_task']:.1f} per task</td></tr>
 <tr><th scope="row">Mean calls across all branches</th><td>{resources['mean_all_branch_calls_per_task']:.1f} per task</td></tr>
 <tr><th scope="row">Mean cancelled branches</th><td>{resources['mean_cancelled_branches_per_task']:.2f} per task</td></tr>
 <tr><th scope="row">Median greedy branch wall time</th><td>{resources['median_greedy_branch_wall_seconds']:.1f} seconds</td></tr>
 <tr><th scope="row">Median branch-search wall time</th><td>{resources['median_branch_search_wall_seconds']:.1f} seconds</td></tr>
 </tbody></table></div><p class="small">Call and timing totals are descriptive. Parallel branches can contend for shared GPU capacity.</p></section>
-<section class="panel"><h2>Task-level results</h2><div class="scroll"><table><thead><tr><th>Task</th><th>Greedy</th><th>Selected</th><th>Oracle upper bound</th><th>Greedy calls</th><th>All branch calls</th></tr></thead><tbody>{task_rows}</tbody></table></div></section>
+<section class="panel"><h2>Task-level results</h2><p class="scroll-hint">Focus the table and press left or right arrow to view all columns.</p><div class="scroll" role="region" aria-label="Task-level results table. Use left and right arrow keys to scroll." tabindex="0"><table class="task-results"><thead><tr><th scope="col">Task</th><th scope="col">Greedy</th><th scope="col">Selected</th><th scope="col">Oracle upper bound</th><th scope="col">Greedy calls</th><th scope="col">All branch calls</th></tr></thead><tbody>{task_rows}</tbody></table></div></section>
 <section class="panel"><h2>Limits</h2><ul>{limits}</ul><div class="callout">The evaluator reads result JSON only. It does not need GCPU, an NVIDIA GPU, model weights, or an API key.</div></section>
-<footer>Generated by TraceBench. This report contains task IDs and aggregate measurements, but no prompts or tool output.</footer></main></body></html>"""
+<footer>Generated by TraceBench. This report contains task IDs and aggregate measurements, but no prompts or tool output.</footer></main><script>
+document.querySelectorAll(".scroll").forEach((region) => {{
+  region.addEventListener("keydown", (event) => {{
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {{
+      event.preventDefault();
+      region.scrollLeft += event.key === "ArrowRight" ? 80 : -80;
+    }} else if (event.key === "Home" || event.key === "End") {{
+      event.preventDefault();
+      region.scrollLeft = event.key === "End" ? region.scrollWidth : 0;
+    }}
+  }});
+}});
+</script></body></html>"""

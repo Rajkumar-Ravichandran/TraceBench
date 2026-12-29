@@ -112,6 +112,19 @@ class GcpuBranchBenchmarkTests(unittest.TestCase):
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", rendered)
         self.assertIn("Oracle pass@k upper bound", rendered)
 
+    def test_wide_report_tables_are_keyboard_scrollable_and_show_mobile_hint(self) -> None:
+        report = evaluate_gcpu_branch_results(
+            self._load(_result()), bootstrap_draws=100, seed=3
+        )
+        rendered = render_gcpu_branch_html(report)
+        self.assertEqual(rendered.count('role="region"'), 3)
+        self.assertEqual(rendered.count('tabindex="0"'), 3)
+        self.assertEqual(rendered.count("Focus the table and press left or right arrow"), 3)
+        self.assertIn('class="task-results"', rendered)
+        self.assertIn("table.task-results{min-width:58rem}", rendered)
+        self.assertIn('event.key === "ArrowRight"', rendered)
+        self.assertIn('event.key === "Home" || event.key === "End"', rendered)
+
     def test_rejects_oracle_mode_and_summary_mismatch(self) -> None:
         oracle = _result()
         oracle["summary"]["verify_mode"] = "oracle"
