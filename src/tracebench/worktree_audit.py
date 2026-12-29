@@ -62,6 +62,27 @@ def _changed_paths(repo: Path, base_commit: str, head_commit: str) -> set[str]:
     return {path for path in output.split("\0") if path}
 
 
+def _merge_status(repo: Path, left_head: str, right_head: str) -> str:
+    """Classify whether Git can merge two recorded heads without conflicts."""
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(repo), "merge-tree", "--write-tree", "--quiet", left_head, right_head],
+            check=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+    except OSError as exc:
+        raise InputError(f"cannot run git merge-tree: {exc}") from exc
+    if result.returncode == 0:
+        return "clean"
+    if result.returncode == 1:
+        return "conflict"
+    detail = result.stderr.strip() or "Git merge-tree failed"
+    raise InputError(f"cannot simulate worktree integration in {repo}: {detail}")
+
+
 def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> dict:
     """Return deterministic consistency checks for a worktree manifest."""
     try:
@@ -89,7 +110,7 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
     paths: set[Path] = set()
     branches: set[str] = set()
     results: list[dict] = []
-    comparable_workers: list[tuple[str, str, set[str]]] = []
+    comparable_workers: list[tuple[str, str, str, set[str]]] = []
     for index, worker in enumerate(workers):
         if not isinstance(worker, dict):
             raise InputError(f"workers[{index}] must be an object")
@@ -141,6 +162,7 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
                         (
                             worker_id,
                             base_commit.lower(),
+                            str(actual["head"]),
                             _changed_paths(root, base_commit, str(actual["head"])),
                         )
                     )
@@ -160,8 +182,8 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
         )
     ok = all(item["status"] == "pass" for item in results)
     integration_risks = []
-    for index, (left_id, left_base, left_paths) in enumerate(comparable_workers):
-        for right_id, right_base, right_paths in comparable_workers[index + 1 :]:
+    for index, (left_id, left_base, left_head, left_paths) in enumerate(comparable_workers):
+        for right_id, right_base, right_head, right_paths in comparable_workers[index + 1 :]:
             if left_base != right_base:
                 continue
             overlapping_paths = sorted(left_paths & right_paths)
@@ -172,6 +194,7 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
                         "workers": [left_id, right_id],
                         "base_commit": left_base,
                         "overlapping_paths": overlapping_paths,
+                        "merge_status": _merge_status(root, left_head, right_head),
                         "reason": "Both workers changed these paths from the same base; review integration before merge.",
                     }
                 )
@@ -182,8 +205,9 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
         "workers": results,
         "integration_risks": integration_risks,
         "integration_risk_limit": (
-            "Reports paths changed by multiple workers from the same base. Overlap is a review signal; "
-            "it does not prove a textual merge conflict or detect semantic conflicts."
+            "Reports paths changed by multiple workers from the same base. Git's merge-tree classifies "
+            "whether the recorded heads have textual conflicts. A clean merge does not prove semantic "
+            "independence, and later commits can change the result."
         ),
         "evidence_limit": "Checks Git worktree registration and recorded branch/commit values only. It does not prove process or OS isolation, worker identity, exclusive access, or correct work.",
     }
