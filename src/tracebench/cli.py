@@ -737,6 +737,17 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="exit 1 unless run status and aggregate counts show a consistent pass",
     )
+    futureagi_trace_seed = commands.add_parser(
+        "futureagi-trace-seed",
+        help="create private-by-default, human-reviewable cases from Future AGI trace JSONL",
+    )
+    futureagi_trace_seed.add_argument("traces", type=Path)
+    futureagi_trace_seed.add_argument("--json-out", type=Path, required=True)
+    futureagi_trace_seed.add_argument(
+        "--include-content",
+        action="store_true",
+        help="include raw inputs and candidate outputs, which may contain private data",
+    )
     langfuse_discover = commands.add_parser(
         "langfuse-discover-import",
         help="convert portable Langfuse trace score rollup JSON into RELAI discover audit",
@@ -3659,6 +3670,37 @@ def main(argv: list[str] | None = None) -> int:
                 "case_count": audit["case_count"],
                 "out": str(args.json_out),
             }, sort_keys=True))
+            return 0
+
+        if args.command == "futureagi-trace-seed":
+            from .futureagi_trace_seed import futureagi_traces_to_seed
+
+            _validate_output_paths(args.json_out, None, None, {"traces": args.traces})
+            payload = futureagi_traces_to_seed(
+                args.traces,
+                include_content=args.include_content,
+            )
+            try:
+                write_atomic(
+                    args.json_out,
+                    json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+                )
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(
+                    f"cannot write Future AGI trace seed {args.json_out}: {reason}"
+                ) from exc
+            print(
+                json.dumps(
+                    {
+                        "status": "ok",
+                        "case_count": len(payload["cases"]),
+                        "source_content_included": payload["source_content_included"],
+                        "out": str(args.json_out),
+                    },
+                    sort_keys=True,
+                )
+            )
             return 0
 
         if args.command == "agent-learning-run-import":

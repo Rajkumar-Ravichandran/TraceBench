@@ -808,6 +808,22 @@ PYTHONPATH=src python -m tracebench agent-learning-run-import \
   --require-pass
 ```
 
+## Future AGI trace regression seeds
+
+Future AGI `fagi trace export ... -o jsonl` writes one flat row per trace with the selected span's
+input and output. TraceBench can convert these rows into review-only regression seeds:
+
+```bash
+tracebench futureagi-trace-seed regressions.jsonl --json-out output/futureagi-seeds.json
+```
+
+The default output omits raw input and output. It keeps trace and span names, model, status,
+latency, and SHA-256 content digests. Use `--include-content` only when the seed must carry the
+original input and candidate output. Every candidate remains unapproved and needs human review.
+This command does not score answer quality, recover tool-span structure, or prove that the chosen
+output is correct. Review sensitive source exports before sharing them. See
+`integrations/FUTURE_AGI_TRACE_SEEDS.md` for limits and examples.
+
 ## Demo contents
 
 - `baseline.otlp.json` exercises approval-before-send, tool arguments, retrieval order, error status, and concurrent subagents.
