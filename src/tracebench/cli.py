@@ -178,7 +178,12 @@ def _parser() -> argparse.ArgumentParser:
     )
     noca_import.add_argument("events", type=Path)
     noca_import.add_argument("--case-id", required=True)
-    noca_import.add_argument("--task-id", help="check the task ID in the NOCA CLI envelope")
+    noca_import.add_argument(
+        "--task-id", help="check the task ID in supplied NOCA export files"
+    )
+    noca_import.add_argument(
+        "--result", type=Path, help="optional terminal JSON output from noca task result"
+    )
     noca_import.add_argument("--atif-out", type=Path, required=True)
 
     evaluation_events = commands.add_parser(
@@ -1826,7 +1831,14 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "noca-import":
             if _same_path(args.events, args.atif_out):
                 raise InputError("ATIF output must not overwrite the NOCA event input")
-            payload = noca_to_atif(args.events, case_id=args.case_id, task_id=args.task_id)
+            if args.result is not None and _same_path(args.result, args.atif_out):
+                raise InputError("ATIF output must not overwrite the NOCA result input")
+            payload = noca_to_atif(
+                args.events,
+                case_id=args.case_id,
+                task_id=args.task_id,
+                result_path=args.result,
+            )
             try:
                 args.atif_out.parent.mkdir(parents=True, exist_ok=True)
                 if args.atif_out.is_dir():

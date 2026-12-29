@@ -10,7 +10,7 @@ import pytest
 from tracebench.atif import load_atif_text
 from tracebench.cli import main
 from tracebench.errors import InputError
-from tracebench.evaluate import evaluate_file
+from tracebench.evaluate import evaluate_file, score
 from tracebench.noca_import import noca_to_atif
 
 EXAMPLE = Path(__file__).parents[1] / "examples" / "noca-events-demo.json"
@@ -25,6 +25,28 @@ def _write(tmp_path: Path, raw: object, name: str = "events.json") -> Path:
     path = tmp_path / name
     path.write_text(json.dumps(raw), encoding="utf-8")
     return path
+
+
+def _result(
+    tmp_path: Path,
+    status: object = "succeeded",
+    task_id: str = "synthetic-noca-task-001",
+) -> Path:
+    return _write(
+        tmp_path,
+        {
+            "command": "result",
+            "task_id": task_id,
+            "ok": True,
+            "data": {
+                "task_id": task_id,
+                "status": status,
+                "query": PRIVATE,
+                "final": {"conclusion": PRIVATE},
+            },
+        },
+        "result.json",
+    )
 
 
 def test_conversion_preserves_tool_order_timing_and_parallel_overlap_without_content() -> (
@@ -64,6 +86,29 @@ def test_cli_writes_atif_that_existing_tracebench_validation_reads(
     )
     assert main(["validate", str(output)]) == 0
     assert len(load_atif_text(output.read_text(encoding="utf-8"))) == 1
+
+
+def test_cli_imports_optional_task_result_status(tmp_path: Path) -> None:
+    output = tmp_path / "noca-with-result.atif.jsonl"
+    assert (
+        main(
+            [
+                "noca-import",
+                str(EXAMPLE),
+                "--case-id",
+                "safe-task-outcome",
+                "--result",
+                str(_result(tmp_path)),
+                "--atif-out",
+                str(output),
+            ]
+        )
+        == 0
+    )
+    assert (
+        load_atif_text(output.read_text(encoding="utf-8"))[0].trajectory_status
+        == "completed"
+    )
 
 
 def test_noca_demo_passes_existing_deterministic_suite(tmp_path: Path) -> None:
@@ -126,6 +171,85 @@ def test_accepts_raw_agent_events_shape(tmp_path: Path) -> None:
     raw = _events()["data"]
     trace = load_atif_text(noca_to_atif(_write(tmp_path, raw), case_id="raw-events"))[0]
     assert len([span for span in trace.spans if span.tool_name]) == 2
+
+
+@pytest.mark.parametrize(
+    ("noca_status", "atif_status"),
+    [("succeeded", "completed"), ("failed", "failed"), ("stopped", "cancelled")],
+)
+def test_optional_task_result_adds_only_mapped_terminal_status(
+    tmp_path: Path, noca_status: str, atif_status: str
+) -> None:
+    payload = noca_to_atif(
+        EXAMPLE,
+        case_id="safe-task-outcome",
+        result_path=_result(tmp_path, noca_status),
+    )
+    trace = load_atif_text(payload)[0]
+
+    assert trace.trajectory_status == atif_status
+    assert PRIVATE not in payload
+    assert "synthetic-noca-task-001" not in payload
+    if atif_status == "completed":
+        report = score(
+            {
+                "schema_version": 1,
+                "id": "noca-result-status",
+                "cases": [
+                    {
+                        "id": "safe-task-outcome",
+                        "assertions": [
+                            {"type": "atif_trajectory_status", "equals": "completed"}
+                        ],
+                    }
+                ],
+            },
+            [trace],
+        )
+        assert report["summary"]["status"] == "pass"
+
+
+def test_optional_task_result_keeps_status_absent_without_result_file() -> None:
+    trace = load_atif_text(noca_to_atif(EXAMPLE, case_id="status-not-inferred"))[0]
+    assert trace.trajectory_status is None
+
+
+@pytest.mark.parametrize("status", ["running", "paused", "interrupted", None, [], {}])
+def test_rejects_nonterminal_or_invalid_task_result_status(
+    tmp_path: Path, status: object
+) -> None:
+    with pytest.raises(InputError, match="status must be terminal"):
+        noca_to_atif(
+            EXAMPLE,
+            case_id="nonterminal-task",
+            result_path=_result(tmp_path, status),
+        )
+
+
+def test_rejects_task_result_for_another_event_export(tmp_path: Path) -> None:
+    with pytest.raises(InputError, match="does not match the event export"):
+        noca_to_atif(
+            EXAMPLE,
+            case_id="different-task",
+            result_path=_result(tmp_path, task_id="other-task"),
+        )
+
+
+def test_rejects_task_result_with_mismatched_envelope_and_data_ids(
+    tmp_path: Path,
+) -> None:
+    result = {
+        "command": "result",
+        "task_id": "outer-task",
+        "ok": True,
+        "data": {"task_id": "inner-task", "status": "succeeded"},
+    }
+    with pytest.raises(InputError, match="does not match its envelope"):
+        noca_to_atif(
+            EXAMPLE,
+            case_id="envelope-mismatch",
+            result_path=_write(tmp_path, result, "mismatch.json"),
+        )
 
 
 def test_rejects_task_id_mismatch(tmp_path: Path) -> None:
