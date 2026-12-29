@@ -27,7 +27,13 @@
         },
         { "id": "final-answer", "type": "final_contains", "text": "after approval" },
         { "id": "output-token-budget", "type": "max_output_tokens", "limit": 80 },
-        { "id": "trajectory-completed", "type": "atif_trajectory_status", "equals": "completed" }
+        { "id": "trajectory-completed", "type": "atif_trajectory_status", "equals": "completed" },
+        {
+          "id": "retry-branch-lineage",
+          "type": "atif_child_trajectory",
+          "trajectory_id": "case-safe-send#retry-1",
+          "parent_reason": "retry"
+        }
       ]
     }
   ]
