@@ -22,13 +22,13 @@ def _fixture(tmp_path: Path) -> tuple[Path, Path, str, str]:
     _git(repo, "init", "-b", "main")
     _git(repo, "config", "user.name", "TraceBench test")
     _git(repo, "config", "user.email", "tracebench@example.invalid")
-    (repo / "file.txt").write_text("base\n", encoding="utf-8")
+    (repo / "file.txt").write_text("base first\nbase second\nbase third\nbase fourth\n", encoding="utf-8")
     _git(repo, "add", "file.txt")
     _git(repo, "commit", "-m", "base")
     base = _git(repo, "rev-parse", "HEAD")
     worker_path = tmp_path / "worker space"
     _git(repo, "worktree", "add", "-b", "worker-a", str(worker_path))
-    (worker_path / "file.txt").write_text("worker\n", encoding="utf-8")
+    (worker_path / "file.txt").write_text("worker first\nbase second\nbase third\nbase fourth\n", encoding="utf-8")
     _git(worker_path, "commit", "-am", "worker update")
     head = _git(worker_path, "rev-parse", "HEAD")
     manifest = tmp_path / "manifest.json"
@@ -77,9 +77,30 @@ def test_reports_overlapping_worker_paths_from_the_same_base(tmp_path: Path) -> 
         "workers": ["worker-a", "worker-b"],
         "base_commit": base,
         "overlapping_paths": ["file.txt"],
+        "merge_status": "conflict",
         "reason": "Both workers changed these paths from the same base; review integration before merge.",
     }]
-    assert "does not prove a textual merge conflict" in result["integration_risk_limit"]
+    assert "does not prove semantic" in result["integration_risk_limit"]
+
+
+def test_distinguishes_clean_merge_for_overlapping_worker_paths(tmp_path: Path) -> None:
+    repo, manifest, base, _ = _fixture(tmp_path)
+    worker_path = tmp_path / "worker-b"
+    _git(repo, "worktree", "add", "-b", "worker-b", str(worker_path), base)
+    (worker_path / "file.txt").write_text("base first\nbase second\nbase third\nworker fourth\n", encoding="utf-8")
+    _git(worker_path, "commit", "-am", "worker b adds a line")
+    worker_head = _git(worker_path, "rev-parse", "HEAD")
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    payload["workers"].append({
+        "id": "worker-b", "path": str(worker_path), "branch": "worker-b",
+        "base_commit": base, "head_commit": worker_head,
+    })
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+
+    result = audit_worktrees(manifest)
+
+    assert result["integration_risks"][0]["overlapping_paths"] == ["file.txt"]
+    assert result["integration_risks"][0]["merge_status"] == "clean"
 
 
 def test_does_not_report_disjoint_worker_paths_as_an_integration_risk(tmp_path: Path) -> None:
