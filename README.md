@@ -102,7 +102,7 @@ The `tracebench capabilities` command prints stable JSON for every supported ass
 
 ### Score source-code review findings
 
-Use `review-benchmark` to measure structured review findings against labelled, local source-diff fixtures. It reports defect detection, false positives, evidence-quote validity, and repeated-run consistency. It does not call a model or evaluate general code-review quality.
+Use `review-benchmark` to measure structured review findings against labelled, local source-diff fixtures. It reports defect detection, false positives, evidence-quote validity, repeated-run consistency, and optional self-reported file coverage. It does not call a model or evaluate general code-review quality.
 
 ```bash
 tracebench review-benchmark \

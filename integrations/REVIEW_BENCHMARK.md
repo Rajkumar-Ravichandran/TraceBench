@@ -14,7 +14,7 @@
 
 The benchmark JSON uses `schema_version: 1`, a unique `id`, and a `files` array. Each file has a repository-relative POSIX path, its complete text, and one or more 1-based `changed_ranges`. The `defects` array has unique IDs, a file path, an affected line range, a category, and the line numbers that provide direct evidence. Every defect must overlap a declared changed range.
 
-The results JSON uses `schema_version: 1`, the matching `benchmark_id`, and a `runs` array. Each run has a unique ID, a reviewer label, and findings. Each finding has a unique run-local ID, file path, category, 1-based line range, a short claim summary, and optional evidence entries. An evidence entry has a 1-based source line and a quoted substring.
+The results JSON uses `schema_version: 1`, the matching `benchmark_id`, and a `runs` array. Each run has a unique ID, a reviewer label, and findings. Each finding has a unique run-local ID, file path, category, 1-based line range, a short claim summary, and optional evidence entries. An evidence entry has a 1-based source line and a quoted substring. A run can also include `reviewed_files`, a list of benchmark file paths that the reviewer reports it inspected. The list can be empty. Unknown and duplicate paths are rejected. If the field is absent, coverage is unknown.
 
 See [`../examples/review-quality/benchmark.json`](../examples/review-quality/benchmark.json) and [`../examples/review-quality/results.json`](../examples/review-quality/results.json) for complete examples.
 
@@ -27,6 +27,7 @@ See [`../examples/review-quality/benchmark.json`](../examples/review-quality/ben
 - **Evidence valid** means a matched finding includes at least one quote that occurs on one of that defect's labelled evidence lines.
 - **Finding stability** is mean pairwise Jaccard similarity over normalized file, category, line-range, and claim-summary signatures for runs by the same reviewer. The report stores a one-way summary fingerprint for this calculation and does not expose claim text.
 - **Defect stability** is mean pairwise Jaccard similarity over the sets of detected defect IDs for runs by the same reviewer.
+- **Reported file coverage** is the number of unique paths in `reviewed_files` divided by the number of benchmark files. This value is self-reported. It does not prove that the reviewer read or correctly analyzed those files. Missing coverage data stays unknown and does not count as zero.
 
 The matching and stability rules are deterministic. Run order and finding order do not change the output. The report contains scores and match IDs. It does not include source contents or evidence quotes.
 

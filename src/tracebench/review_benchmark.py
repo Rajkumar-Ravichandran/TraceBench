@@ -193,6 +193,19 @@ def load_review_results(path: str | Path, benchmark: dict[str, Any]) -> dict[str
         findings = run.get("findings")
         if not isinstance(findings, list) or len(findings) > MAX_FINDINGS_PER_RUN:
             raise InputError(f"{field} findings must be an array of at most {MAX_FINDINGS_PER_RUN} items")
+        reviewed_files = run.get("reviewed_files")
+        normalized_reviewed_files = None
+        if reviewed_files is not None:
+            if not isinstance(reviewed_files, list) or len(reviewed_files) > MAX_FILES:
+                raise InputError(f"{field} reviewed_files must be an array of at most {MAX_FILES} paths")
+            normalized_reviewed_files = []
+            for file_index, value_path in enumerate(reviewed_files, 1):
+                file_path = _safe_source_path(value_path, f"{field} reviewed_files item {file_index}")
+                if file_path not in benchmark["files"]:
+                    raise InputError(f"{field} reviewed_files contains unknown file {file_path!r}")
+                if file_path in normalized_reviewed_files:
+                    raise InputError(f"{field} reviewed_files contains duplicate file {file_path!r}")
+                normalized_reviewed_files.append(file_path)
         finding_ids: set[str] = set()
         normalized_findings = []
         for finding_index, finding in enumerate(findings, 1):
@@ -240,7 +253,12 @@ def load_review_results(path: str | Path, benchmark: dict[str, Any]) -> dict[str
             raise InputError(
                 f"{field} exceeds the {MAX_MATCH_COMPARISONS_PER_RUN}-comparison scoring limit"
             )
-        normalized_runs.append({"id": run_id, "reviewer": reviewer, "findings": normalized_findings})
+        normalized_runs.append({
+            "id": run_id,
+            "reviewer": reviewer,
+            "findings": normalized_findings,
+            "reviewed_files": normalized_reviewed_files,
+        })
     comparisons = sum(len(run["findings"]) for run in normalized_runs) * len(benchmark["defects"])
     if comparisons > MAX_MATCH_COMPARISONS:
         raise InputError(
@@ -376,6 +394,7 @@ def _score_run(run: dict[str, Any], benchmark: dict[str, Any]) -> dict[str, Any]
     recall = true_positives / len(defects)
     f1 = (2 * precision * recall / (precision + recall)) if precision + recall else 0.0
     evidence_valid = sum(item["evidence_valid"] for item in matches)
+    reviewed_files = run.get("reviewed_files")
     matched_finding_ids = {item["finding_id"] for item in matches}
     matched_defect_ids = {item["defect_id"] for item in matches}
     signatures = sorted({
@@ -399,6 +418,13 @@ def _score_run(run: dict[str, Any], benchmark: dict[str, Any]) -> dict[str, Any]
             "f1": f1,
             "evidence_valid_count": evidence_valid,
             "evidence_valid_rate": evidence_valid / true_positives if true_positives else None,
+            "reviewed_file_count": len(reviewed_files) if reviewed_files is not None else None,
+            "benchmark_file_count": len(benchmark["files"]),
+            "reviewed_file_coverage": (
+                len(reviewed_files) / len(benchmark["files"])
+                if reviewed_files is not None
+                else None
+            ),
         },
         "matches": matches,
         "detected_defect_ids": sorted(item["defect_id"] for item in matches),
@@ -451,7 +477,10 @@ def evaluate_review_benchmark(benchmark: dict[str, Any], results: dict[str, Any]
             _jaccard(set(first["detected_defect_ids"]), set(second["detected_defect_ids"]))
             for first, second in pairs
         ]
-        metric_names = ("precision", "recall", "f1", "false_positives", "evidence_valid_rate")
+        metric_names = (
+            "precision", "recall", "f1", "false_positives", "evidence_valid_rate",
+            "reviewed_file_coverage",
+        )
         reviewers.append({
             "reviewer": reviewer,
             "run_count": len(reviewer_runs),
@@ -476,6 +505,7 @@ def evaluate_review_benchmark(benchmark: dict[str, Any], results: dict[str, Any]
         "definition": {
             "match": "same file and category with overlapping 1-based line ranges",
             "evidence_valid": "at least one cited quote matches the source at a labelled evidence line",
+            "reviewed_file_coverage": "self-reported unique reviewed files divided by benchmark file count; null when not reported",
             "stability": "mean pairwise Jaccard similarity across repeated runs by reviewer",
             "duplicate_findings": "one-to-one matching prevents repeated findings from increasing defect recall",
         },
@@ -497,6 +527,7 @@ def render_review_benchmark_html(report: dict[str, Any]) -> str:
                 reviewer["reviewer"], reviewer["run_count"],
                 _percent(mean["precision"]), _percent(mean["recall"]),
                 _percent(mean["f1"]), _percent(mean["evidence_valid_rate"]),
+                _percent(mean["reviewed_file_coverage"]),
                 _percent(stability["finding_jaccard"]), _percent(stability["detected_defect_jaccard"]),
             )) + "</tr>"
         )
@@ -506,6 +537,11 @@ def render_review_benchmark_html(report: dict[str, Any]) -> str:
             "<tr>" + "".join(f"<td>{html.escape(str(value))}</td>" for value in (
                 run["reviewer"], run["id"], metric["true_positives"], metric["false_positives"],
                 metric["false_negatives"], _percent(metric["evidence_valid_rate"]),
+                (
+                    f"{metric['reviewed_file_count']}/{metric['benchmark_file_count']}"
+                    if metric["reviewed_file_count"] is not None
+                    else "—"
+                ),
                 ", ".join(run["false_positive_finding_ids"]) or "—",
                 ", ".join(run["missed_defect_ids"]) or "—",
             )) + "</tr>"
@@ -519,10 +555,10 @@ def render_review_benchmark_html(report: dict[str, Any]) -> str:
         html.escape(safe["scope"]),
         "</p><p>Benchmark: <code>", html.escape(safe["benchmark_id"]), "</code></p>",
         "<table><caption>Reviewer means and repeated-run stability</caption>",
-        "<thead><tr><th>Reviewer</th><th>Runs</th><th>Precision</th><th>Recall</th><th>F1</th><th>Evidence valid</th><th>Finding stability</th><th>Defect stability</th></tr></thead><tbody>",
+        "<thead><tr><th>Reviewer</th><th>Runs</th><th>Precision</th><th>Recall</th><th>F1</th><th>Evidence valid</th><th>Reported file coverage</th><th>Finding stability</th><th>Defect stability</th></tr></thead><tbody>",
         "".join(cards),
         "</tbody></table><table><caption>Run results</caption>",
-        "<thead><tr><th>Reviewer</th><th>Run</th><th>Detected</th><th>False positives</th><th>Missed</th><th>Evidence valid</th><th>False-positive findings</th><th>Missed defects</th></tr></thead><tbody>",
+        "<thead><tr><th>Reviewer</th><th>Run</th><th>Detected</th><th>False positives</th><th>Missed</th><th>Evidence valid</th><th>Files reported reviewed</th><th>False-positive findings</th><th>Missed defects</th></tr></thead><tbody>",
         "".join(rows), "</tbody></table></body></html>\n",
     ])
 
