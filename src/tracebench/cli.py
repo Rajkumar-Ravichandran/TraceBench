@@ -853,6 +853,19 @@ def _parser() -> argparse.ArgumentParser:
         help="include raw scorer values, which may contain private text",
     )
 
+    mlflow_issue_diff = commands.add_parser(
+        "mlflow-issue-diff",
+        help="compare two local MLflow GenAI issue snapshots",
+    )
+    mlflow_issue_diff.add_argument("baseline", type=Path)
+    mlflow_issue_diff.add_argument("candidate", type=Path)
+    mlflow_issue_diff.add_argument("--json-out", type=Path, required=True)
+    mlflow_issue_diff.add_argument(
+        "--include-text",
+        action="store_true",
+        help="include changed issue names and narrative text in the report",
+    )
+
     laminar_discover = commands.add_parser(
         "laminar-discover-import",
         help="convert portable Laminar eval suite rollup JSON into RELAI discover audit",
@@ -4120,6 +4133,35 @@ def main(argv: list[str] | None = None) -> int:
                 "assessments": len(report["assessment_summary"]),
                 "out": str(args.json_out),
             }, sort_keys=True))
+            return 0
+
+        if args.command == "mlflow-issue-diff":
+            from .mlflow_issue_diff import diff_mlflow_issue_snapshots
+
+            _validate_output_paths(
+                args.json_out,
+                None,
+                None,
+                {"baseline": args.baseline, "candidate": args.candidate},
+            )
+            report = diff_mlflow_issue_snapshots(
+                args.baseline,
+                args.candidate,
+                include_text=args.include_text,
+            )
+            try:
+                write_json(report, args.json_out)
+            except (OSError, ValueError) as exc:
+                reason = getattr(exc, "strerror", None) or str(exc)
+                raise InputError(
+                    f"cannot write MLflow issue diff {args.json_out}: {reason}"
+                ) from exc
+            print(
+                json.dumps(
+                    {"status": "ok", **report["counts"], "out": str(args.json_out)},
+                    sort_keys=True,
+                )
+            )
             return 0
 
         if args.command == "laminar-discover-import":
