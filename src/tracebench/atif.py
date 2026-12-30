@@ -546,7 +546,7 @@ def _load_atif_records(records: list[dict[str, Any]]) -> list[Trace]:
     if unknown_steps:
         raise InputError(f"ATIF steps reference unknown trajectories: {', '.join(unknown_steps)}")
     for (trajectory_id, step_id), record_session in step_session_ids.items():
-        if record_session is not None and session_ids[trajectory_id] not in (None, record_session):
+        if record_session is not None and session_ids[trajectory_id] != record_session:
             raise InputError(f"ATIF step {trajectory_id!r}/{step_id} has a mismatched session_id")
 
     traces: list[Trace] = []

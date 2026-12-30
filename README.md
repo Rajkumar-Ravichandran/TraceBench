@@ -133,7 +133,7 @@ When an input header includes `meta.manifest`, TraceBench checks each listed ses
 
 The `atif_trajectory_status` assertion checks the status recorded on the [ATIF v2 trajectory](https://atif.harborframework.com/spec/v2.0), for example `completed`. It returns `not_evaluable` when the input is not ATIF v2 or the status is absent. This checks harness metadata only; it does not prove that the task result is correct or that the export contains every trajectory.
 
-The `atif_child_trajectory` assertion checks that an expected retry, subagent, or other child trajectory is present in the same ATIF session and has the expected parent trajectory and `parent_reason`. It fails when the expected child is missing. It does not prove that the child export contains every step or action. The ATIF demo suite includes this check.
+The `atif_child_trajectory` assertion checks that an expected retry, subagent, or other child trajectory is present in the same ATIF session and has the expected parent trajectory and `parent_reason`. It fails when the expected child is missing or belongs to another known session. It returns `not_evaluable` when the parent or child has no session ID, because the same-session relationship cannot be verified. It does not prove that the child export contains every step or action. The ATIF demo suite includes this check.
 
 Tool assertions can match the raw ATIF action name or its canonical action type. For example, `shell_command` can match `Bash`, `exec_command`, or another harness name when the action supplies that canonical type.
 
