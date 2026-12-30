@@ -101,6 +101,17 @@ ASSERTION_CAPABILITIES = {
         "defaults": {"attribute": "agentbus.cost.usd"},
         "limits": "Sums a documented USD cost attribute on recorded spans (default agentbus.cost.usd); missing measurements are not evaluable.",
     },
+    "max_energy_joules": {
+        "required": ["limit", "basis"],
+        "optional": ["method", "rail"],
+        "field_types": {
+            "limit": "finite non-negative number",
+            "basis": "non-empty string",
+            "method": "non-empty string",
+            "rail": "one of cpu, gpu, dram, ane, or soc",
+        },
+        "limits": "Checks one OpenJarvis per-sample total or rail energy measurement. The recorded energy basis must match; measured and estimated methods are kept distinct.",
+    },
     "max_latency_ms": {
         "required": ["limit"],
         "optional": [],
@@ -431,6 +442,23 @@ def load_suite(path: str | Path) -> dict[str, Any]:
                 attribute = assertion.get("attribute", "agentbus.cost.usd")
                 if not _nonblank(attribute):
                     raise InputError("max_total_cost_usd attribute must be a non-empty string")
+            if assertion["type"] == "max_energy_joules":
+                limit = assertion.get("limit")
+                if (
+                    isinstance(limit, bool)
+                    or not isinstance(limit, (int, float))
+                    or not math.isfinite(limit)
+                    or limit < 0
+                ):
+                    raise InputError("max_energy_joules limit must be finite and non-negative")
+                if not _nonblank(assertion.get("basis")):
+                    raise InputError("max_energy_joules requires a non-empty basis")
+                if "method" in assertion and not _nonblank(assertion["method"]):
+                    raise InputError("max_energy_joules method must be a non-empty string")
+                if "rail" in assertion and assertion["rail"] not in {
+                    "cpu", "gpu", "dram", "ane", "soc"
+                }:
+                    raise InputError("max_energy_joules rail must be cpu, gpu, dram, ane, or soc")
     return suite
 
 
@@ -549,6 +577,41 @@ def _trace_cost_usd(trace: Trace, attribute: str) -> dict[str, Any] | None:
     if spans_with_cost == 0:
         return None
     return {"valid": True, "total": round(total, 6), "spans_with_cost": spans_with_cost}
+
+
+def _openjarvis_energy(trace: Trace, rail: str | None = None) -> dict[str, Any] | None:
+    if trace.source_format != "openjarvis-eval-jsonl":
+        return None
+    energy_key = f"openjarvis.{rail}_energy_joules" if rail else "openjarvis.energy_joules"
+    measurements = [
+        span for span in trace.spans if energy_key in span.attributes
+    ]
+    if not measurements:
+        return None
+    if len(measurements) != 1:
+        return {"valid": False}
+    attributes = measurements[0].attributes
+    value = attributes[energy_key]
+    basis = attributes.get("openjarvis.energy_basis")
+    method = attributes.get("openjarvis.energy_method")
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int | float)
+        or not math.isfinite(value)
+        or value < 0
+        or not _nonblank(basis)
+        or method is not None and not _nonblank(method)
+    ):
+        return {"valid": False}
+    return {
+        "valid": True,
+        "total": float(value),
+        "basis": basis,
+        "method": method,
+        "basis_inferred": attributes.get("openjarvis.energy_basis_inferred") is True,
+        "span": measurements[0],
+        "rail": rail,
+    }
 
 
 def _input_usage(trace: Trace) -> dict[str, Any] | None:
@@ -1548,6 +1611,75 @@ def _score_assertion(
             limit=limit,
             attribute=attribute,
             spans_with_cost=cost["spans_with_cost"],
+        )
+    if kind == "max_energy_joules":
+        if trace.source_format != "openjarvis-eval-jsonl":
+            return result(
+                assertion,
+                "not_evaluable",
+                "energy measurements are available only in OpenJarvis evaluation JSONL",
+            )
+        rail = assertion.get("rail")
+        energy_key = f"openjarvis.{rail}_energy_joules" if rail else "openjarvis.energy_joules"
+        protected_keys = (
+            energy_key,
+            "openjarvis.energy_basis",
+            "openjarvis.energy_method",
+        )
+        if any(
+            fnmatchcase(key.casefold(), pattern.casefold())
+            for key in protected_keys
+            for pattern in redact_keys
+        ):
+            return result(assertion, "not_evaluable", "energy measurement is hidden by redaction")
+        energy = _openjarvis_energy(trace, rail)
+        if energy is None:
+            return result(assertion, "not_evaluable", "trace has no reported energy measurement")
+        if not energy["valid"]:
+            return result(assertion, "not_evaluable", "energy measurement is incomplete or invalid")
+        if rail is not None and energy["total"] == 0:
+            return result(
+                assertion,
+                "not_evaluable",
+                "OpenJarvis uses zero as the default for unavailable rail telemetry",
+                [energy["span"]],
+                rail=rail,
+            )
+        expected_basis = assertion["basis"]
+        if energy["basis"] != expected_basis:
+            return result(
+                assertion,
+                "not_evaluable",
+                f"energy basis {energy['basis']!r} does not match required basis {expected_basis!r}",
+                [energy["span"]],
+                actual_basis=energy["basis"],
+                expected_basis=expected_basis,
+            )
+        expected_method = assertion.get("method")
+        if expected_method is not None and energy["method"] != expected_method:
+            return result(
+                assertion,
+                "not_evaluable",
+                f"energy method {energy['method']!r} does not match required method {expected_method!r}",
+                [energy["span"]],
+                actual_method=energy["method"],
+                expected_method=expected_method,
+            )
+        actual = energy["total"]
+        limit = assertion["limit"]
+        passed = actual <= limit
+        rail_label = f"{rail} rail " if rail else ""
+        return result(
+            assertion,
+            "pass" if passed else "fail",
+            f"reported {rail_label}{energy['basis']} energy {actual:.6f} J {'is within' if passed else 'exceeds'} limit of {limit:.6f} J",
+            [energy["span"]],
+            actual_joules=actual,
+            limit_joules=limit,
+            basis=energy["basis"],
+            method=energy["method"],
+            basis_inferred=energy["basis_inferred"],
+            rail=rail,
         )
     if kind == "max_compaction_token_ratio":
         compactions = [

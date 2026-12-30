@@ -63,6 +63,7 @@ class CapabilityTests(unittest.TestCase):
             {"type": "max_input_tokens", "limit": 10},
             {"type": "max_output_tokens", "limit": 10},
             {"type": "max_total_cost_usd", "limit": 0.05},
+            {"type": "max_energy_joules", "limit": 10, "basis": "soc", "method": "hardware", "rail": "ane"},
             {"type": "max_latency_ms", "limit": 1},
             {"type": "max_tool_calls", "limit": 10},
             {"type": "no_orphan_spans"},
@@ -162,6 +163,11 @@ class CapabilityTests(unittest.TestCase):
                 "agentbus.cost.usd": 0.002,
                 "final_response": "all done",
                 "citation_ids": ["memory-a"],
+                **({
+                    "openjarvis.ane_energy_joules": 8.0,
+                    "openjarvis.energy_basis": "soc",
+                    "openjarvis.energy_method": "hardware",
+                } if case_id == "max_energy_joules" else {}),
             }),
             Span(trace_id, "8" * 16, None, "logger.write", 100, 110, "UNSET", {
                 "log.message": "request completed",
@@ -175,7 +181,9 @@ class CapabilityTests(unittest.TestCase):
             trace_id,
             spans,
             case_id,
-            source_format="atif-v2"
+            source_format="openjarvis-eval-jsonl"
+            if case_id == "max_energy_joules"
+            else "atif-v2"
             if case_id in {"atif_trajectory_status", "atif_child_trajectory"}
             else "otlp",
             trajectory_status="completed"
