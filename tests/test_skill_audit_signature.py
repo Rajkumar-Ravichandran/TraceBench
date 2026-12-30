@@ -144,6 +144,8 @@ def test_valid_signature_authenticates_manifest_source_and_commit(
     assert report["signature_check"]["status"] == "accepted"
     assert report["signature_check"]["source_repository"] == SOURCE_REPOSITORY
     assert report["signature_check"]["source_commit"] == SOURCE_COMMIT
+    assert not any("manifest is not signed" in item for item in report["limitations"])
+    assert any("valid signature authenticates" in item for item in report["limitations"])
 
 
 @pytest.mark.parametrize(
@@ -176,6 +178,10 @@ def test_tampered_or_untrusted_attestations_hold(
 
     assert report["status"] == "hold"
     assert report["signature_check"]["status"] == expected
+    assert any(
+        "audit manifest was not authenticated" in item
+        for item in report["limitations"]
+    )
 
 
 def test_signed_source_must_match_expected_repository_and_commit(
@@ -214,6 +220,10 @@ def test_signature_required_by_policy_holds_when_attestation_is_missing(
 
     assert report["status"] == "hold"
     assert report["signature_check"]["status"] == "missing"
+    assert any(
+        "audit manifest was not authenticated" in item
+        for item in report["limitations"]
+    )
 
 
 def test_signing_rejects_a_nonpassing_manifest(tmp_path: Path) -> None:
