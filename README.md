@@ -306,6 +306,8 @@ See [integrations/AGENTBUS.md](integrations/AGENTBUS.md) for the AgentBus cost-r
 
 `tracebench worktree-audit workers.json` compares each manifest entry with Git's registered worktree list. The manifest uses `schema_version: 1`, a repository path, and a non-empty `workers` array. Each worker has a unique `id`, `path`, `branch`, and full `head_commit` object ID. An optional full `base_commit` object ID must be an ancestor of the registered worktree `HEAD`. Relative repository and worktree paths resolve from the manifest directory. Each registered worker also reports staged, unstaged, and untracked paths from one Git status snapshot. Shared in-progress paths appear under `uncommitted_risks`. For workers with matching registered state and the same base commit, committed paths changed by more than one worker appear under `integration_risks`. Git's merge simulator marks each committed overlap as `clean` or `conflict` for the recorded heads. This is a textual merge check. A clean merge does not prove that changes are semantically compatible. Ignored files are excluded.
 
+Each worker can also include `planned_paths`, the same literal repo-relative paths used by `worktree-plan`. This post-work check requires `base_commit`. It compares committed paths from that base to the recorded head with staged, unstaged, and untracked paths in the current worktree. A planned path covers that exact path and paths below it. Any out-of-scope path makes the worker and report status `fail`. The report keeps total counts and up to 100 path examples. This detects scope drift after work; it does not prevent a worker from writing outside its plan.
+
 ```json
 {
   "schema_version": 1,
@@ -316,17 +318,18 @@ See [integrations/AGENTBUS.md](integrations/AGENTBUS.md) for the AgentBus cost-r
       "path": "/path/to/worktree-a",
       "branch": "agents/analyst-a",
       "base_commit": "<full Git object ID>",
-      "head_commit": "<full Git object ID>"
+      "head_commit": "<full Git object ID>",
+      "planned_paths": ["src/metrics.py", "tests/test_metrics.py"]
     }
   ]
 }
 ```
 
-The command returns a non-zero status for a worktree mismatch. A shared changed path does not fail the registration check; it appears as a review risk. The audit checks Git registration, the manifest's branch and commit values, committed and uncommitted path overlap, and textual mergeability of the recorded heads. The working-tree report is a snapshot. It does not prove process or OS isolation, worker identity, exclusive file access, correct work, or semantic independence. The manifest is supplied evidence and can be stale or inaccurate.
+The command returns a non-zero status for a worktree mismatch or a declared-scope violation. A shared changed path does not fail the registration check; it appears as a review risk. The audit checks Git registration, the manifest's branch and commit values, committed and uncommitted path overlap, planned scope, and textual mergeability of the recorded heads. The working-tree report is a snapshot. It does not prove process or OS isolation, worker identity, exclusive file access, correct work, or semantic independence. The manifest is supplied evidence and can be stale or inaccurate.
 
 ### Preflight planned worker scopes
 
-Before parallel agents start, `tracebench worktree-plan agents.json` checks whether their declared write scopes overlap. Each worker has a unique `id` and a non-empty `planned_paths` list of literal, repo-relative paths. Exact matches and parent/child paths appear in `planned_scope_risks`; sibling files do not count as overlaps. Check `review_required` before work starts. This report does not create worktrees or enforce the plan.
+Before parallel agents start, `tracebench worktree-plan agents.json` checks whether their declared write scopes overlap. Each worker has a unique `id` and a non-empty `planned_paths` list of literal, repo-relative paths. Exact matches and parent/child paths appear in `planned_scope_risks`; sibling files do not count as overlaps. Check `review_required` before work starts. This report does not create worktrees or enforce the plan. Use the same manifest with `worktree-audit` after workers finish to detect paths outside their declared scopes.
 
 ```json
 {
@@ -345,6 +348,13 @@ tracebench worktree-plan agents.json --json-out /tmp/worktree-plan-report.json
 ```
 
 Add `--fail-on-overlap` when a local script must stop if any worker scopes overlap.
+
+For a preflight and post-work check, keep the same `planned_paths` in a worktree manifest. Run `worktree-plan` before the workers start, then update each worker's `head_commit` and run `worktree-audit` after they finish:
+
+```bash
+tracebench worktree-plan workers.json --fail-on-overlap
+tracebench worktree-audit workers.json --json-out /tmp/worktree-audit-report.json
+```
 
 The check supports up to 128 workers, 256 paths per worker, and 8,192 paths per manifest. It limits each path to 1,024 characters and 64 segments. Each worker-pair risk includes the total overlap count and up to 100 path-pair examples. A valid report can still contain review risks. It does not expand globs, infer dependencies, or prove that agents will stay within the declared paths. Review every reported overlap before assigning parallel work.
 

@@ -19,7 +19,7 @@ _MAX_WORKER_ID_LENGTH = 128
 _MAX_OVERLAP_EXAMPLES_PER_PAIR = 100
 
 
-def _planned_path(value: Any, where: str) -> str:
+def validate_planned_path(value: Any, where: str) -> str:
     if not isinstance(value, str) or not value or value != value.strip():
         raise InputError(f"{where} must be a non-empty, trimmed repo-relative path")
     if "\\" in value or "\x00" in value:
@@ -42,6 +42,23 @@ def _planned_path(value: Any, where: str) -> str:
     if posix.as_posix() != value:
         raise InputError(f"{where} must use a normalized repo-relative path")
     return value
+
+
+def validate_planned_paths(value: Any, where: str) -> list[str]:
+    """Validate and sort one worker's literal write-scope paths."""
+    if not isinstance(value, list) or not value:
+        raise InputError(f"{where} must be a non-empty array")
+    if len(value) > _MAX_PATHS_PER_WORKER:
+        raise InputError(
+            f"{where} cannot contain more than {_MAX_PATHS_PER_WORKER} paths"
+        )
+    paths = [
+        validate_planned_path(item, f"{where}[{path_index}]")
+        for path_index, item in enumerate(value)
+    ]
+    if len(paths) != len(set(paths)):
+        raise InputError(f"{where} must not contain duplicate paths")
+    return sorted(paths)
 
 
 def audit_worktree_plan(manifest_path: Path) -> dict[str, Any]:
@@ -88,19 +105,7 @@ def audit_worktree_plan(manifest_path: Path) -> dict[str, Any]:
         if worker_id in ids:
             raise InputError(f"duplicate worker id: {worker_id}")
         ids.add(worker_id)
-        planned_paths = worker.get("planned_paths")
-        if not isinstance(planned_paths, list) or not planned_paths:
-            raise InputError(f"{where}.planned_paths must be a non-empty array")
-        if len(planned_paths) > _MAX_PATHS_PER_WORKER:
-            raise InputError(
-                f"{where}.planned_paths cannot contain more than {_MAX_PATHS_PER_WORKER} paths"
-            )
-        paths = [
-            _planned_path(item, f"{where}.planned_paths[{path_index}]")
-            for path_index, item in enumerate(planned_paths)
-        ]
-        if len(paths) != len(set(paths)):
-            raise InputError(f"{where}.planned_paths must not contain duplicate paths")
+        paths = validate_planned_paths(worker.get("planned_paths"), f"{where}.planned_paths")
         total_paths += len(paths)
         if total_paths > _MAX_TOTAL_PATHS:
             raise InputError(f"worktree plan cannot contain more than {_MAX_TOTAL_PATHS} paths")
