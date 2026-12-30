@@ -327,7 +327,7 @@ def load_otlp(path: str | Path) -> list[Trace]:
 
 
 def load_trace_file(path: str | Path) -> list[Trace]:
-    """Read OTLP JSON, MLflow trace JSON/JSONL, ATIF v2, or AG-UI events."""
+    """Read OTLP JSON, Monocle spans, MLflow, ATIF v2, or AG-UI exports."""
     source = Path(path)
     try:
         with source.open(encoding="utf-8") as stream:
@@ -379,6 +379,10 @@ def load_trace_file(path: str | Path) -> list[Trace]:
 
             return load_agui(source)
     if first_line.lstrip().startswith("["):
+        from .monocle_trace import load_monocle_trace, looks_like_monocle_export
+
+        if looks_like_monocle_export(source):
+            return load_monocle_trace(source)
         from .agui import load_agui
 
         return load_agui(source)
