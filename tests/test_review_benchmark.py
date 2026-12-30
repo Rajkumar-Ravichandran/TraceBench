@@ -11,6 +11,7 @@ from tracebench.cli import main
 from tracebench.errors import InputError
 from tracebench.review_benchmark import (
     evaluate_review_benchmark,
+    import_open_code_review_report,
     load_review_benchmark,
     load_review_results,
     render_review_benchmark_html,
@@ -55,6 +56,103 @@ class ReviewBenchmarkTests(unittest.TestCase):
         )
         self.assertEqual(report["runs"][0]["metrics"]["reviewed_file_count"], 0)
         self.assertEqual(report["runs"][0]["metrics"]["reviewed_file_coverage"], 0)
+
+    def test_open_code_review_report_import_preserves_findings_and_reported_coverage(self):
+        report = {
+            "status": "complete",
+            "summary": {"files_reviewed": 3, "comments": 1},
+            "comments": [{
+                "path": "src/pricing.py",
+                "start_line": 2,
+                "end_line": 2,
+                "category": "boundary",
+                "content": "The range check cannot reject invalid values.",
+                "severity": "critical",
+            }],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ocr-report.json"
+            path.write_text(json.dumps(report), encoding="utf-8")
+            results = import_open_code_review_report(
+                path, self.benchmark, reviewer="ocr/fixture", run_id="review-1"
+            )
+
+        self.assertEqual(results["runs"][0]["reported_files_reviewed"], 3)
+        finding = results["runs"][0]["findings"][0]
+        self.assertEqual(finding["file"], "src/pricing.py")
+        self.assertEqual(finding["category"], "boundary")
+        self.assertEqual(finding["evidence"], [])
+        scored = evaluate_review_benchmark(self.benchmark, results)["runs"][0]
+        self.assertEqual(scored["metrics"]["reviewed_file_count"], 3)
+        self.assertEqual(scored["metrics"]["reviewed_file_coverage"], 1)
+        self.assertEqual(scored["metrics"]["evidence_valid_rate"], 0)
+
+    def test_open_code_review_report_rejects_incomplete_and_out_of_scope_data(self):
+        base = {
+            "status": "complete",
+            "summary": {"files_reviewed": 3},
+            "comments": [{
+                "path": "src/missing.py",
+                "start_line": 1,
+                "end_line": 1,
+                "content": "An issue.",
+            }],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ocr-report.json"
+            for report, message in (
+                ({**base, "status": "partial"}, "status"),
+                (base, "unknown file"),
+                ({**base, "summary": {"files_reviewed": True}}, "files_reviewed"),
+                ({**base, "summary": {"files_reviewed": 3, "budget_exceeded": True}}, "budget"),
+                ({**base, "tool_calls": {"failure_by_tool": {"code_comment": 1}}}, "failed"),
+                ({**base, "manifest": {"coverage": {"failed": 1}}}, "incomplete"),
+            ):
+                path.write_text(json.dumps(report), encoding="utf-8")
+                with self.subTest(message=message), self.assertRaisesRegex(InputError, message):
+                    import_open_code_review_report(
+                        path, self.benchmark, reviewer="ocr", run_id="review-1"
+                    )
+
+    def test_cli_imports_open_code_review_json_to_canonical_results(self):
+        report = {
+            "status": "success",
+            "summary": {"files_reviewed": 3},
+            "comments": [{
+                "path": "src/pricing.py",
+                "start_line": 2,
+                "end_line": 2,
+                "category": "boundary",
+                "content": "The invalid-range condition cannot be true.",
+            }],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            report_path = Path(directory) / "ocr.json"
+            results_path = Path(directory) / "results.json"
+            score_path = Path(directory) / "score.json"
+            report_path.write_text(json.dumps(report), encoding="utf-8")
+            code = main([
+                "review-import-ocr",
+                str(EXAMPLES / "benchmark.json"),
+                str(report_path),
+                "--reviewer", "ocr/test-model",
+                "--run-id", "one",
+                "--out", str(results_path),
+            ])
+            results = load_review_results(results_path, self.benchmark)
+            score_code = main([
+                "review-benchmark",
+                str(EXAMPLES / "benchmark.json"),
+                str(results_path),
+                "--json-out", str(score_path),
+            ])
+            score = json.loads(score_path.read_text(encoding="utf-8"))
+
+        self.assertEqual(code, 0)
+        self.assertEqual(score_code, 0)
+        self.assertEqual(results["runs"][0]["reported_files_reviewed"], 3)
+        self.assertEqual(len(results["runs"][0]["findings"]), 1)
+        self.assertEqual(score["runs"][0]["metrics"]["reviewed_file_coverage"], 1)
 
     def test_reviewed_files_reject_unknown_and_duplicate_paths(self):
         for reviewed_files, message in (

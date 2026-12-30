@@ -114,6 +114,21 @@ tracebench review-benchmark \
 
 The benchmark file contains source text, changed line ranges, and defect labels. Keep it private when labels must remain hidden from reviewers. The results file contains one or more structured review runs. A finding matches a defect only when its file, category, and 1-based line range overlap. A matching finding counts as supported only when at least one quoted source line matches a labelled evidence line. A one-to-one matcher prevents duplicate findings from increasing recall. Repeated-run Jaccard scores show consistency. The included example is synthetic and makes no claim about real review-tool performance. See [integrations/REVIEW_BENCHMARK.md](integrations/REVIEW_BENCHMARK.md) for the data contract and limits.
 
+TraceBench can convert a complete [Open Code Review](https://github.com/alibaba/open-code-review) JSON report to this results format. The importer rejects partial, failed, budget-limited, or out-of-scope reports. It preserves the tool's reported file count as self-reported coverage. It does not invent evidence quotes or score severity. Run the reviewer on an unlabeled copy of the benchmark source; keep the label file private:
+
+```bash
+tracebench review-import-ocr \
+  examples/review-quality/benchmark.json \
+  output/open-code-review.json \
+  --reviewer open-code-review/model-label \
+  --run-id review-1 \
+  --out output/review-results.json
+tracebench review-benchmark \
+  examples/review-quality/benchmark.json \
+  output/review-results.json \
+  --json-out output/review-score.json
+```
+
 ### Monocle span-array input
 
 TraceBench reads [Monocle's local JSON export](https://github.com/monocle2ai/monocle): an array of OpenTelemetry spans with `context.trace_id`, `context.span_id`, timestamps, status, attributes, events, and resource attributes. This includes local files produced by [DeerFlow's Monocle exporter](https://github.com/bytedance/deer-flow/blob/main/docs/guide/observability.md). TraceBench groups spans by trace ID, preserves parent and link relationships, records case IDs when present, and maps Monocle tool spans to the standard `tool.name` field when their tool name is available. No Monocle package, API key, service, or network access is required.

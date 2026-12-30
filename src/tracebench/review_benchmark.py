@@ -172,7 +172,13 @@ def load_review_benchmark(path: str | Path) -> dict[str, Any]:
 
 def load_review_results(path: str | Path, benchmark: dict[str, Any]) -> dict[str, Any]:
     """Load review runs that target the exact benchmark and validate every location."""
-    value = _read_json(path, "review results")
+    return _validate_review_results_object(_read_json(path, "review results"), benchmark)
+
+
+def _validate_review_results_object(
+    value: dict[str, Any], benchmark: dict[str, Any]
+) -> dict[str, Any]:
+    """Validate canonical result data from a file or a supported report adapter."""
     if type(value.get("schema_version")) is not int or value["schema_version"] != 1:
         raise InputError("review results schema_version must be 1")
     if value.get("benchmark_id") != benchmark["id"]:
@@ -206,6 +212,22 @@ def load_review_results(path: str | Path, benchmark: dict[str, Any]) -> dict[str
                 if file_path in normalized_reviewed_files:
                     raise InputError(f"{field} reviewed_files contains duplicate file {file_path!r}")
                 normalized_reviewed_files.append(file_path)
+        reported_files_reviewed = run.get("reported_files_reviewed")
+        if reported_files_reviewed is not None and (
+            type(reported_files_reviewed) is not int
+            or not 0 <= reported_files_reviewed <= len(benchmark["files"])
+        ):
+            raise InputError(
+                f"{field} reported_files_reviewed must be between 0 and the benchmark file count"
+            )
+        if (
+            normalized_reviewed_files is not None
+            and reported_files_reviewed is not None
+            and len(normalized_reviewed_files) != reported_files_reviewed
+        ):
+            raise InputError(
+                f"{field} reported_files_reviewed does not match reviewed_files"
+            )
         finding_ids: set[str] = set()
         normalized_findings = []
         for finding_index, finding in enumerate(findings, 1):
@@ -266,6 +288,7 @@ def load_review_results(path: str | Path, benchmark: dict[str, Any]) -> dict[str
             "reviewer": reviewer,
             "findings": normalized_findings,
             "reviewed_files": normalized_reviewed_files,
+            "reported_files_reviewed": reported_files_reviewed,
         })
     comparisons = sum(len(run["findings"]) for run in normalized_runs) * len(benchmark["defects"])
     if comparisons > MAX_MATCH_COMPARISONS:
@@ -274,6 +297,94 @@ def load_review_results(path: str | Path, benchmark: dict[str, Any]) -> dict[str
         )
     normalized_runs.sort(key=lambda item: (item["reviewer"].casefold(), item["reviewer"], item["id"]))
     return {"schema_version": 1, "benchmark_id": benchmark["id"], "runs": normalized_runs}
+
+
+def import_open_code_review_report(
+    path: str | Path,
+    benchmark: dict[str, Any],
+    *,
+    reviewer: str,
+    run_id: str,
+) -> dict[str, Any]:
+    """Convert one complete Open Code Review JSON report to TraceBench results.
+
+    The upstream report has file counts but no complete list of reviewed paths. The importer
+    keeps that count as self-reported coverage and does not invent quoted evidence.
+    """
+    report = _read_json(path, "Open Code Review report")
+    status = report.get("status")
+    if not isinstance(status, str) or status not in {"complete", "success"}:
+        raise InputError("Open Code Review report must have status 'complete' or 'success'")
+    summary = report.get("summary")
+    if not isinstance(summary, dict):
+        raise InputError("Open Code Review report must contain a summary object")
+    if "budget_exceeded" in summary and type(summary["budget_exceeded"]) is not bool:
+        raise InputError("Open Code Review summary.budget_exceeded must be a boolean")
+    if summary.get("budget_exceeded") is True:
+        raise InputError("Open Code Review report exceeded its review budget")
+    manifest = report.get("manifest")
+    if manifest is not None:
+        if not isinstance(manifest, dict):
+            raise InputError("Open Code Review manifest must be an object")
+        coverage = manifest.get("coverage")
+        if coverage is not None and (
+            not isinstance(coverage, dict)
+            or type(coverage.get("failed", 0)) is not int
+            or coverage.get("failed", 0) != 0
+        ):
+            raise InputError("Open Code Review manifest reports incomplete file coverage")
+    tool_calls = report.get("tool_calls")
+    if tool_calls is not None:
+        if not isinstance(tool_calls, dict):
+            raise InputError("Open Code Review tool_calls must be an object")
+        failures = tool_calls.get("failure_by_tool", {})
+        if not isinstance(failures, dict):
+            raise InputError("Open Code Review failure_by_tool must be an object")
+        comment_failures = failures.get("code_comment", 0)
+        if type(comment_failures) is not int or comment_failures != 0:
+            raise InputError("Open Code Review reports failed code-comment tools")
+    files_reviewed = summary.get("files_reviewed")
+    if (
+        type(files_reviewed) is not int
+        or not 0 <= files_reviewed <= len(benchmark["files"])
+    ):
+        raise InputError(
+            "Open Code Review summary.files_reviewed must be between 0 and the benchmark file count"
+        )
+    comments = report.get("comments")
+    if not isinstance(comments, list) or len(comments) > MAX_FINDINGS_PER_RUN:
+        raise InputError(
+            f"Open Code Review comments must be an array of at most {MAX_FINDINGS_PER_RUN} items"
+        )
+
+    findings = []
+    for index, comment in enumerate(comments, 1):
+        field = f"Open Code Review comment {index}"
+        if not isinstance(comment, dict):
+            raise InputError(f"{field} must be an object")
+        category = comment.get("category") or "uncategorized"
+        findings.append({
+            "id": f"ocr-{index:04d}",
+            "file": comment.get("path"),
+            "start_line": comment.get("start_line"),
+            "end_line": comment.get("end_line"),
+            "category": category,
+            "summary": comment.get("content"),
+            "evidence": [],
+        })
+
+    results = {
+        "schema_version": 1,
+        "benchmark_id": benchmark["id"],
+        "runs": [{
+            "id": _text(run_id, "review run id"),
+            "reviewer": _text(reviewer, "reviewer"),
+            "reported_files_reviewed": files_reviewed,
+            "findings": findings,
+        }],
+    }
+    # Reuse the canonical validator for safe paths, line bounds, text limits, and IDs.
+    return _validate_review_results_object(results, benchmark)
 
 
 def _overlap(first: dict[str, Any], second: dict[str, Any]) -> int:
@@ -403,6 +514,11 @@ def _score_run(run: dict[str, Any], benchmark: dict[str, Any]) -> dict[str, Any]
     f1 = (2 * precision * recall / (precision + recall)) if precision + recall else 0.0
     evidence_valid = sum(item["evidence_valid"] for item in matches)
     reviewed_files = run.get("reviewed_files")
+    reported_file_count = (
+        len(reviewed_files)
+        if reviewed_files is not None
+        else run.get("reported_files_reviewed")
+    )
     matched_finding_ids = {item["finding_id"] for item in matches}
     matched_defect_ids = {item["defect_id"] for item in matches}
     signatures = sorted({
@@ -426,11 +542,11 @@ def _score_run(run: dict[str, Any], benchmark: dict[str, Any]) -> dict[str, Any]
             "f1": f1,
             "evidence_valid_count": evidence_valid,
             "evidence_valid_rate": evidence_valid / true_positives if true_positives else None,
-            "reviewed_file_count": len(reviewed_files) if reviewed_files is not None else None,
+            "reviewed_file_count": reported_file_count,
             "benchmark_file_count": len(benchmark["files"]),
             "reviewed_file_coverage": (
-                len(reviewed_files) / len(benchmark["files"])
-                if reviewed_files is not None
+                reported_file_count / len(benchmark["files"])
+                if reported_file_count is not None
                 else None
             ),
         },
@@ -513,7 +629,7 @@ def evaluate_review_benchmark(benchmark: dict[str, Any], results: dict[str, Any]
         "definition": {
             "match": "same file and category with overlapping 1-based line ranges",
             "evidence_valid": "at least one cited quote matches the source at a labelled evidence line",
-            "reviewed_file_coverage": "self-reported unique reviewed files divided by benchmark file count; null when not reported",
+            "reviewed_file_coverage": "self-reported reviewed file count divided by benchmark file count; null when not reported",
             "stability": "mean pairwise Jaccard similarity across repeated runs by reviewer",
             "duplicate_findings": "one-to-one matching prevents repeated findings from increasing defect recall",
         },

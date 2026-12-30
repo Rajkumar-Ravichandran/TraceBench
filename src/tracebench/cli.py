@@ -95,6 +95,7 @@ from .retrieval_benchmark import (
 )
 from .review_benchmark import (
     evaluate_review_benchmark,
+    import_open_code_review_report,
     load_review_benchmark,
     load_review_results,
     render_review_benchmark_html,
@@ -333,6 +334,16 @@ def _parser() -> argparse.ArgumentParser:
     review_benchmark.add_argument("results", type=Path, help="structured reviewer runs JSON")
     review_benchmark.add_argument("--json-out", type=Path)
     review_benchmark.add_argument("--html-out", type=Path)
+
+    review_import_ocr = commands.add_parser(
+        "review-import-ocr",
+        help="convert a complete Open Code Review JSON report to review-benchmark results",
+    )
+    review_import_ocr.add_argument("benchmark", type=Path, help="labelled benchmark JSON")
+    review_import_ocr.add_argument("report", type=Path, help="Open Code Review JSON report")
+    review_import_ocr.add_argument("--reviewer", required=True, help="reviewer and model label")
+    review_import_ocr.add_argument("--run-id", required=True, help="stable ID for this run")
+    review_import_ocr.add_argument("--out", type=Path, required=True, help="new results JSON path")
 
     context_relai_export = commands.add_parser(
         "context-relai-export",
@@ -2248,6 +2259,35 @@ def main(argv: list[str] | None = None) -> int:
                 "benchmark_id": report["benchmark_id"],
                 "reviewers": report["reviewers"],
             }), sort_keys=True))
+            return 0
+        if args.command == "review-import-ocr":
+            _validate_output_paths(
+                args.out,
+                None,
+                None,
+                {"--benchmark": args.benchmark, "--report": args.report},
+            )
+            benchmark = load_review_benchmark(args.benchmark)
+            results = import_open_code_review_report(
+                args.report,
+                benchmark,
+                reviewer=args.reviewer,
+                run_id=args.run_id,
+            )
+            try:
+                write_json(results, args.out)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(f"cannot write imported review results: {reason}") from exc
+            run = results["runs"][0]
+            print(json.dumps({
+                "benchmark_id": results["benchmark_id"],
+                "run_id": run["id"],
+                "reviewer": run["reviewer"],
+                "findings": len(run["findings"]),
+                "reported_files_reviewed": run["reported_files_reviewed"],
+                "results": str(args.out),
+            }, sort_keys=True))
             return 0
         if args.command == "context-relai-export":
             _validate_output_paths(args.json_out, None, None, {"--benchmark": args.benchmark})
