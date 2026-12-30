@@ -2,6 +2,8 @@
 
 ## 2026-12-30
 
+- Added a strict Open Code Review JSON importer for the code-review benchmark. It gates on
+  completion status, preserves reported file counts, and rejects partial or failed reviews.
 - Added offline ingestion for Monocle OpenTelemetry span-array exports, with input bounds, ID and timestamp checks, trace grouping, and a synthetic fixture.
 - Added `uv.lock` and documented a locked local test setup for repeatable development installs.
 - Fixed the worktree scope regression fixture so it marks its existing file change as planned
