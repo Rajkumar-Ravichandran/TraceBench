@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -93,6 +93,7 @@ def test_check_passes_when_the_recorded_audit_matches_current_content(
         "nonpassing_audit_count": 0,
     }
     assert report["skills"][0]["freshness"] == "fresh"
+    assert any("No signature was checked" in item for item in report["limitations"])
 
 
 def test_changed_or_added_skill_content_holds_the_gate(tmp_path: Path) -> None:
@@ -194,7 +195,7 @@ def test_trust_policy_accepts_an_approved_recent_audit(tmp_path: Path) -> None:
     policy_path = tmp_path / "policy.json"
     manifest = _manifest_for(skill, root)
     manifest["skills"][0]["audit"]["audited_at"] = (
-        datetime.now(timezone.utc) - timedelta(days=2)
+        datetime.now(UTC) - timedelta(days=2)
     ).isoformat()
     _write_manifest(manifest_path, manifest)
     policy_path.write_text(json.dumps(_trust_policy()), encoding="utf-8")
@@ -205,6 +206,10 @@ def test_trust_policy_accepts_an_approved_recent_audit(tmp_path: Path) -> None:
     assert report["summary"]["policy_rejected_count"] == 0
     assert report["skills"][0]["policy_check"]["status"] == "accepted"
     assert report["trust_policy"]["sha256"]
+    assert any(
+        "trust policy and audit metadata are unsigned" in item
+        for item in report["limitations"]
+    )
 
 
 @pytest.mark.parametrize(
@@ -230,7 +235,7 @@ def test_trust_policy_holds_unapproved_or_old_audits(
     manifest["skills"][0]["audit"].update(
         tool=tool,
         version=version,
-        audited_at=(datetime.now(timezone.utc) - timedelta(days=age_days)).isoformat(),
+        audited_at=(datetime.now(UTC) - timedelta(days=age_days)).isoformat(),
     )
     manifest_path = tmp_path / "audits.json"
     policy_path = tmp_path / "policy.json"
@@ -399,9 +404,7 @@ def test_cli_check_accepts_an_optional_trust_policy(
     root = tmp_path / "skills"
     skill = _make_skill(root)
     manifest = _manifest_for(skill, root)
-    manifest["skills"][0]["audit"]["audited_at"] = datetime.now(
-        timezone.utc
-    ).isoformat()
+    manifest["skills"][0]["audit"]["audited_at"] = datetime.now(UTC).isoformat()
     manifest_path = tmp_path / "audits.json"
     policy_path = tmp_path / "policy.json"
     _write_manifest(manifest_path, manifest)
