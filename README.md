@@ -571,8 +571,9 @@ promoted to an expected result. Full source spans are omitted by default. Add
 the schema and review rules. All JSON inputs have a 128-level nesting limit to keep parsing
 predictable across Python
 versions. The OTLP reader normalizes trace/span IDs, parent IDs, nanosecond timestamps, resource
-and instrumentation-scope attributes, span attributes, events, links, and status. Common tool-name
-attributes include
+and instrumentation-scope attributes, resource and scope schema URLs, span attributes, events, links,
+and status. It preserves schema URLs as metadata; it does not fetch or apply a schema migration.
+Common tool-name attributes include
 `gen_ai.tool.name`, `tool.name`, `toolName`, and `function.name`. For Claude Code OTLP spans named
 `claude_code.tool`, TraceBench also reads `tool_name` and `tool_name_safe`. It checks execution
 failures on child `claude_code.tool.execution` spans. Claude Code tracing is beta and off by

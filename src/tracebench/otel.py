@@ -37,6 +37,8 @@ class Span:
     resource: dict[str, Any] = field(default_factory=dict)
     instrumentation_scope: dict[str, Any] = field(default_factory=dict)
     links: tuple[dict[str, Any], ...] = ()
+    resource_schema_url: str | None = None
+    scope_schema_url: str | None = None
 
     @property
     def tool_name(self) -> str | None:
@@ -52,7 +54,7 @@ class Span:
         return None
 
     def evidence(self, redact_keys: tuple[str, ...] = ()) -> dict[str, Any]:
-        return {
+        evidence = {
             "trace_id": self.trace_id,
             "span_id": self.span_id,
             "parent_span_id": self.parent_span_id,
@@ -67,6 +69,15 @@ class Span:
             "events": redact(list(self.events), redact_keys=redact_keys),
             "links": redact(list(self.links), redact_keys=redact_keys),
         }
+        if self.resource_schema_url is not None:
+            evidence["resource_schema_url"] = redact(
+                self.resource_schema_url, key="schema_url", redact_keys=redact_keys
+            )
+        if self.scope_schema_url is not None:
+            evidence["scope_schema_url"] = redact(
+                self.scope_schema_url, key="schema_url", redact_keys=redact_keys
+            )
+        return evidence
 
 
 @dataclass(frozen=True)
@@ -165,6 +176,14 @@ def _timestamp(value: Any, field_name: str) -> int:
     return result
 
 
+def _schema_url(value: Any, field_name: str) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise InputError(f"{field_name} must be a string")
+    return value
+
+
 def _status(raw: Any) -> str:
     if raw is None:
         return "UNSET"
@@ -221,6 +240,9 @@ def load_otlp(path: str | Path) -> list[Trace]:
         if not isinstance(resource_raw, dict):
             raise InputError("resourceSpans.resource must be an object")
         resource = _attributes(resource_raw.get("attributes", []))
+        resource_schema_url = _schema_url(
+            resource_block.get("schemaUrl"), "resourceSpans.schemaUrl"
+        )
         scopes = resource_block.get("scopeSpans")
         if not isinstance(scopes, list):
             raise InputError("each resourceSpans entry must contain scopeSpans array")
@@ -234,10 +256,13 @@ def load_otlp(path: str | Path) -> list[Trace]:
                 raise InputError("scopeSpans.scope must be an object")
             instrumentation_scope = {
                 key: scope_raw[key]
-                for key in ("name", "version", "schemaUrl")
+                for key in ("name", "version")
                 if isinstance(scope_raw.get(key), str)
             }
             instrumentation_scope["attributes"] = _attributes(scope_raw.get("attributes", []))
+            scope_schema_url = _schema_url(
+                scope.get("schemaUrl"), "scopeSpans.schemaUrl"
+            )
             for item in scope["spans"]:
                 if not isinstance(item, dict):
                     raise InputError("each span must be an object")
@@ -297,6 +322,8 @@ def load_otlp(path: str | Path) -> list[Trace]:
                     resource=resource,
                     instrumentation_scope=instrumentation_scope,
                     links=tuple(links),
+                    resource_schema_url=resource_schema_url,
+                    scope_schema_url=scope_schema_url,
                 )
                 spans_by_trace.setdefault(trace_id, []).append(span)
 

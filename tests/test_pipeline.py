@@ -2355,6 +2355,44 @@ class TracePipelineTests(unittest.TestCase):
             traces = load_otlp(path)
         self.assertIn("0000000000000066", traces[0].orphan_span_ids)
 
+    def test_otlp_preserves_resource_and_scope_schema_urls_from_standard_locations(self):
+        raw = json.loads((EXAMPLES / "baseline.otlp.json").read_text())
+        resource_url = "https://example.test/schemas/resource/1"
+        scope_url = "https://example.test/schemas/genai/1"
+        raw["resourceSpans"][0]["schemaUrl"] = resource_url
+        raw["resourceSpans"][0]["scopeSpans"][0]["schemaUrl"] = scope_url
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "schema-versioned.json"
+            path.write_text(json.dumps(raw), encoding="utf-8")
+            trace = load_otlp(path)[0]
+
+        span = trace.spans[0]
+        self.assertEqual(span.resource_schema_url, resource_url)
+        self.assertEqual(span.scope_schema_url, scope_url)
+        self.assertNotIn("schemaUrl", span.instrumentation_scope)
+        self.assertEqual(span.evidence()["resource_schema_url"], resource_url)
+        self.assertEqual(span.evidence()["scope_schema_url"], scope_url)
+
+    def test_otlp_rejects_non_string_schema_urls(self):
+        baseline = json.loads((EXAMPLES / "baseline.otlp.json").read_text())
+        cases = (
+            ("resource", 3, "resourceSpans.schemaUrl must be a string"),
+            ("scope", [], "scopeSpans.schemaUrl must be a string"),
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for block, value, message in cases:
+                raw = copy.deepcopy(baseline)
+                if block == "resource":
+                    raw["resourceSpans"][0]["schemaUrl"] = value
+                else:
+                    raw["resourceSpans"][0]["scopeSpans"][0]["schemaUrl"] = value
+                path = Path(tmp) / f"invalid-{block}-schema-url.json"
+                path.write_text(json.dumps(raw), encoding="utf-8")
+                with self.subTest(block=block), self.assertRaisesRegex(InputError, message):
+                    load_otlp(path)
+
     def test_invalid_otlp_ids_timestamps_duplicate_spans_and_json_fail_clearly(self):
         valid = json.loads((EXAMPLES / "baseline.otlp.json").read_text())
         cases = []
