@@ -76,6 +76,13 @@ class CapabilityTests(unittest.TestCase):
                 "workspace_key": "workspace.id",
                 "min_overlap_ms": 0.00001,
             },
+            {
+                "type": "parallel_results_consumed",
+                "tools": ["worker_a", "worker_b"],
+                "join_tool": "join",
+                "result_path": "result_id",
+                "join_input_path": "result_ids",
+            },
             {"type": "required_tool", "tool": "lookup"},
             {"type": "span_attribute", "span": "lookup", "key": "query", "equals": "hello"},
             {"type": "tool_argument", "tool": "lookup", "key": "query", "equals": "hello"},
@@ -134,11 +141,16 @@ class CapabilityTests(unittest.TestCase):
             }),
             Span(trace_id, "2" * 16, None, "worker a", 25, 65, "UNSET", {
                 "tool.name": "worker_a", "worker_id": "a", "workspace.id": "worktree-a",
+                "tool.result": '{"result_id":"worker-a-result"}',
             }),
             Span(trace_id, "3" * 16, None, "worker b", 30, 60, "UNSET", {
                 "tool.name": "worker_b", "worker_id": "b", "workspace.id": "worktree-b",
+                "tool.result": '{"result_id":"worker-b-result"}',
             }),
-            Span(trace_id, "4" * 16, None, "join", 66, 70, "UNSET", {"tool.name": "join"}),
+            Span(trace_id, "4" * 16, None, "join", 66, 70, "UNSET", {
+                "tool.name": "join",
+                "tool.arguments": {"result_ids": ["worker-a-result", "worker-b-result"]},
+            }),
             Span(trace_id, "5" * 16, None, "approval", 70, 75, "UNSET", {
                 "tool.name": "approve", "approval.outcome": "approved",
             }),

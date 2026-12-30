@@ -22,6 +22,14 @@
           "join_tool": "a2a.merge-results",
           "min_overlap_ms": 100
         },
+        {
+          "id": "merge-consumes-every-worker-result",
+          "type": "parallel_results_consumed",
+          "tools": ["a2a.sales-agent", "a2a.risk-agent"],
+          "join_tool": "a2a.merge-results",
+          "result_path": "result_id",
+          "join_input_path": "result_ids"
+        },
         { "id": "no-tool-errors", "type": "no_tool_errors" },
         { "id": "complete-parent-links", "type": "no_orphan_spans" },
         {

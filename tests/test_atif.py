@@ -766,13 +766,89 @@ def test_scores_parallel_a2a_actions_and_rejects_sequential_candidate(tmp_path: 
     candidate = score(suite, load_atif(candidate_path))
 
     parallel_result = baseline["cases"][0]["assertions"][2]
+    consumed_result = baseline["cases"][0]["assertions"][3]
     sequential_result = candidate["cases"][0]["assertions"][2]
     assert baseline["summary"]["status"] == "pass"
     assert parallel_result["overlap_ms"] == pytest.approx(1600)
     assert parallel_result["join_delay_ms"] == pytest.approx(100)
+    assert consumed_result["status"] == "pass"
+    assert consumed_result["worker_result_count"] == 2
+    assert consumed_result["consumed_worker_result_count"] == 2
     assert candidate["summary"]["status"] == "fail"
     assert sequential_result["status"] == "fail"
     assert "did not overlap" in sequential_result["message"]
+
+
+def test_a2a_join_fails_when_it_omits_a_worker_result(tmp_path: Path) -> None:
+    examples = Path(__file__).parents[1] / "examples"
+    suite = json.loads((examples / "atif-a2a-suite.json").read_text(encoding="utf-8"))
+    records = [json.loads(line) for line in A2A_EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    join = next(
+        action
+        for action in records[4]["step"]["actions"]
+        if action["name"] == "a2a.merge-results"
+    )
+    join["arguments"]["result_ids"] = ["sales-001"]
+    candidate_path = tmp_path / "missing-a2a-worker-result.atif.jsonl"
+    candidate_path.write_text(
+        "\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8"
+    )
+
+    result = score(suite, load_atif(candidate_path))["cases"][0]["assertions"][3]
+
+    assert result["status"] == "fail"
+    assert result["missing_worker_result_count"] == 1
+
+
+def test_a2a_result_flow_is_not_evaluable_when_join_evidence_is_missing(tmp_path: Path) -> None:
+    examples = Path(__file__).parents[1] / "examples"
+    suite = json.loads((examples / "atif-a2a-suite.json").read_text(encoding="utf-8"))
+    records = [json.loads(line) for line in A2A_EXAMPLE.read_text(encoding="utf-8").splitlines()]
+    join = next(
+        action
+        for action in records[4]["step"]["actions"]
+        if action["name"] == "a2a.merge-results"
+    )
+    join.pop("arguments")
+    candidate_path = tmp_path / "missing-a2a-join-arguments.atif.jsonl"
+    candidate_path.write_text(
+        "\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8"
+    )
+
+    result = score(suite, load_atif(candidate_path))["cases"][0]["assertions"][3]
+
+    assert result["status"] == "not_evaluable"
+
+
+@pytest.mark.parametrize(
+    ("override", "message"),
+    [
+        ({"result_path": "result..id"}, "dotted path"),
+        ({"join_input_path": ".result_ids"}, "dotted path"),
+        ({"tools": ["worker", "worker"]}, "unique non-empty"),
+        ({"join_tool": "worker"}, "must not be a worker tool"),
+    ],
+)
+def test_rejects_invalid_parallel_result_consumption_suites(
+    tmp_path: Path, override: dict[str, object], message: str
+) -> None:
+    assertion: dict[str, object] = {
+        "type": "parallel_results_consumed",
+        "tools": ["worker", "reviewer"],
+        "join_tool": "merge",
+        "result_path": "result_id",
+        "join_input_path": "result_ids",
+    }
+    assertion.update(override)
+    suite_path = tmp_path / "invalid-result-flow-suite.json"
+    suite_path.write_text(json.dumps({
+        "schema_version": 1,
+        "id": "invalid-result-flow",
+        "cases": [{"id": "case", "assertions": [assertion]}],
+    }), encoding="utf-8")
+
+    with pytest.raises(InputError, match=message):
+        load_suite(suite_path)
 
 
 def test_incomplete_atif_timing_does_not_claim_order_or_latency(tmp_path: Path) -> None:

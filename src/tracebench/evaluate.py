@@ -144,6 +144,20 @@ ASSERTION_CAPABILITIES = {
         "defaults": {"min_overlap_ms": 0},
         "limits": "Checks recorded span timing and optional actor and workspace labels; it cannot prove OS-level process or worktree isolation.",
     },
+    "parallel_results_consumed": {
+        "required": ["tools", "join_tool", "result_path", "join_input_path"],
+        "optional": ["result_key", "join_key"],
+        "field_types": {
+            "tools": "array of at least two unique strings",
+            "join_tool": "string distinct from worker tools",
+            "result_path": "non-empty dotted path in each worker result",
+            "join_input_path": "non-empty dotted path in the join arguments",
+            "result_key": "string",
+            "join_key": "string",
+        },
+        "defaults": {"result_key": "tool.result", "join_key": "tool.arguments"},
+        "limits": "Checks that each recorded worker result ID occurs exactly once in the join inputs. It does not prove that the join used or understood the result contents.",
+    },
     "required_tool": {
         "required": ["tool"],
         "optional": [],
@@ -347,6 +361,32 @@ def load_suite(path: str | Path) -> dict[str, Any]:
                     or minimum < 0
                 ):
                     raise InputError("parallel_tools_before_join min_overlap_ms must be finite and non-negative")
+            if assertion["type"] == "parallel_results_consumed":
+                tools = assertion.get("tools")
+                if (
+                    not isinstance(tools, list)
+                    or len(tools) < 2
+                    or any(not _nonblank(tool) for tool in tools)
+                    or len(set(tools)) != len(tools)
+                ):
+                    raise InputError(
+                        "parallel_results_consumed requires at least two unique non-empty tool names"
+                    )
+                if not _nonblank(assertion.get("join_tool")):
+                    raise InputError("parallel_results_consumed requires a non-empty join_tool")
+                if assertion["join_tool"] in tools:
+                    raise InputError("parallel_results_consumed join_tool must not be a worker tool")
+                for field in ("result_path", "join_input_path"):
+                    value = assertion.get(field)
+                    if not _nonblank(value) or any(not part for part in value.split(".")):
+                        raise InputError(
+                            f"parallel_results_consumed {field} must be a non-empty dotted path"
+                        )
+                for field in ("result_key", "join_key"):
+                    if field in assertion and not _nonblank(assertion[field]):
+                        raise InputError(
+                            f"parallel_results_consumed {field} must be a non-empty string"
+                        )
             if assertion["type"] == "approval_before_tool":
                 if not _nonblank(assertion.get("tool")) or not _nonblank(assertion.get("approval_tool")):
                     raise InputError("approval_before_tool requires tool and approval_tool")
@@ -1202,6 +1242,102 @@ def _score_assertion(
             join_delay_ms=(join.start_ns - workers_end_ns) / 1_000_000,
             actor_key=actor_key,
             workspace_key=workspace_key,
+        )
+    if kind == "parallel_results_consumed":
+        result_key = assertion.get("result_key", "tool.result")
+        join_key = assertion.get("join_key", "tool.arguments")
+        evidence_redact_keys = tuple(dict.fromkeys((
+            *redact_keys,
+            result_key,
+            join_key,
+            result_key.split(".", 1)[0],
+            join_key.split(".", 1)[0],
+        )))
+
+        def flow_result(
+            status: str, message: str, spans: list[Span] = (), **extra: Any
+        ) -> dict[str, Any]:
+            return _result(
+                assertion,
+                status,
+                message,
+                spans,
+                redact_keys=evidence_redact_keys,
+                **extra,
+            )
+
+        workers = []
+        for tool in assertion["tools"]:
+            matches = _tools(trace, tool)
+            if len(matches) != 1:
+                reason = "absent" if not matches else "ambiguous because multiple spans match"
+                return flow_result(
+                    "not_evaluable",
+                    f"worker tool {tool!r} is {reason}; result flow cannot be checked",
+                    matches,
+                )
+            workers.append(matches[0])
+
+        joins = _tools(trace, assertion["join_tool"])
+        if len(joins) != 1:
+            reason = "absent" if not joins else "ambiguous because multiple spans match"
+            return flow_result(
+                "not_evaluable",
+                f"join tool {assertion['join_tool']!r} is {reason}; result flow cannot be checked",
+                workers + joins,
+            )
+        join = joins[0]
+        evidence = [*workers, join]
+        result_ids = []
+        for worker in workers:
+            raw_result = _attribute(worker, result_key)
+            result_id = _tool_result_field(raw_result, assertion["result_path"])
+            if not _nonblank(result_id):
+                return flow_result(
+                    "not_evaluable",
+                    f"worker tool {worker.tool_name!r} does not record a non-empty result ID at {assertion['result_path']!r}",
+                    evidence,
+                    worker_results_with_ids=len(result_ids),
+                    worker_count=len(workers),
+                )
+            result_ids.append(result_id)
+        if len(set(result_ids)) != len(result_ids):
+            return flow_result(
+                "fail",
+                "worker result IDs are not unique, so each worker result cannot be tracked separately",
+                evidence,
+                worker_result_count=len(result_ids),
+                unique_worker_result_count=len(set(result_ids)),
+            )
+
+        raw_inputs = _attribute(join, join_key)
+        join_inputs = _tool_result_field(raw_inputs, assertion["join_input_path"])
+        if not isinstance(join_inputs, list) or any(not _nonblank(value) for value in join_inputs):
+            return flow_result(
+                "not_evaluable",
+                f"join tool does not record a string ID array at {assertion['join_input_path']!r}",
+                evidence,
+                worker_result_count=len(result_ids),
+            )
+        if len(set(join_inputs)) != len(join_inputs):
+            return flow_result(
+                "fail",
+                "join inputs contain duplicate result IDs",
+                evidence,
+                worker_result_count=len(result_ids),
+                join_input_count=len(join_inputs),
+                duplicate_join_input_count=len(join_inputs) - len(set(join_inputs)),
+            )
+        missing_count = sum(result_id not in join_inputs for result_id in result_ids)
+        return flow_result(
+            "fail" if missing_count else "pass",
+            "join inputs contain every worker result ID exactly once"
+            if not missing_count else "join inputs omit one or more worker result IDs",
+            evidence,
+            worker_result_count=len(result_ids),
+            consumed_worker_result_count=len(result_ids) - missing_count,
+            missing_worker_result_count=missing_count,
+            join_input_count=len(join_inputs),
         )
     if kind == "approval_before_tool":
         protected = _tools(trace, assertion["tool"])
