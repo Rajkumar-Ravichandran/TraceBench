@@ -10,8 +10,11 @@ from pathlib import Path
 
 from .errors import InputError
 from .jsonutil import DuplicateJSONKeyError, reject_duplicate_keys
+from .worktree_plan import validate_planned_paths
 
 _OID = re.compile(r"^[0-9a-fA-F]{40,64}$")
+_MAX_TOTAL_PLANNED_PATHS = 8_192
+_MAX_SCOPE_PATH_EXAMPLES = 100
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -59,8 +62,33 @@ def _resolved(path: Path, *, base: Path) -> Path:
 
 
 def _changed_paths(repo: Path, base_commit: str, head_commit: str) -> set[str]:
-    output = _git(repo, "diff", "--name-only", "-z", base_commit, head_commit, "--")
+    output = _git(
+        repo, "diff", "--name-only", "--no-renames", "-z", base_commit, head_commit, "--"
+    )
     return {path for path in output.split("\0") if path}
+
+
+def _path_is_planned(path: str, planned_paths: list[str]) -> bool:
+    return any(path == planned or path.startswith(f"{planned}/") for planned in planned_paths)
+
+
+def _planned_scope_report(actual_paths: set[str], planned_paths: list[str]) -> dict:
+    changed = sorted(actual_paths)
+    out_of_scope = [path for path in changed if not _path_is_planned(path, planned_paths)]
+    return {
+        "status": "fail" if out_of_scope else "pass",
+        "planned_paths": planned_paths,
+        "changed_path_count": len(changed),
+        "changed_paths": changed[:_MAX_SCOPE_PATH_EXAMPLES],
+        "out_of_scope_count": len(out_of_scope),
+        "out_of_scope_paths": out_of_scope[:_MAX_SCOPE_PATH_EXAMPLES],
+        "truncated": len(changed) > _MAX_SCOPE_PATH_EXAMPLES
+        or len(out_of_scope) > _MAX_SCOPE_PATH_EXAMPLES,
+        "path_match_limit": (
+            "A planned path covers the exact path and paths below it. Matching is literal and "
+            "case-sensitive; it does not expand globs or infer dependencies."
+        ),
+    }
 
 
 def _working_tree_changes(path: Path) -> dict[str, list[str]]:
@@ -165,6 +193,7 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
     results: list[dict] = []
     comparable_workers: list[tuple[str, str, str, set[str]]] = []
     working_trees: list[tuple[str, dict[str, list[str]]]] = []
+    total_planned_paths = 0
     for index, worker in enumerate(workers):
         if not isinstance(worker, dict):
             raise InputError(f"workers[{index}] must be an object")
@@ -191,6 +220,20 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
             not isinstance(base_commit, str) or not _OID.fullmatch(base_commit)
         ):
             raise InputError(f"workers[{index}].base_commit must be a full Git object ID")
+        planned_paths = None
+        if "planned_paths" in worker:
+            if base_commit is None:
+                raise InputError(
+                    f"workers[{index}].base_commit is required when planned_paths are provided"
+                )
+            planned_paths = validate_planned_paths(
+                worker["planned_paths"], f"workers[{index}].planned_paths"
+            )
+            total_planned_paths += len(planned_paths)
+            if total_planned_paths > _MAX_TOTAL_PLANNED_PATHS:
+                raise InputError(
+                    f"worktree manifest cannot contain more than {_MAX_TOTAL_PLANNED_PATHS} planned paths"
+                )
         path = _resolved(Path(path_value), base=manifest_dir)
         if path in paths:
             raise InputError(f"duplicate worker path: {path}")
@@ -198,6 +241,7 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
         actual = by_path.get(path)
         checks = {"registered": actual is not None}
         working_tree = _working_tree_changes(path) if actual is not None else None
+        planned_scope = None
         if working_tree is not None:
             working_trees.append((worker_id, working_tree))
         if actual is not None:
@@ -215,14 +259,20 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
                     and checks["head_matches"] is True
                     and checks["branch_matches"] is True
                 ):
+                    committed_paths = _changed_paths(root, base_commit, str(actual["head"]))
                     comparable_workers.append(
                         (
                             worker_id,
                             base_commit.lower(),
                             str(actual["head"]),
-                            _changed_paths(root, base_commit, str(actual["head"])),
+                            committed_paths,
                         )
                     )
+                    if planned_paths is not None and working_tree is not None:
+                        observed_paths = committed_paths | set().union(
+                            *(set(items) for items in working_tree.values())
+                        )
+                        planned_scope = _planned_scope_report(observed_paths, planned_paths)
             else:
                 checks["base_is_ancestor"] = None
         else:
@@ -238,7 +288,11 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
                     {**working_tree, "clean": not any(working_tree.values())}
                     if working_tree is not None else None
                 ),
-                "status": "pass" if all(value is True for value in checks.values()) else "fail",
+                "planned_scope": planned_scope,
+                "status": "pass"
+                if all(value is True for value in checks.values())
+                and (planned_scope is None or planned_scope["status"] == "pass")
+                else "fail",
             }
         )
     ok = all(item["status"] == "pass" for item in results)

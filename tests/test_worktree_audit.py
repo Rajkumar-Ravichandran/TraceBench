@@ -55,6 +55,118 @@ def test_matches_registered_worktree_and_checks_base_ancestry(tmp_path: Path) ->
     assert "does not prove process or OS isolation" in result["evidence_limit"]
 
 
+def test_planned_scope_accepts_committed_and_untracked_paths_inside_scope(tmp_path: Path) -> None:
+    _, manifest, _, _ = _fixture(tmp_path)
+    worker_path = tmp_path / "worker space"
+    (worker_path / "docs").mkdir()
+    (worker_path / "docs" / "notes.md").write_text("draft\n", encoding="utf-8")
+    (worker_path / "staged.txt").write_text("staged\n", encoding="utf-8")
+    _git(worker_path, "add", "staged.txt")
+    (worker_path / "unstaged.txt").write_text("unstaged\n", encoding="utf-8")
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    payload["workers"][0]["planned_paths"] = [
+        "docs", "file.txt", "staged.txt", "unstaged.txt"
+    ]
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+
+    result = audit_worktrees(manifest)
+
+    worker = result["workers"][0]
+    assert worker["planned_scope"]["status"] == "pass"
+    assert worker["planned_scope"]["changed_paths"] == [
+        "docs/notes.md", "file.txt", "staged.txt", "unstaged.txt"
+    ]
+    assert worker["planned_scope"]["out_of_scope_count"] == 0
+    assert worker["status"] == "pass"
+
+
+def test_out_of_scope_committed_change_fails_worker_and_report(tmp_path: Path) -> None:
+    _, manifest, _, _ = _fixture(tmp_path)
+    worker_path = tmp_path / "worker space"
+    (worker_path / "outside.txt").write_text("outside planned scope\n", encoding="utf-8")
+    _git(worker_path, "add", "outside.txt")
+    _git(worker_path, "commit", "-m", "add an out-of-scope file")
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    payload["workers"][0]["head_commit"] = _git(worker_path, "rev-parse", "HEAD")
+    payload["workers"][0]["planned_paths"] = ["file.txt"]
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+
+    result = audit_worktrees(manifest)
+
+    worker = result["workers"][0]
+    assert result["status"] == "fail"
+    assert worker["planned_scope"]["status"] == "fail"
+    assert worker["planned_scope"]["out_of_scope_paths"] == ["outside.txt"]
+    assert worker["status"] == "fail"
+
+
+def test_scope_matching_does_not_accept_a_sibling_prefix(tmp_path: Path) -> None:
+    _, manifest, _, _ = _fixture(tmp_path)
+    worker_path = tmp_path / "worker space"
+    (worker_path / "src" / "metrics-extra").mkdir(parents=True)
+    (worker_path / "src" / "metrics-extra" / "report.py").write_text("pass\n", encoding="utf-8")
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    payload["workers"][0]["planned_paths"] = ["src/metrics"]
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+
+    worker = audit_worktrees(manifest)["workers"][0]
+
+    assert worker["planned_scope"]["out_of_scope_paths"] == ["src/metrics-extra/report.py"]
+
+
+@pytest.mark.parametrize("planned_paths", [["src/../outside.py"], ["src/file.py", "src/file.py"]])
+def test_scope_manifest_rejects_unsafe_or_duplicate_paths(
+    tmp_path: Path, planned_paths: list[str]
+) -> None:
+    _, manifest, _, _ = _fixture(tmp_path)
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    payload["workers"][0]["planned_paths"] = planned_paths
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+
+    with pytest.raises(InputError):
+        audit_worktrees(manifest)
+
+
+def test_planned_scope_requires_a_recorded_base_commit(tmp_path: Path) -> None:
+    _, manifest, _, _ = _fixture(tmp_path)
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    payload["workers"][0].pop("base_commit")
+    payload["workers"][0]["planned_paths"] = ["file.txt"]
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+
+    with pytest.raises(InputError, match="base_commit is required"):
+        audit_worktrees(manifest)
+
+
+def test_scope_report_caps_examples_and_keeps_total_count(tmp_path: Path) -> None:
+    _, manifest, _, _ = _fixture(tmp_path)
+    worker_path = tmp_path / "worker space"
+    for index in range(101):
+        (worker_path / f"outside-{index:03}.txt").write_text("draft\n", encoding="utf-8")
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    payload["workers"][0]["planned_paths"] = ["file.txt"]
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+
+    scope = audit_worktrees(manifest)["workers"][0]["planned_scope"]
+
+    assert scope["out_of_scope_count"] == 101
+    assert len(scope["out_of_scope_paths"]) == 100
+    assert scope["truncated"] is True
+
+
+def test_cli_returns_failure_for_out_of_scope_work(tmp_path: Path, capsys) -> None:
+    _, manifest, _, _ = _fixture(tmp_path)
+    worker_path = tmp_path / "worker space"
+    (worker_path / "outside.txt").write_text("draft\n", encoding="utf-8")
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    payload["workers"][0]["planned_paths"] = ["file.txt"]
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+
+    assert main(["worktree-audit", str(manifest)]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["workers"][0]["planned_scope"]["out_of_scope_paths"] == ["outside.txt"]
+
+
 def test_reports_staged_unstaged_and_untracked_changes(tmp_path: Path) -> None:
     _, manifest, _, _ = _fixture(tmp_path)
     worker_path = tmp_path / "worker space"
