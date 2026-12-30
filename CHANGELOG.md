@@ -2,6 +2,7 @@
 
 ## 2026-12-30
 
+- Added offline ingestion for Monocle OpenTelemetry span-array exports, with input bounds, ID and timestamp checks, trace grouping, and a synthetic fixture.
 - Added `uv.lock` and documented a locked local test setup for repeatable development installs.
 - Fixed the worktree scope regression fixture so it marks its existing file change as planned
   and tests the intended sibling-prefix boundary.

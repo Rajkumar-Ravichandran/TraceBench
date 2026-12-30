@@ -1,0 +1,47 @@
+[
+  {
+    "name": "agent.workflow",
+    "context": {
+      "trace_id": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "span_id": "0x1111111111111111",
+      "trace_state": "[]"
+    },
+    "parent_id": null,
+    "start_time": "2026-12-30T12:00:00.000000Z",
+    "end_time": "2026-12-30T12:00:02.000000Z",
+    "status": {"status_code": "OK"},
+    "attributes": {
+      "span.type": "workflow",
+      "workflow_name": "synthetic-agent",
+      "tracebench.case_id": "inventory-question"
+    },
+    "events": [
+      {
+        "name": "input",
+        "timestamp": "2026-12-30T12:00:00.100000Z",
+        "attributes": {"question": "Which items need review?"}
+      }
+    ],
+    "links": [],
+    "resource": {"attributes": {"service.name": "synthetic-agent"}}
+  },
+  {
+    "name": "inventory.search",
+    "context": {
+      "trace_id": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "span_id": "0x2222222222222222",
+      "trace_state": "[]"
+    },
+    "parent_id": "0x1111111111111111",
+    "start_time": "2026-12-30T12:00:00.200000Z",
+    "end_time": "2026-12-30T12:00:00.400000Z",
+    "status": {"status_code": "UNSET"},
+    "attributes": {
+      "span.type": "tool",
+      "entity.1.name": "inventory.search"
+    },
+    "events": [],
+    "links": [],
+    "resource": {"attributes": {"service.name": "synthetic-agent"}}
+  }
+]

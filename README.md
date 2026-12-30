@@ -1,6 +1,6 @@
 # TraceBench
 
-TraceBench turns saved OpenTelemetry (OTLP JSON), MLflow trace JSON, ATIF, and AG-UI exports into deterministic regression checks. It runs locally, needs no API key, does not call an agent, and does not send traces anywhere.
+TraceBench turns saved OpenTelemetry (OTLP JSON), Monocle, MLflow trace JSON, ATIF, and AG-UI exports into deterministic regression checks. It runs locally, needs no API key, does not call an agent, and does not send traces anywhere.
 
 Its focus is **trace evidence**: compare the tool actions and recorded outcomes from two workflow versions, catch safety or orchestration regressions, and show the exact spans behind each result. It complements framework-specific evaluators by operating on exported traces rather than requiring a particular agent runtime.
 
@@ -113,6 +113,21 @@ tracebench review-benchmark \
 ```
 
 The benchmark file contains source text, changed line ranges, and defect labels. Keep it private when labels must remain hidden from reviewers. The results file contains one or more structured review runs. A finding matches a defect only when its file, category, and 1-based line range overlap. A matching finding counts as supported only when at least one quoted source line matches a labelled evidence line. A one-to-one matcher prevents duplicate findings from increasing recall. Repeated-run Jaccard scores show consistency. The included example is synthetic and makes no claim about real review-tool performance. See [integrations/REVIEW_BENCHMARK.md](integrations/REVIEW_BENCHMARK.md) for the data contract and limits.
+
+### Monocle span-array input
+
+TraceBench reads [Monocle's local JSON export](https://github.com/monocle2ai/monocle): an array of OpenTelemetry spans with `context.trace_id`, `context.span_id`, timestamps, status, attributes, events, and resource attributes. This includes local files produced by [DeerFlow's Monocle exporter](https://github.com/bytedance/deer-flow/blob/main/docs/guide/observability.md). TraceBench groups spans by trace ID, preserves parent and link relationships, records case IDs when present, and maps Monocle tool spans to the standard `tool.name` field when their tool name is available. No Monocle package, API key, service, or network access is required.
+
+The example is synthetic and contains no real agent output:
+
+```bash
+tracebench validate examples/monocle/synthetic-trace.json
+tracebench score --suite examples/monocle/demo-suite.json \
+  --traces examples/monocle/synthetic-trace.json \
+  --json-out output/monocle-report.json
+```
+
+The reader enforces the shared 25 MiB file limit and rejects duplicate JSON keys, invalid IDs, invalid timestamps, and conflicting case IDs. Raw span attributes remain trace data. Do not score exports that contain data you do not want in local reports.
 
 ### ATIF v2.0 trajectory input
 
