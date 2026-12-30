@@ -116,6 +116,7 @@ from .tinman_openclaw_discover_import import relai_audit_from_tinman_openclaw_re
 from .triage import render_triage_html, triage_comparisons
 from .verdict_discover_import import relai_audit_from_verdict_summary
 from .worktree_audit import audit_worktrees
+from .worktree_plan import audit_worktree_plan
 
 
 def _same_path(first: Path, second: Path) -> bool:
@@ -224,6 +225,18 @@ def _parser() -> argparse.ArgumentParser:
     worktree_audit.add_argument("manifest", type=Path)
     worktree_audit.add_argument("--repo", type=Path, help="repository path override")
     worktree_audit.add_argument("--json-out", type=Path)
+
+    worktree_plan = commands.add_parser(
+        "worktree-plan",
+        help="check planned worker write scopes before parallel work",
+    )
+    worktree_plan.add_argument("manifest", type=Path)
+    worktree_plan.add_argument("--json-out", type=Path)
+    worktree_plan.add_argument(
+        "--fail-on-overlap",
+        action="store_true",
+        help="return non-zero when the plan has overlapping worker scopes",
+    )
 
     validate_suite = commands.add_parser("validate-suite", help="validate an evaluation suite")
     validate_suite.add_argument("suite", type=Path)
@@ -1922,6 +1935,18 @@ def main(argv: list[str] | None = None) -> int:
                     raise InputError(f"cannot write worktree audit report: {reason}") from exc
             print(json.dumps(report, sort_keys=True))
             return 0 if report["status"] == "pass" else 1
+        if args.command == "worktree-plan":
+            report = audit_worktree_plan(args.manifest)
+            if args.json_out:
+                if _same_path(args.json_out, args.manifest):
+                    raise InputError("JSON report path must not replace the manifest")
+                try:
+                    write_json(report, args.json_out)
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(f"cannot write worktree plan report: {reason}") from exc
+            print(json.dumps(report, sort_keys=True))
+            return 1 if args.fail_on_overlap and report["planned_scope_risks"] else 0
         if args.command == "triage":
             _validate_output_paths(
                 args.json_out,
