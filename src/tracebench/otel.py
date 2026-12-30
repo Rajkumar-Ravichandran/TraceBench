@@ -356,6 +356,11 @@ def load_trace_file(path: str | Path) -> list[Trace]:
         from .atif import load_atif
 
         return load_atif(source)
+    if isinstance(header, dict):
+        from .openjarvis_eval import load_openjarvis_eval, looks_like_openjarvis_eval
+
+        if looks_like_openjarvis_eval(header):
+            return load_openjarvis_eval(source)
     if isinstance(header, dict) and "info" in header and "data" in header:
         from .mlflow_trace import load_mlflow_trace
 

@@ -294,6 +294,7 @@ Cases can also include optional string `dimensions`, such as `{"runtime":"local"
 | `tool_result_equals` | Every invocation of a named tool records a structured result field equal to a JSON value. The result can be a structured attribute or a JSON object string. Missing fields and invalid JSON are not-evaluable. |
 | `cross_span_value_not_contains` | A non-empty string from selected source spans does not appear in selected target span attributes. The report lists span IDs without copying the source value. It detects exact literal reuse only; it does not detect paraphrases, encoding, or channels absent from the trace. |
 | `max_latency_ms` | The elapsed trace duration is within a specified bound. |
+| `max_energy_joules` | One OpenJarvis sample stays within a joule limit for the required energy basis and, when set, measurement method and CPU, GPU, DRAM, ANE, or SoC rail. Missing or mismatched evidence is not-evaluable. |
 | `max_input_tokens` | The sum of reported input tokens in a case is within a non-negative integer limit. |
 | `max_compaction_token_ratio` | Every recorded ATIF v2 compaction keeps `tokens_after / tokens_before` within a finite, non-negative limit. Missing counts are not-evaluable. |
 | `max_output_tokens` | The sum of reported output tokens in a case is within a non-negative integer limit. |
@@ -512,6 +513,17 @@ attributes include
 `claude_code.tool`, TraceBench also reads `tool_name` and `tool_name_safe`. It checks execution
 failures on child `claude_code.tool.execution` spans. Claude Code tracing is beta and off by
 default; tool names and other details can be redacted or gated by exporter settings.
+
+OpenJarvis sample-level evaluation JSONL is also accepted by `validate` and `score`. The importer
+uses each `record_id` as the TraceBench case ID, maps correctness, latency, token, cost, and energy
+measurements, and omits model answers and error text. `max_energy_joules` requires an exact
+measurement basis such as `soc` or `gpu`; optional `method` and `rail` fields keep hardware
+readings separate from estimates and separate CPU, GPU, DRAM, ANE, and SoC measurements. A legacy
+`energy_joules` value without a basis uses OpenJarvis's documented GPU meaning only when the row
+has no newer rail fields or method metadata, and is marked as inferred in assertion evidence.
+Zero rail values are not-evaluable because OpenJarvis uses zero as the default for unavailable rail
+telemetry. TraceBench does not sum separate hardware rails.
+See [integrations/OPENJARVIS.md](integrations/OPENJARVIS.md) for supported fields and limits.
 
 For row-by-row coverage from a saved `mlflow.genai.evaluate()` result, export `result.result_df`
 with the MLflow assessment metadata and use `tracebench mlflow-evaluation-import`. The report
