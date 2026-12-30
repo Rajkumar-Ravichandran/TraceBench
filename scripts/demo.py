@@ -13,6 +13,15 @@ ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "examples"
 
 
+def regressed_case_ids(result: dict) -> list[str]:
+    """Return stable case IDs for regressions in a comparison result."""
+    return [
+        str(case.get("case_id", case.get("id", "unknown")))
+        for case in result.get("cases", [])
+        if case.get("change") == "regressed"
+    ]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, default=ROOT / "output")
@@ -36,6 +45,9 @@ def main() -> int:
         f"candidate {candidate['summary']['pass_rate']:.0%}; "
         f"{result['summary']['regressed']} regressed cases."
     )
+    regressions = regressed_case_ids(result)
+    if regressions:
+        print(f"Regressed cases: {', '.join(regressions)}")
     print(
         f"Reports: {args.output / 'comparison.json'}, {args.output / 'comparison.html'}, "
         f"and {args.output / 'comparison.junit.xml'}"
