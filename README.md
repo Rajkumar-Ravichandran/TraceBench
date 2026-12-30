@@ -324,6 +324,30 @@ See [integrations/AGENTBUS.md](integrations/AGENTBUS.md) for the AgentBus cost-r
 
 The command returns a non-zero status for a worktree mismatch. A shared changed path does not fail the registration check; it appears as a review risk. The audit checks Git registration, the manifest's branch and commit values, committed and uncommitted path overlap, and textual mergeability of the recorded heads. The working-tree report is a snapshot. It does not prove process or OS isolation, worker identity, exclusive file access, correct work, or semantic independence. The manifest is supplied evidence and can be stale or inaccurate.
 
+### Preflight planned worker scopes
+
+Before parallel agents start, `tracebench worktree-plan agents.json` checks whether their declared write scopes overlap. Each worker has a unique `id` and a non-empty `planned_paths` list of literal, repo-relative paths. Exact matches and parent/child paths appear in `planned_scope_risks`; sibling files do not count as overlaps. Check `review_required` before work starts. This report does not create worktrees or enforce the plan.
+
+```json
+{
+  "schema_version": 1,
+  "workers": [
+    {"id": "agent-a", "planned_paths": ["src/metrics.py", "tests/test_metrics.py"]},
+    {"id": "agent-b", "planned_paths": ["src/alerts.py", "tests/test_alerts.py"]}
+  ]
+}
+```
+
+Save this as `agents.json`, then run:
+
+```bash
+tracebench worktree-plan agents.json --json-out /tmp/worktree-plan-report.json
+```
+
+Add `--fail-on-overlap` when a local script must stop if any worker scopes overlap.
+
+The check supports up to 128 workers, 256 paths per worker, and 8,192 paths per manifest. It limits each path to 1,024 characters and 64 segments. Each worker-pair risk includes the total overlap count and up to 100 path-pair examples. A valid report can still contain review risks. It does not expand globs, infer dependencies, or prove that agents will stay within the declared paths. Review every reported overlap before assigning parallel work.
+
 The `cross_span_value_not_contains` assertion supports deterministic privacy regression checks across recorded channels. For example, select `memory.store` and `record.value` as the source, then select `logger.*` and `log.message` as the target:
 
 ```json
