@@ -491,7 +491,6 @@ def check_skill_audit_freshness(
         "skills": results,
         "limitations": [
             "Content freshness does not prove that an audit tool is effective or that a skill is safe.",
-            "The manifest is not signed. Protect its source and audit records with your normal review controls.",
             "Run this check against a stable skill directory. The check cannot prevent changes after it exits.",
         ],
     }
@@ -518,6 +517,9 @@ def check_skill_audit_freshness(
                 "The trust policy and audit metadata are unsigned local inputs. A policy pass does not authenticate the scanner or timestamp."
             )
     else:
+        report["limitations"].append(
+            "No signature was checked. Protect the manifest and audit records with your normal review controls."
+        )
         report["limitations"].append(
             "This check does not compare scanner versions or policy updates with a current trust policy."
         )

@@ -144,6 +144,8 @@ def test_valid_signature_authenticates_manifest_source_and_commit(
     assert report["signature_check"]["status"] == "accepted"
     assert report["signature_check"]["source_repository"] == SOURCE_REPOSITORY
     assert report["signature_check"]["source_commit"] == SOURCE_COMMIT
+    assert not any("manifest is not signed" in item for item in report["limitations"])
+    assert any("valid signature authenticates" in item for item in report["limitations"])
 
 
 @pytest.mark.parametrize(
