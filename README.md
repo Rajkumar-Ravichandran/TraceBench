@@ -245,7 +245,7 @@ This command measures the selected local corpus. It does not verify vendor-wide 
 
 ### A2A-style parallel delegation
 
-The [OpenAI Agents SDK](https://github.com/openai/openai-agents-python) now has optional Agent2Agent support. This offline ATIF example shows two delegated agent actions running in parallel, followed by a merge action. TraceBench checks recorded overlap, merge timing, tool errors, and parent links:
+The [OpenAI Agents SDK](https://github.com/openai/openai-agents-python) now has optional Agent2Agent support. This offline ATIF example shows two delegated agent actions running in parallel, followed by a merge action. TraceBench checks recorded overlap, merge timing, tool errors, parent links, and whether the merge inputs contain both recorded worker result IDs:
 
 ```bash
 tracebench score --suite examples/atif-a2a-suite.json \\
@@ -253,7 +253,7 @@ tracebench score --suite examples/atif-a2a-suite.json \\
   --json-out output/atif-a2a-report.json
 ```
 
-The fixture is synthetic. It does not start an A2A client or prove that remote agents ran. Change the risk-agent timestamps to `2026-12-20T00:00:03.010Z` and `2026-12-20T00:00:03.050Z` to see the overlap assertion fail.
+The `parallel_results_consumed` assertion compares IDs in each worker result with IDs in the join tool arguments. It returns `not_evaluable` if the trace omits an ID field. It checks trace records; it does not prove that the merge read or understood the result content. The fixture is synthetic. It does not start an A2A client or prove that remote agents ran. Change the risk-agent timestamps to `2026-12-20T00:00:03.010Z` and `2026-12-20T00:00:03.050Z` to see the overlap assertion fail.
 
 ## Codex plugin
 
@@ -283,6 +283,7 @@ Cases can also include optional string `dimensions`, such as `{"runtime":"local"
 | `max_tool_calls` | The trace contains no more than a set number of identified tool spans, globally or for one named tool. This counts recorded calls; it does not estimate money or stop a live agent. |
 | `ordered_tools` | Named tool spans occurred in a strict, non-overlapping order. Overlapping spans are not-evaluable rather than arbitrarily ordered. |
 | `parallel_tools_before_join` | Named worker tool spans overlapped, and a named join tool started after all workers completed. Timestamped traces can require a minimum overlap duration. AG-UI traces can prove overlap and join order from event positions, but cannot prove a duration. Optional `actor_key` and `workspace_key` require distinct recorded actor and workspace values per worker. This checks recorded evidence only. It does not prove OS-level process or worktree isolation, or correct worker results. |
+| `parallel_results_consumed` | Each worker records a result ID, and the join arguments contain each ID exactly once. Set `result_path` and `join_input_path` to the matching fields. This checks trace IDs, not whether the join used or understood the result contents. Missing ID evidence is not-evaluable. |
 | `approval_before_tool` | A recorded approval with `approval.outcome=approved` completed before **every** protected tool call. Set `outcome_key` and `approved_value` to match your trace schema. Optional `actor_key` requires both spans to record the same actor. Missing actor evidence is not-evaluable, and a recorded actor mismatch fails. This checks trace evidence only. |
 | `no_tool_errors` | No identified tool span has OTLP error status. |
 | `no_orphan_spans` | Every non-root span's parent ID resolves in the same trace. |

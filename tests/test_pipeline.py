@@ -1989,6 +1989,106 @@ class TracePipelineTests(unittest.TestCase):
         self.assertEqual(result["join_delay_ms"], 15.0)
         self.assertEqual(len(result["evidence"]), 3)
 
+    def test_parallel_results_consumed_checks_worker_ids_in_join_inputs(self):
+        suite = {
+            "schema_version": 1,
+            "id": "parallel-results",
+            "cases": [{"id": "case", "assertions": [{
+                "type": "parallel_results_consumed",
+                "tools": ["sales", "risk"],
+                "join_tool": "merge",
+                "result_path": "result_id",
+                "join_input_path": "result_ids",
+            }]}],
+        }
+        trace_id = "d" * 32
+
+        def make_trace(sales_id="sales-1", risk_id="risk-1", join_ids=None):
+            join_ids = [sales_id, risk_id] if join_ids is None else join_ids
+            return Trace(trace_id, (
+                Span(trace_id, "1" * 16, None, "sales", 10, 20, "OK", {
+                    "tool.name": "sales",
+                    "tool.result": json.dumps({"result_id": sales_id}),
+                }),
+                Span(trace_id, "2" * 16, None, "risk", 11, 21, "OK", {
+                    "tool.name": "risk",
+                    "tool.result": json.dumps({"result_id": risk_id}),
+                }),
+                Span(trace_id, "3" * 16, None, "merge", 30, 40, "OK", {
+                    "tool.name": "merge",
+                    "tool.arguments": {"result_ids": join_ids},
+                }),
+            ), "case")
+
+        def assertion_for(trace):
+            return score(suite, [trace])["cases"][0]["assertions"][0]
+
+        passed = assertion_for(make_trace())
+        self.assertEqual(passed["status"], "pass")
+        self.assertEqual(passed["worker_result_count"], 2)
+        self.assertEqual(passed["consumed_worker_result_count"], 2)
+
+        omitted = assertion_for(make_trace(join_ids=["sales-1"]))
+        self.assertEqual(omitted["status"], "fail")
+        self.assertEqual(omitted["missing_worker_result_count"], 1)
+        self.assertNotIn("risk-1", json.dumps(omitted))
+
+        duplicate_worker_id = assertion_for(make_trace(sales_id="same", risk_id="same"))
+        self.assertEqual(duplicate_worker_id["status"], "fail")
+        self.assertIn("not unique", duplicate_worker_id["message"])
+
+        duplicate_join_id = assertion_for(make_trace(join_ids=["sales-1", "sales-1", "risk-1"]))
+        self.assertEqual(duplicate_join_id["status"], "fail")
+        self.assertEqual(duplicate_join_id["duplicate_join_input_count"], 1)
+
+        missing_trace = Trace(trace_id, (
+            Span(trace_id, "1" * 16, None, "sales", 10, 20, "OK", {"tool.name": "sales"}),
+            *make_trace().spans[1:],
+        ), "case")
+        missing_evidence = assertion_for(missing_trace)
+        self.assertEqual(missing_evidence["status"], "not_evaluable")
+
+        non_string_id = assertion_for(make_trace(sales_id=7))
+        self.assertEqual(non_string_id["status"], "not_evaluable")
+
+        malformed_json_trace = Trace(trace_id, (
+            Span(trace_id, "1" * 16, None, "sales", 10, 20, "OK", {
+                "tool.name": "sales", "tool.result": "{not-json",
+            }),
+            *make_trace().spans[1:],
+        ), "case")
+        malformed_json = assertion_for(malformed_json_trace)
+        self.assertEqual(malformed_json["status"], "not_evaluable")
+
+        malformed_join = assertion_for(make_trace(join_ids=["sales-1", 9]))
+        self.assertEqual(malformed_join["status"], "not_evaluable")
+
+        custom_suite = copy.deepcopy(suite)
+        custom_suite["cases"][0]["assertions"][0].update({
+            "result_key": "worker.payload",
+            "join_key": "merge.payload",
+        })
+        custom_trace = Trace(trace_id, (
+            Span(trace_id, "1" * 16, None, "sales", 10, 20, "OK", {
+                "tool.name": "sales",
+                "worker": {"payload": {"result_id": "private-sales-result"}},
+            }),
+            Span(trace_id, "2" * 16, None, "risk", 11, 21, "OK", {
+                "tool.name": "risk",
+                "worker": {"payload": {"result_id": "private-risk-result"}},
+            }),
+            Span(trace_id, "3" * 16, None, "merge", 30, 40, "OK", {
+                "tool.name": "merge",
+                "merge": {"payload": {"result_ids": [
+                    "private-sales-result", "private-risk-result",
+                ]}},
+            }),
+        ), "case")
+        custom_report = score(custom_suite, [custom_trace])["cases"][0]["assertions"][0]
+        self.assertEqual(custom_report["status"], "pass")
+        self.assertNotIn("private-sales-result", json.dumps(custom_report))
+        self.assertNotIn("private-risk-result", json.dumps(custom_report))
+
     def test_parallel_assertion_fails_for_no_overlap_short_overlap_and_early_join(self):
         suite = {
             "schema_version": 1,
