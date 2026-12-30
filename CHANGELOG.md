@@ -2,6 +2,7 @@
 
 ## 2026-12-30
 
+- Preserve OpenTelemetry resource and scope schema URLs from their standard OTLP locations in trace evidence.
 - Added a strict Open Code Review JSON importer for the code-review benchmark. It gates on
   completion status, preserves reported file counts, and rejects partial or failed reviews.
 - Added offline ingestion for Monocle OpenTelemetry span-array exports, with input bounds, ID and timestamp checks, trace grouping, and a synthetic fixture.
