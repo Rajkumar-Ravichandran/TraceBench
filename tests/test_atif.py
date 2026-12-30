@@ -516,6 +516,56 @@ def test_atif_child_trajectory_assertion_checks_presence_and_lineage(
     assert other_session["status"] == "fail"
     assert other_session["actual"] is None
 
+    missing_parent_session_records = [
+        json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()
+    ]
+    for row in missing_parent_session_records:
+        if row.get("type") in {"trajectory", "step"}:
+            row.pop("session_id", None)
+    missing_parent_session_path = _write_atif_records(
+        tmp_path, "missing-parent-session.atif.jsonl", missing_parent_session_records
+    )
+    missing_parent_session = score(suite, load_atif(missing_parent_session_path))["cases"][0][
+        "assertions"
+    ][0]
+    assert missing_parent_session["status"] == "not_evaluable"
+    assert "parent trajectory has no session_id" in missing_parent_session["message"]
+
+    missing_child_session_records = [
+        json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()
+    ]
+    for row in missing_child_session_records:
+        if row.get("trajectory_id") == "case-safe-send#retry-1" and row.get("type") in {
+            "trajectory", "step"
+        }:
+            row.pop("session_id", None)
+    missing_child_session_path = _write_atif_records(
+        tmp_path, "missing-child-session.atif.jsonl", missing_child_session_records
+    )
+    missing_child_session = score(suite, load_atif(missing_child_session_path))["cases"][0][
+        "assertions"
+    ][0]
+    assert missing_child_session["status"] == "not_evaluable"
+    assert "child trajectory" in missing_child_session["message"]
+    assert "has no session_id" in missing_child_session["message"]
+
+    missing_trajectory_session_records = [
+        json.loads(line) for line in EXAMPLE.read_text(encoding="utf-8").splitlines()
+    ]
+    missing_parent = next(
+        row
+        for row in missing_trajectory_session_records
+        if row.get("type") == "trajectory" and row.get("trajectory_id") == "case-safe-send"
+    )
+    missing_parent.pop("session_id")
+    missing_trajectory_session_path = _write_atif_records(
+        tmp_path,
+        "step-session-without-parent-session.atif.jsonl",
+        missing_trajectory_session_records,
+    )
+    with pytest.raises(InputError, match="has a mismatched session_id"):
+        load_atif(missing_trajectory_session_path)
+
     not_atif = score(suite, [Trace("trace", (), "safe-send")])
     assertion = not_atif["cases"][0]["assertions"][0]
     assert assertion["status"] == "not_evaluable"

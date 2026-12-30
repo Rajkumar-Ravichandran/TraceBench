@@ -86,7 +86,7 @@ ASSERTION_CAPABILITIES = {
             "trajectory_id": "non-empty string",
             "parent_reason": "non-empty string",
         },
-        "limits": "Checks that an expected child trajectory is present in the same ATIF session and points to the case trajectory with the expected parent reason. It cannot prove the child export is complete.",
+        "limits": "Checks that an expected child trajectory is present in the same ATIF session and points to the case trajectory with the expected parent reason. Missing session IDs make same-session lineage not_evaluable. It cannot prove the child export is complete.",
     },
     "max_output_tokens": {
         "required": ["limit"],
@@ -645,13 +645,20 @@ def _score_assertion(
                 "not_evaluable",
                 "child trajectory checks are only available for an ATIF v2 case trajectory",
             )
+        if not _nonblank(trace.session_id):
+            return result(
+                assertion,
+                "not_evaluable",
+                "parent trajectory has no session_id; child trajectory scope cannot be verified",
+            )
         expected_id = assertion["trajectory_id"]
-        candidates = [
+        identified_children = [
             candidate
             for candidate in (all_traces or [trace])
-            if candidate.source_format == "atif-v2"
-            and candidate.session_id == trace.session_id
-            and candidate.trajectory_id == expected_id
+            if candidate.source_format == "atif-v2" and candidate.trajectory_id == expected_id
+        ]
+        candidates = [
+            candidate for candidate in identified_children if candidate.session_id == trace.session_id
         ]
         expected = {
             "trajectory_id": expected_id,
@@ -659,6 +666,15 @@ def _score_assertion(
             "parent_reason": assertion["parent_reason"],
         }
         if not candidates:
+            if any(not _nonblank(candidate.session_id) for candidate in identified_children):
+                return result(
+                    assertion,
+                    "not_evaluable",
+                    f"ATIF child trajectory {expected_id!r} has no session_id; "
+                    "same-session lineage cannot be verified",
+                    expected=expected,
+                    actual=None,
+                )
             return result(
                 assertion,
                 "fail",
