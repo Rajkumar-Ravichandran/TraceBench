@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -62,6 +63,58 @@ def _changed_paths(repo: Path, base_commit: str, head_commit: str) -> set[str]:
     return {path for path in output.split("\0") if path}
 
 
+def _working_tree_changes(path: Path) -> dict[str, list[str]]:
+    """Return tracked staged/unstaged paths and untracked paths for one worktree."""
+    try:
+        result = subprocess.run(
+            [
+                "git", "-C", str(path), "status", "--porcelain=v1", "-z",
+                "--untracked-files=all", "--ignored=no",
+            ],
+            check=False,
+            capture_output=True,
+        )
+    except OSError as exc:
+        raise InputError(f"cannot inspect worktree status in {path}: {exc}") from exc
+    if result.returncode:
+        detail = result.stderr.decode("utf-8", errors="replace").strip() or "Git status failed"
+        raise InputError(f"cannot inspect worktree status in {path}: {detail}")
+
+    staged: set[str] = set()
+    unstaged: set[str] = set()
+    untracked: set[str] = set()
+    records = result.stdout.split(b"\0")
+    index = 0
+    while index < len(records) and records[index]:
+        record = records[index]
+        index += 1
+        if len(record) < 4 or record[2:3] != b" ":
+            raise InputError(f"cannot parse Git status in {path}")
+        x, y = record[0:1], record[1:2]
+        changed_path = record[3:]
+        if x == b"?" and y == b"?":
+            untracked.add(os.fsdecode(changed_path))
+            continue
+        if x not in {b".", b" "}:
+            staged.add(os.fsdecode(changed_path))
+        if y not in {b".", b" "}:
+            unstaged.add(os.fsdecode(changed_path))
+        if b"R" in (x, y) or b"C" in (x, y):
+            if index >= len(records) or not records[index]:
+                raise InputError(f"cannot parse renamed Git path in {path}")
+            source_path = os.fsdecode(records[index])
+            index += 1
+            if x != b"." and x != b" ":
+                staged.add(source_path)
+            if y != b"." and y != b" ":
+                unstaged.add(source_path)
+    return {
+        "staged": sorted(staged),
+        "unstaged": sorted(unstaged),
+        "untracked": sorted(untracked),
+    }
+
+
 def _merge_status(repo: Path, left_head: str, right_head: str) -> str:
     """Classify whether Git can merge two recorded heads without conflicts."""
     try:
@@ -111,6 +164,7 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
     branches: set[str] = set()
     results: list[dict] = []
     comparable_workers: list[tuple[str, str, str, set[str]]] = []
+    working_trees: list[tuple[str, dict[str, list[str]]]] = []
     for index, worker in enumerate(workers):
         if not isinstance(worker, dict):
             raise InputError(f"workers[{index}] must be an object")
@@ -143,6 +197,9 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
         paths.add(path)
         actual = by_path.get(path)
         checks = {"registered": actual is not None}
+        working_tree = _working_tree_changes(path) if actual is not None else None
+        if working_tree is not None:
+            working_trees.append((worker_id, working_tree))
         if actual is not None:
             actual_branch = actual.get("branch")
             checks["branch_matches"] = actual_branch == branch
@@ -177,6 +234,10 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
                 "expected_branch": branch,
                 "expected_head": head.lower(),
                 "checks": checks,
+                "working_tree": (
+                    {**working_tree, "clean": not any(working_tree.values())}
+                    if working_tree is not None else None
+                ),
                 "status": "pass" if all(value is True for value in checks.values()) else "fail",
             }
         )
@@ -198,16 +259,37 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
                         "reason": "Both workers changed these paths from the same base; review integration before merge.",
                     }
                 )
+    uncommitted_risks = []
+    for index, (left_id, left_changes) in enumerate(working_trees):
+        left_paths = set().union(*(set(paths) for paths in left_changes.values()))
+        for right_id, right_changes in working_trees[index + 1 :]:
+            right_paths = set().union(*(set(paths) for paths in right_changes.values()))
+            overlapping_paths = sorted(left_paths & right_paths)
+            if overlapping_paths:
+                uncommitted_risks.append(
+                    {
+                        "status": "review",
+                        "workers": [left_id, right_id],
+                        "overlapping_paths": overlapping_paths,
+                        "changes": {
+                            left_id: left_changes,
+                            right_id: right_changes,
+                        },
+                        "reason": "Both worktrees have uncommitted changes to these paths; review before integration.",
+                    }
+                )
     return {
         "schema_version": 1,
         "status": "pass" if ok else "fail",
         "repository": str(root),
         "workers": results,
         "integration_risks": integration_risks,
+        "uncommitted_risks": uncommitted_risks,
         "integration_risk_limit": (
-            "Reports paths changed by multiple workers from the same base. Git's merge-tree classifies "
+            "Reports committed paths changed by multiple workers from the same base. Git's merge-tree classifies "
             "whether the recorded heads have textual conflicts. A clean merge does not prove semantic "
             "independence, and later commits can change the result."
         ),
-        "evidence_limit": "Checks Git worktree registration and recorded branch/commit values only. It does not prove process or OS isolation, worker identity, exclusive access, or correct work.",
+        "working_tree_limit": "Reports one Git status snapshot per registered worktree. It excludes ignored files and does not prove that files remain unchanged after the snapshot.",
+        "evidence_limit": "Checks Git worktree registration, recorded branch/commit values, and current Git file status. It does not prove process or OS isolation, worker identity, exclusive access, or correct work.",
     }

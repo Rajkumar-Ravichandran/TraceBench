@@ -55,6 +55,78 @@ def test_matches_registered_worktree_and_checks_base_ancestry(tmp_path: Path) ->
     assert "does not prove process or OS isolation" in result["evidence_limit"]
 
 
+def test_reports_staged_unstaged_and_untracked_changes(tmp_path: Path) -> None:
+    _, manifest, _, _ = _fixture(tmp_path)
+    worker_path = tmp_path / "worker space"
+    (worker_path / "file.txt").write_text("staged content\n", encoding="utf-8")
+    _git(worker_path, "add", "file.txt")
+    (worker_path / "file.txt").write_text("unstaged content\n", encoding="utf-8")
+    nested = worker_path / "new folder"
+    nested.mkdir()
+    (nested / "notes.txt").write_text("draft\n", encoding="utf-8")
+
+    worker = audit_worktrees(manifest)["workers"][0]
+
+    assert worker["working_tree"] == {
+        "staged": ["file.txt"],
+        "unstaged": ["file.txt"],
+        "untracked": ["new folder/notes.txt"],
+        "clean": False,
+    }
+
+
+def test_reports_uncommitted_overlap_between_registered_worktrees(tmp_path: Path) -> None:
+    repo, manifest, base, _ = _fixture(tmp_path)
+    worker_path = tmp_path / "worker-b"
+    _git(repo, "worktree", "add", "-b", "worker-b", str(worker_path), base)
+    worker_head = _git(worker_path, "rev-parse", "HEAD")
+    (tmp_path / "worker space" / "shared draft.txt").write_text("draft a\n", encoding="utf-8")
+    (worker_path / "shared draft.txt").write_text("draft b\n", encoding="utf-8")
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    payload["workers"].append({
+        "id": "worker-b", "path": str(worker_path), "branch": "worker-b",
+        "base_commit": base, "head_commit": worker_head,
+    })
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+
+    result = audit_worktrees(manifest)
+
+    assert result["uncommitted_risks"] == [{
+        "status": "review",
+        "workers": ["worker-a", "worker-b"],
+        "overlapping_paths": ["shared draft.txt"],
+        "changes": {
+            "worker-a": {"staged": [], "unstaged": [], "untracked": ["shared draft.txt"]},
+            "worker-b": {"staged": [], "unstaged": [], "untracked": ["shared draft.txt"]},
+        },
+        "reason": "Both worktrees have uncommitted changes to these paths; review before integration.",
+    }]
+
+
+def test_worktree_status_ignores_ignored_files(tmp_path: Path) -> None:
+    _, manifest, _, _ = _fixture(tmp_path)
+    worker_path = tmp_path / "worker space"
+    ignore_file = tmp_path / "global-ignore"
+    ignore_file.write_text("ignored.tmp\n", encoding="utf-8")
+    _git(worker_path, "config", "core.excludesfile", str(ignore_file))
+    (worker_path / "ignored.tmp").write_text("local cache\n", encoding="utf-8")
+
+    worker = audit_worktrees(manifest)["workers"][0]
+
+    assert worker["working_tree"]["clean"] is True
+    assert worker["working_tree"]["untracked"] == []
+
+
+def test_reports_both_paths_for_a_staged_rename(tmp_path: Path) -> None:
+    _, manifest, _, _ = _fixture(tmp_path)
+    worker_path = tmp_path / "worker space"
+    _git(worker_path, "mv", "file.txt", "renamed file.txt")
+
+    worker = audit_worktrees(manifest)["workers"][0]
+
+    assert worker["working_tree"]["staged"] == ["file.txt", "renamed file.txt"]
+
+
 def test_reports_overlapping_worker_paths_from_the_same_base(tmp_path: Path) -> None:
     repo, manifest, base, _ = _fixture(tmp_path)
     worker_path = tmp_path / "worker-b"
