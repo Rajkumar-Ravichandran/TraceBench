@@ -106,7 +106,7 @@ def test_scope_matching_does_not_accept_a_sibling_prefix(tmp_path: Path) -> None
     (worker_path / "src" / "metrics-extra").mkdir(parents=True)
     (worker_path / "src" / "metrics-extra" / "report.py").write_text("pass\n", encoding="utf-8")
     payload = json.loads(manifest.read_text(encoding="utf-8"))
-    payload["workers"][0]["planned_paths"] = ["src/metrics"]
+    payload["workers"][0]["planned_paths"] = ["file.txt", "src/metrics"]
     manifest.write_text(json.dumps(payload), encoding="utf-8")
 
     worker = audit_worktrees(manifest)["workers"][0]

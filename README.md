@@ -974,6 +974,17 @@ The first release evaluates captured OTLP JSON; it does not instrument, replay, 
 
 ## Development
 
+For a repeatable local test environment, use the checked-in lock file:
+
+```bash
+uv sync --locked --extra test
+uv run --locked pytest
+uv run --locked python scripts/demo.py --output /tmp/tracebench-demo
+```
+
+The lock file covers the test and optional extras. `--locked` fails if the lock file and
+`pyproject.toml` do not match. You can also install the test extra with pip:
+
 ```bash
 python3.13 -m pip install -e '.[test]'
 python3.13 -m pytest
