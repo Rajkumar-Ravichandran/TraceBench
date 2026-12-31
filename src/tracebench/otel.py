@@ -356,8 +356,12 @@ def load_otlp(path: str | Path) -> list[Trace]:
 
 
 def load_trace_file(path: str | Path) -> list[Trace]:
-    """Read OTLP JSON, Monocle spans, MLflow, ATIF v2, AG-UI, or Pi telemetry."""
+    """Read OTLP JSON, Monocle spans, MLflow, ATIF v2, AG-UI, Pi, or DSH logs."""
     source = Path(path)
+    if source.suffix.lower() in {".zst", ".zstd"}:
+        from .dsh_session import load_dsh_session
+
+        return load_dsh_session(source)
     try:
         with source.open(encoding="utf-8") as stream:
             first_line = ""
@@ -403,6 +407,10 @@ def load_trace_file(path: str | Path) -> list[Trace]:
         from .atif import load_atif
 
         return load_atif(source)
+    if isinstance(header, dict) and header.get("type") == "session":
+        from .dsh_session import load_dsh_session
+
+        return load_dsh_session(source)
     if isinstance(header, dict):
         from .openjarvis_eval import load_openjarvis_eval, looks_like_openjarvis_eval
 

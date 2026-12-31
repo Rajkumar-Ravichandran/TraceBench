@@ -1,6 +1,6 @@
 # TraceBench
 
-TraceBench turns saved OpenTelemetry (OTLP JSON), Monocle, MLflow trace JSON, ATIF, and AG-UI exports into deterministic regression checks. It runs locally, needs no API key, does not call an agent, and does not send traces anywhere.
+TraceBench turns saved OpenTelemetry (OTLP JSON), Monocle, MLflow trace JSON, ATIF, AG-UI, and DeepSeek Harness session logs into deterministic regression checks. It runs locally, needs no API key, does not call an agent, and does not send traces anywhere.
 
 Its focus is **trace evidence**: compare the tool actions and recorded outcomes from two workflow versions, catch safety or orchestration regressions, and show the exact spans behind each result. It complements framework-specific evaluators by operating on exported traces rather than requiring a particular agent runtime.
 
@@ -154,6 +154,18 @@ This example exits `1` because the candidate reports a new escape.
 ### Monocle span-array input
 
 TraceBench reads [Monocle's local JSON export](https://github.com/monocle2ai/monocle): an array of OpenTelemetry spans with `context.trace_id`, `context.span_id`, timestamps, status, attributes, events, and resource attributes. This includes local files produced by [DeerFlow's Monocle exporter](https://github.com/bytedance/deer-flow/blob/main/docs/guide/observability.md). TraceBench groups spans by trace ID, preserves parent and link relationships, records case IDs when present, and maps Monocle tool spans to the standard `tool.name` field when their tool name is available. No Monocle package, API key, service, or network access is required.
+
+### DeepSeek Harness session logs
+
+TraceBench imports native local DeepSeek Harness session JSONL logs. It also reads bundled `.jsonl.zstd` logs when Python 3.14+ or the `zstd` extra is available. Normal trace commands detect the session header automatically. The importer validates event sequence, timestamps, tool call/result pairing, and required event types. It keeps tool names, call IDs, sequence numbers, and error state. It does not copy prompts, tool arguments, or tool output into the trace report. An interrupted call remains `UNSET`; TraceBench does not treat it as a success. Ordered-tool checks use event sequence numbers, so equal millisecond timestamps do not create false timing precision.
+
+```bash
+tracebench score --suite examples/deepseek-harness/demo-suite.json \
+  --traces examples/deepseek-harness/session.jsonl \
+  --json-out output/dsh-evaluation.json
+```
+
+See [the DeepSeek Harness integration note](integrations/DEEPSEEK_HARNESS.md) for the input contract and limits. This integration does not run DeepSeek Harness or claim task success from session metadata.
 
 The example is synthetic and contains no real agent output:
 

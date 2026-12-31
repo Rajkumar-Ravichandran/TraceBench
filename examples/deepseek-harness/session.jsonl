@@ -1,0 +1,5 @@
+{"type":"session","version":4,"id":"synthetic-session-001","createdAt":1798718400000,"isSeeded":false}
+{"type":"turn/start","seq":0,"time":1798718400000,"data":{"turn":1}}
+{"type":"tool/call","seq":1,"time":1798718400100,"data":{"turn":1,"step":1,"callId":"call-search-1","name":"inventory.search","arguments":"{\"query\":\"private example omitted from reports\"}"}}
+{"type":"tool/result","seq":2,"time":1798718400300,"data":{"turn":1,"step":1,"message":{"id":"message-result-1","role":"user","source":{"kind":"tool","callId":"call-search-1"},"content":[{"type":"tool-result","toolCallId":"call-search-1","content":[{"type":"text","text":"private result omitted from reports"}],"isError":false}]}}}
+{"type":"turn/end","seq":3,"time":1798718400400,"data":{"turn":1,"reason":{"kind":"completed"}}}
