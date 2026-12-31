@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31
+
+- Redact dotted descendants of sensitive GenAI content fields in reports while preserving non-content usage metadata.
+
 ## 2026-12-30
 
 - Preserve OpenTelemetry resource and scope schema URLs from their standard OTLP locations in trace evidence.
