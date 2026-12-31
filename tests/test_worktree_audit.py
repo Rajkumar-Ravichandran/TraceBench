@@ -183,6 +183,7 @@ def test_reports_staged_unstaged_and_untracked_changes(tmp_path: Path) -> None:
         "staged": ["file.txt"],
         "unstaged": ["file.txt"],
         "untracked": ["new folder/notes.txt"],
+        "change_details": [],
         "clean": False,
     }
 
@@ -208,8 +209,8 @@ def test_reports_uncommitted_overlap_between_registered_worktrees(tmp_path: Path
         "workers": ["worker-a", "worker-b"],
         "overlapping_paths": ["shared draft.txt"],
         "changes": {
-            "worker-a": {"staged": [], "unstaged": [], "untracked": ["shared draft.txt"]},
-            "worker-b": {"staged": [], "unstaged": [], "untracked": ["shared draft.txt"]},
+            "worker-a": {"staged": [], "unstaged": [], "untracked": ["shared draft.txt"], "change_details": []},
+            "worker-b": {"staged": [], "unstaged": [], "untracked": ["shared draft.txt"], "change_details": []},
         },
         "reason": "Both worktrees have uncommitted changes to these paths; review before integration.",
     }]
@@ -237,6 +238,56 @@ def test_reports_both_paths_for_a_staged_rename(tmp_path: Path) -> None:
     worker = audit_worktrees(manifest)["workers"][0]
 
     assert worker["working_tree"]["staged"] == ["file.txt", "renamed file.txt"]
+    assert worker["working_tree"]["change_details"] == [
+        {
+            "kind": "rename",
+            "path": "renamed file.txt",
+            "previous_path": "file.txt",
+        }
+    ]
+
+
+def test_reports_staged_and_unstaged_file_mode_changes(tmp_path: Path) -> None:
+    _, manifest, _, _ = _fixture(tmp_path)
+    worker_path = tmp_path / "worker space"
+    _git(worker_path, "config", "core.filemode", "true")
+    source = worker_path / "file.txt"
+    source.chmod(0o755)
+    _git(worker_path, "add", "file.txt")
+    source.chmod(0o644)
+
+    worker = audit_worktrees(manifest)["workers"][0]
+
+    assert worker["working_tree"]["change_details"] == [
+        {
+            "kind": "mode_change",
+            "path": "file.txt",
+            "staged_mode_change": {"from": "100644", "to": "100755"},
+            "unstaged_mode_change": {"from": "100755", "to": "100644"},
+        }
+    ]
+
+
+def test_reports_regular_file_replaced_by_symlink(tmp_path: Path) -> None:
+    _, manifest, _, _ = _fixture(tmp_path)
+    worker_path = tmp_path / "worker space"
+    source = worker_path / "file.txt"
+    source.unlink()
+    try:
+        source.symlink_to("target.txt")
+    except OSError as error:
+        pytest.skip(f"symlinks are not available: {error}")
+    _git(worker_path, "add", "file.txt")
+
+    worker = audit_worktrees(manifest)["workers"][0]
+
+    assert worker["working_tree"]["change_details"] == [
+        {
+            "kind": "file_type_change",
+            "path": "file.txt",
+            "staged_mode_change": {"from": "100644", "to": "120000"},
+        }
+    ]
 
 
 def test_reports_overlapping_worker_paths_from_the_same_base(tmp_path: Path) -> None:
