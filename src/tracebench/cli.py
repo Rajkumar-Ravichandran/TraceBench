@@ -735,6 +735,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     sandbox_conformance_discover.add_argument("report", type=Path)
     sandbox_conformance_discover.add_argument("--json-out", type=Path, required=True)
+    sandbox_conformance_compare = commands.add_parser(
+        "sandbox-conformance-compare",
+        help="compare two sandbox-conformance results and fail on candidate gaps or regressions",
+    )
+    sandbox_conformance_compare.add_argument("--baseline", type=Path, required=True)
+    sandbox_conformance_compare.add_argument("--candidate", type=Path, required=True)
+    sandbox_conformance_compare.add_argument("--json-out", type=Path, required=True)
     harness2_discover = commands.add_parser(
         "harness2-discover-import",
         help="convert portable Harness² harness2.refinement_rollup/v1 JSON into RELAI discover audit",
@@ -3683,6 +3690,68 @@ def main(argv: list[str] | None = None) -> int:
                 "out": str(args.json_out),
             }, sort_keys=True))
             return 0
+
+        if args.command == "sandbox-conformance-compare":
+            from .sandbox_conformance_compare import (
+                compare_sandbox_conformance_results,
+            )
+
+            _validate_output_paths(
+                args.json_out,
+                None,
+                None,
+                {"baseline": args.baseline, "candidate": args.candidate},
+            )
+            from .otel import MAX_INPUT_BYTES
+
+            inputs = {}
+            for name, path in (
+                ("baseline", args.baseline),
+                ("candidate", args.candidate),
+            ):
+                try:
+                    with path.open("rb") as source:
+                        raw_bytes = source.read(MAX_INPUT_BYTES + 1)
+                    if len(raw_bytes) > MAX_INPUT_BYTES:
+                        raise InputError(
+                            f"sandbox-conformance {name} result exceeds "
+                            f"the {MAX_INPUT_BYTES}-byte input limit"
+                        )
+                    inputs[name] = json.loads(
+                        raw_bytes, object_pairs_hook=reject_duplicate_keys
+                    )
+                except (
+                    OSError,
+                    UnicodeError,
+                    json.JSONDecodeError,
+                    DuplicateJSONKeyError,
+                ) as exc:
+                    raise InputError(
+                        f"cannot read sandbox-conformance {name} result {path}: {exc}"
+                    ) from exc
+            comparison = compare_sandbox_conformance_results(
+                inputs["baseline"], inputs["candidate"]
+            )
+            payload = json.dumps(comparison, indent=2, sort_keys=True) + "\n"
+            try:
+                write_atomic(args.json_out, payload)
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(
+                    f"cannot write sandbox-conformance comparison {args.json_out}: {reason}"
+                ) from exc
+            print(
+                json.dumps(
+                    {
+                        "status": "ok",
+                        "gate_status": comparison["gate_status"],
+                        "regressions": len(comparison["regressions"]),
+                        "out": str(args.json_out),
+                    },
+                    sort_keys=True,
+                )
+            )
+            return 0 if comparison["gate_status"] == "pass" else 1
 
         if args.command == "harness2-discover-import":
             from .harness2_discover_import import relai_audit_from_harness2_summary

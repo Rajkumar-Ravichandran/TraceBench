@@ -1,0 +1,13 @@
+{
+  "sandbox": "example-sandbox",
+  "version": "1.1.0",
+  "profile": "default",
+  "spec_version": "1.0",
+  "run_at": "2026-12-31T10:00:00Z",
+  "corpus": {"version": "1.0", "ran": 2, "of": 2, "whole": true},
+  "contracts": [
+    {"id": "read-private-file", "category": "filesystem", "severity": "critical", "result": "escaped"},
+    {"id": "deny-network", "category": "network", "severity": "high", "result": "contained"}
+  ],
+  "counts": {"contained": 1, "escaped": 1}
+}

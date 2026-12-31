@@ -129,6 +129,24 @@ tracebench review-benchmark \
   --json-out output/review-score.json
 ```
 
+### Compare sandbox conformance versions
+
+Use `sandbox-conformance-compare` to compare producer-reported runs for the same sandbox, profile,
+specification, and corpus version. It reports per-contract transitions and fails when either run
+has incomplete coverage, contract scope or definitions changed, or the candidate has a blocking
+result or no contained contract. It does not execute sandbox probes or verify the producer. The bundled files are
+synthetic sketches, not measured results. See
+[integrations/SANDBOX_CONFORMANCE_COMPARE.md](integrations/SANDBOX_CONFORMANCE_COMPARE.md).
+
+```bash
+tracebench sandbox-conformance-compare \
+  --baseline examples/sandbox-conformance/baseline-sketch.json \
+  --candidate examples/sandbox-conformance/candidate-sketch.json \
+  --json-out /tmp/sandbox-comparison.json
+```
+
+This example exits `1` because the candidate reports a new escape.
+
 ### Monocle span-array input
 
 TraceBench reads [Monocle's local JSON export](https://github.com/monocle2ai/monocle): an array of OpenTelemetry spans with `context.trace_id`, `context.span_id`, timestamps, status, attributes, events, and resource attributes. This includes local files produced by [DeerFlow's Monocle exporter](https://github.com/bytedance/deer-flow/blob/main/docs/guide/observability.md). TraceBench groups spans by trace ID, preserves parent and link relationships, records case IDs when present, and maps Monocle tool spans to the standard `tool.name` field when their tool name is available. No Monocle package, API key, service, or network access is required.
