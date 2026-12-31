@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 
+- Added optional review axes to the source-review benchmark. Reports score each axis separately and prevent findings on one axis from matching defects on another; omitted axes use the `general` default. Mobile HTML reports keep wide tables in keyboard-accessible scroll regions.
 - Added an offline OTLP report for current OpenTelemetry GenAI token counters and histograms. It keeps points separate, limits copied attributes, and reports legacy metric presence without guessing its meaning.
 - Validate OTLP metric type and aggregation temporality, and retain histogram temporality in each data point.
 - Added an explicit opt-in to include up to 25 case references per recurring failure pattern in local triage reports. Default reports remain aggregate-only; long and over-limit references are counted as omitted.

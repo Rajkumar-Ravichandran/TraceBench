@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "benchmark_id": "two-axis-review-fixture-v1",
+  "runs": [
+    {
+      "id": "two-axis-run-1",
+      "reviewer": "synthetic-reviewer",
+      "reviewed_files": ["src/discount.py"],
+      "findings": [
+        {
+          "id": "standards-hit",
+          "file": "src/discount.py",
+          "start_line": 1,
+          "end_line": 1,
+          "category": "type-safety",
+          "axis": "standards",
+          "summary": "The public function has no type annotations.",
+          "evidence": [{ "line": 1, "quote": "def apply_discount(total, rate):" }]
+        },
+        {
+          "id": "wrong-axis-finding",
+          "file": "src/discount.py",
+          "start_line": 2,
+          "end_line": 2,
+          "category": "boundary",
+          "axis": "standards",
+          "summary": "The rate check cannot reject values outside the valid range.",
+          "evidence": [{ "line": 2, "quote": "rate < 0 and rate > 1" }]
+        },
+        {
+          "id": "spec-hit",
+          "file": "src/discount.py",
+          "start_line": 2,
+          "end_line": 2,
+          "category": "boundary",
+          "axis": "spec",
+          "summary": "The rate check cannot reject values outside the valid range.",
+          "evidence": [{ "line": 2, "quote": "rate < 0 and rate > 1" }]
+        }
+      ]
+    }
+  ]
+}

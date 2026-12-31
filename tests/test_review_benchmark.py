@@ -28,6 +28,7 @@ class ReviewBenchmarkTests(unittest.TestCase):
     def test_example_scores_detection_false_positives_evidence_and_stability(self):
         report = evaluate_review_benchmark(self.benchmark, self.results)
         first = report["runs"][0]
+        self.assertEqual(first["axes"]["general"]["true_positives"], 2)
         self.assertEqual(first["metrics"]["true_positives"], 2)
         self.assertEqual(first["metrics"]["false_positives"], 1)
         self.assertEqual(first["metrics"]["false_negatives"], 1)
@@ -41,6 +42,106 @@ class ReviewBenchmarkTests(unittest.TestCase):
         self.assertEqual(first["metrics"]["benchmark_file_count"], 3)
         self.assertEqual(first["metrics"]["reviewed_file_coverage"], 2 / 3)
         self.assertAlmostEqual(alpha["mean"]["reviewed_file_coverage"], 5 / 6)
+
+    def test_review_axes_score_standards_and_spec_separately(self):
+        benchmark = load_review_benchmark(EXAMPLES / "axis-benchmark.json")
+        results = load_review_results(EXAMPLES / "axis-results.json", benchmark)
+
+        report = evaluate_review_benchmark(benchmark, results)
+
+        run = report["runs"][0]
+        self.assertEqual(run["metrics"]["true_positives"], 2)
+        self.assertEqual(run["metrics"]["false_positives"], 1)
+        self.assertEqual(run["metrics"]["false_negatives"], 0)
+        self.assertEqual(
+            run["axes"]["standards"],
+            {
+                "findings": 2,
+                "defects": 1,
+                "true_positives": 1,
+                "false_positives": 1,
+                "false_negatives": 0,
+                "precision": 0.5,
+                "recall": 1.0,
+                "f1": 2 / 3,
+                "evidence_valid_count": 1,
+                "evidence_valid_rate": 1.0,
+            },
+        )
+        self.assertEqual(run["axes"]["spec"]["precision"], 1.0)
+        self.assertEqual(run["axes"]["spec"]["recall"], 1.0)
+        reviewer = report["reviewers"][0]
+        self.assertEqual(reviewer["mean_by_axis"]["standards"]["precision"], 0.5)
+        self.assertEqual(reviewer["mean_by_axis"]["spec"]["f1"], 1.0)
+        rendered = render_review_benchmark_html(report)
+        self.assertIn("Run results by review axis", rendered)
+        self.assertIn("standards", rendered)
+        self.assertIn("spec", rendered)
+
+    def test_missing_axis_keeps_legacy_general_matching(self):
+        self.assertTrue(all(item["axis"] == "general" for item in self.benchmark["defects"]))
+        self.assertTrue(
+            all(
+                finding["axis"] == "general"
+                for run in self.results["runs"]
+                for finding in run["findings"]
+            )
+        )
+
+    def test_axis_without_labelled_defects_has_no_recall_or_f1(self):
+        run = {
+            "id": "unlabelled-axis",
+            "reviewer": "r",
+            "findings": [{
+                "id": "architecture-finding",
+                "file": "src/pricing.py",
+                "start_line": 2,
+                "end_line": 2,
+                "category": "boundary",
+                "axis": "architecture",
+                "summary": "An unlabelled axis finding.",
+                "evidence": [],
+            }],
+        }
+        axis = evaluate_review_benchmark(
+            self.benchmark, {"benchmark_id": self.benchmark["id"], "runs": [run]}
+        )["runs"][0]["axes"]["architecture"]
+
+        self.assertEqual(axis["false_positives"], 1)
+        self.assertIsNone(axis["recall"])
+        self.assertIsNone(axis["f1"])
+
+    def test_benchmark_rejects_too_many_axes(self):
+        data = json.loads((EXAMPLES / "axis-benchmark.json").read_text(encoding="utf-8"))
+        first = data["defects"][0]
+        data["defects"] = [
+            {**first, "id": f"defect-{index}", "axis": f"axis-{index}"}
+            for index in range(51)
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "benchmark.json"
+            path.write_text(json.dumps(data), encoding="utf-8")
+            with self.assertRaisesRegex(InputError, "at most 50 axes"):
+                load_review_benchmark(path)
+
+    def test_review_axis_must_be_a_non_empty_string(self):
+        data = json.loads((EXAMPLES / "axis-benchmark.json").read_text(encoding="utf-8"))
+        data["defects"][0]["axis"] = " "
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "benchmark.json"
+            path.write_text(json.dumps(data), encoding="utf-8")
+            with self.assertRaisesRegex(InputError, "defect 1 axis"):
+                load_review_benchmark(path)
+
+    def test_review_axis_uses_a_bounded_identifier(self):
+        for axis in ("space separated", "x" * 65, "_private"):
+            data = json.loads((EXAMPLES / "axis-benchmark.json").read_text(encoding="utf-8"))
+            data["defects"][0]["axis"] = axis
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "benchmark.json"
+                path.write_text(json.dumps(data), encoding="utf-8")
+                with self.assertRaises(InputError):
+                    load_review_benchmark(path)
 
     def test_missing_file_coverage_is_unknown_not_zero(self):
         run = {"id": "legacy", "reviewer": "r", "findings": []}
@@ -366,6 +467,17 @@ class ReviewBenchmarkTests(unittest.TestCase):
         self.assertNotIn("<script>alert(1)</script>", rendered)
         self.assertNotIn("rate &lt; 0 and rate &gt; 1", rendered)
         self.assertNotIn("src/pricing.py", rendered)
+
+    def test_html_tables_use_keyboard_reachable_horizontal_scroll_regions(self):
+        rendered = render_review_benchmark_html(
+            evaluate_review_benchmark(self.benchmark, self.results)
+        )
+
+        self.assertEqual(rendered.count('class="table-scroll"'), 3)
+        self.assertEqual(rendered.count('class="scroll-hint"'), 3)
+        self.assertEqual(rendered.count('role="region"'), 3)
+        self.assertEqual(rendered.count('tabindex="0"'), 3)
+        self.assertIn("overflow-x:auto", rendered)
 
     def test_cli_writes_json_and_html_reports(self):
         with tempfile.TemporaryDirectory() as directory:

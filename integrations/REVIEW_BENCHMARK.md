@@ -12,26 +12,40 @@
 
 ## Input contract
 
-The benchmark JSON uses `schema_version: 1`, a unique `id`, and a `files` array. Each file has a repository-relative POSIX path, its complete text, and one or more 1-based `changed_ranges`. The `defects` array has unique IDs, a file path, an affected line range, a category, and the line numbers that provide direct evidence. Every defect must overlap a declared changed range.
+The benchmark JSON uses `schema_version: 1`, a unique `id`, and a `files` array. Each file has a repository-relative POSIX path, its complete text, and one or more 1-based `changed_ranges`. The `defects` array has unique IDs, a file path, an affected line range, a category, and the line numbers that provide direct evidence. Every defect must overlap a declared changed range. A defect can have an `axis`, such as `standards` or `spec`; omitted axes use `general`.
 
-The results JSON uses `schema_version: 1`, the matching `benchmark_id`, and a `runs` array. Each run has a unique ID, a reviewer label, and findings. Each finding has a unique run-local ID, file path, category, 1-based line range, a short claim summary, and optional evidence entries. An evidence entry has a 1-based source line and a quoted substring. A run can include `reviewed_files`, a list of benchmark file paths that the reviewer reports it inspected, or `reported_files_reviewed`, a count reported by a tool. The list can be empty. Unknown and duplicate paths are rejected. If neither field is present, coverage is unknown. A reported count does not prove which files the reviewer inspected.
+The results JSON uses `schema_version: 1`, the matching `benchmark_id`, and a `runs` array. Each run has a unique ID, a reviewer label, and findings. Each finding has a unique run-local ID, file path, category, 1-based line range, a short claim summary, and optional evidence entries. An evidence entry has a 1-based source line and a quoted substring. Findings can include the same `axis` values as defects. Axis labels are case-insensitive, 1 to 64 characters, and use a letter followed by letters, digits, periods, underscores, or hyphens. A run can include `reviewed_files`, a list of benchmark file paths that the reviewer reports it inspected, or `reported_files_reviewed`, a count reported by a tool. The list can be empty. Unknown and duplicate paths are rejected. If neither field is present, coverage is unknown. A reported count does not prove which files the reviewer inspected.
 
-`tracebench review-import-ocr` converts one complete Open Code Review JSON report. It rejects reports with incomplete status, a review-budget overrun, failed file coverage, or failed code-comment tools. The import preserves findings, line locations, category, and the reported file count. It does not infer categories, evidence quotes, or severity. Missing categories become `uncategorized`, which do not match labelled defect categories unless the benchmark uses that category. Open Code Review JSON has no required evidence-quote field, so imported matches do not receive evidence-valid credit.
+`tracebench review-import-ocr` converts one complete Open Code Review JSON report. It rejects reports with incomplete status, a review-budget overrun, failed file coverage, or failed code-comment tools. The import preserves findings, line locations, category, and the reported file count. It does not infer categories, axes, evidence quotes, or severity. Imported findings use the `general` axis. Missing categories become `uncategorized`, which do not match labelled defect categories unless the benchmark uses that category. Open Code Review JSON has no required evidence-quote field, so imported matches do not receive evidence-valid credit.
 
 See [`../examples/review-quality/benchmark.json`](../examples/review-quality/benchmark.json) and [`../examples/review-quality/results.json`](../examples/review-quality/results.json) for complete examples.
 
+Run the two-axis fixture locally:
+
+```bash
+tracebench review-benchmark \
+  examples/review-quality/axis-benchmark.json \
+  examples/review-quality/axis-results.json \
+  --json-out output/review-axes.json \
+  --html-out output/review-axes.html
+```
+
 ## Metric definitions
 
-- **True positive** means one finding matches one defect by exact file path, case-insensitive category, and overlapping line ranges.
-- **False positive** means a finding has no unmatched defect with a matching file, category, and line range. Duplicate findings do not increase true positives.
+- **True positive** means one finding matches one defect by exact file path, case-insensitive category and axis, and overlapping line ranges.
+- **False positive** means a finding has no unmatched defect with a matching file, category, axis, and line range. Duplicate findings do not increase true positives.
 - **False negative** means a labelled defect has no matched finding.
 - **Precision, recall, and F1** use these one-to-one matches. Empty findings produce zero precision and F1. A non-empty labelled defect set is required.
 - **Evidence valid** means a matched finding includes at least one quote that occurs on one of that defect's labelled evidence lines.
-- **Finding stability** is mean pairwise Jaccard similarity over normalized file, category, line-range, and claim-summary signatures for runs by the same reviewer. The report stores a one-way summary fingerprint for this calculation and does not expose claim text.
+- **Finding stability** is mean pairwise Jaccard similarity over normalized file, category, axis, line-range, and claim-summary signatures for runs by the same reviewer. The report stores a one-way summary fingerprint for this calculation and does not expose claim text.
 - **Defect stability** is mean pairwise Jaccard similarity over the sets of detected defect IDs for runs by the same reviewer.
 - **Reported file coverage** is the number of paths in `reviewed_files`, or the tool-reported file count in `reported_files_reviewed`, divided by the number of benchmark files. This value is self-reported. It does not prove that the reviewer read or correctly analyzed those files. Missing coverage data stays unknown and does not count as zero.
 
 The matching and stability rules are deterministic. Run order and finding order do not change the output. The report contains scores and match IDs. It does not include source contents or evidence quotes.
+
+The JSON report includes overall metrics and a separate metric group for each axis found in the benchmark or run. Findings with an axis that has no labelled defects count as false positives on that axis; recall and F1 are `null` because that axis has no labelled defect denominator. Reviewer means are also grouped by axis. This keeps standards and specification checks visible as separate results.
+
+To keep report size bounded, each benchmark and each run can use at most 50 distinct axes.
 
 ## Limits
 
