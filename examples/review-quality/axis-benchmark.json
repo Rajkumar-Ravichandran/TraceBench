@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "two-axis-review-fixture-v1",
+  "files": [
+    {
+      "path": "src/discount.py",
+      "content": "def apply_discount(total, rate):\n    if rate < 0 and rate > 1:\n        return total * (1 - rate)\n",
+      "changed_ranges": [{ "start_line": 1, "end_line": 3 }]
+    }
+  ],
+  "defects": [
+    {
+      "id": "typed-interface-standard",
+      "file": "src/discount.py",
+      "start_line": 1,
+      "end_line": 1,
+      "category": "type-safety",
+      "axis": "standards",
+      "evidence_lines": [1]
+    },
+    {
+      "id": "valid-rate-specification",
+      "file": "src/discount.py",
+      "start_line": 2,
+      "end_line": 2,
+      "category": "boundary",
+      "axis": "spec",
+      "evidence_lines": [2]
+    }
+  ]
+}

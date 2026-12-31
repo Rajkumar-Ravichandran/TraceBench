@@ -6,6 +6,7 @@ import hashlib
 import heapq
 import html
 import json
+import re
 from itertools import combinations
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -22,6 +23,7 @@ from .privacy import redact
 
 MAX_FILES = 500
 MAX_DEFECTS = 500
+MAX_REVIEW_AXES = 50
 MAX_RUNS = 200
 MAX_FINDINGS_PER_RUN = 1_000
 MAX_MATCH_COMPARISONS = 2_000_000
@@ -29,6 +31,7 @@ MAX_MATCH_COMPARISONS_PER_RUN = 100_000
 MAX_FINDING_SUMMARY_BYTES = 4 * 1024
 MAX_ID_BYTES = 512
 MAX_TEXT_BYTES = 10 * 1024 * 1024
+_AXIS_PATTERN = re.compile(r"^[a-z][a-z0-9._-]{0,63}$")
 
 
 def _read_json(path: str | Path, label: str) -> dict[str, Any]:
@@ -62,6 +65,15 @@ def _text(value: Any, field: str, *, max_bytes: int = MAX_ID_BYTES) -> str:
     if size > max_bytes:
         raise InputError(f"{field} exceeds {max_bytes} bytes")
     return value
+
+
+def _axis(value: Any, field: str) -> str:
+    axis = _text(value, field, max_bytes=64).casefold()
+    if not _AXIS_PATTERN.fullmatch(axis):
+        raise InputError(
+            f"{field} must be a short identifier with letters, digits, '.', '_' or '-'."
+        )
+    return axis
 
 
 def _line_range(item: dict[str, Any], field: str, line_count: int) -> tuple[int, int]:
@@ -147,6 +159,7 @@ def load_review_benchmark(path: str | Path) -> dict[str, Any]:
                    for changed_start, changed_end in source_by_path[file_path]["changed_ranges"]):
             raise InputError(f"{field} must overlap a declared changed range")
         category = _text(defect.get("category"), f"{field} category").casefold()
+        axis = _axis(defect.get("axis", "general"), f"{field} axis")
         evidence_lines = defect.get("evidence_lines")
         if (not isinstance(evidence_lines, list) or not evidence_lines
                 or any(type(line) is not int or not start <= line <= end for line in evidence_lines)
@@ -159,9 +172,12 @@ def load_review_benchmark(path: str | Path) -> dict[str, Any]:
             "start_line": start,
             "end_line": end,
             "category": category,
+            "axis": axis,
             "evidence_lines": sorted(evidence_lines),
         })
     normalized_defects.sort(key=lambda item: item["id"])
+    if len({item["axis"] for item in normalized_defects}) > MAX_REVIEW_AXES:
+        raise InputError(f"review benchmark may use at most {MAX_REVIEW_AXES} axes")
     return {
         "schema_version": 1,
         "id": benchmark_id,
@@ -242,6 +258,7 @@ def _validate_review_results_object(
                 raise InputError(f"{finding_field} refers to unknown file {file_path!r}")
             start, end = _line_range(finding, finding_field, len(benchmark["files"][file_path]["lines"]))
             category = _text(finding.get("category"), f"{finding_field} category").casefold()
+            axis = _axis(finding.get("axis", "general"), f"{finding_field} axis")
             summary = _text(
                 finding.get("summary"),
                 f"{finding_field} summary",
@@ -267,9 +284,12 @@ def _validate_review_results_object(
                 "start_line": start,
                 "end_line": end,
                 "category": category,
+                "axis": axis,
                 "summary": summary,
                 "evidence": normalized_evidence,
             })
+        if len({item["axis"] for item in normalized_findings}) > MAX_REVIEW_AXES:
+            raise InputError(f"{field} may use at most {MAX_REVIEW_AXES} axes")
         if normalized_reviewed_files is not None:
             reported_finding_files = {finding["file"] for finding in normalized_findings}
             unreported_files = sorted(reported_finding_files - set(normalized_reviewed_files))
@@ -387,8 +407,17 @@ def import_open_code_review_report(
     return _validate_review_results_object(results, benchmark)
 
 
+def _review_axis(item: dict[str, Any]) -> str:
+    """Keep direct callers compatible with result objects created before axis support."""
+    return item.get("axis", "general")
+
+
 def _overlap(first: dict[str, Any], second: dict[str, Any]) -> int:
-    if first["file"] != second["file"] or first["category"] != second["category"]:
+    if (
+        first["file"] != second["file"]
+        or first["category"] != second["category"]
+        or _review_axis(first) != _review_axis(second)
+    ):
         return 0
     return max(0, min(first["end_line"], second["end_line"])
                - max(first["start_line"], second["start_line"]) + 1)
@@ -513,6 +542,52 @@ def _score_run(run: dict[str, Any], benchmark: dict[str, Any]) -> dict[str, Any]
     recall = true_positives / len(defects)
     f1 = (2 * precision * recall / (precision + recall)) if precision + recall else 0.0
     evidence_valid = sum(item["evidence_valid"] for item in matches)
+    axes: dict[str, dict[str, Any]] = {}
+    axis_names = sorted(
+        {_review_axis(item) for item in findings} | {_review_axis(item) for item in defects}
+    )
+    for axis in axis_names:
+        axis_findings = [item for item in findings if _review_axis(item) == axis]
+        axis_defects = [item for item in defects if _review_axis(item) == axis]
+        axis_matching = _maximum_matching(axis_findings, axis_defects, benchmark)
+        axis_true_positives = len(axis_matching)
+        axis_false_positives = len(axis_findings) - axis_true_positives
+        axis_false_negatives = len(axis_defects) - axis_true_positives
+        axis_precision = (
+            axis_true_positives / len(axis_findings) if axis_findings else 0.0
+        )
+        axis_recall = (
+            axis_true_positives / len(axis_defects) if axis_defects else None
+        )
+        axis_f1 = (
+            None
+            if axis_recall is None
+            else (
+                2 * axis_precision * axis_recall / (axis_precision + axis_recall)
+                if axis_precision + axis_recall
+                else 0.0
+            )
+        )
+        axis_evidence_valid = sum(
+            _evidence_is_valid(axis_findings[finding_index], axis_defects[defect_index], benchmark)
+            for finding_index, defect_index in axis_matching.items()
+        )
+        axes[axis] = {
+            "findings": len(axis_findings),
+            "defects": len(axis_defects),
+            "true_positives": axis_true_positives,
+            "false_positives": axis_false_positives,
+            "false_negatives": axis_false_negatives,
+            "precision": axis_precision,
+            "recall": axis_recall,
+            "f1": axis_f1,
+            "evidence_valid_count": axis_evidence_valid,
+            "evidence_valid_rate": (
+                axis_evidence_valid / axis_true_positives
+                if axis_true_positives
+                else None
+            ),
+        }
     reviewed_files = run.get("reviewed_files")
     reported_file_count = (
         len(reviewed_files)
@@ -523,7 +598,7 @@ def _score_run(run: dict[str, Any], benchmark: dict[str, Any]) -> dict[str, Any]
     matched_defect_ids = {item["defect_id"] for item in matches}
     signatures = sorted({
         (
-            item["file"], item["category"], item["start_line"], item["end_line"],
+            item["file"], item["category"], _review_axis(item), item["start_line"], item["end_line"],
             hashlib.sha256(" ".join(item["summary"].casefold().split()).encode("utf-8")).hexdigest(),
         )
         for item in findings
@@ -551,6 +626,7 @@ def _score_run(run: dict[str, Any], benchmark: dict[str, Any]) -> dict[str, Any]
             ),
         },
         "matches": matches,
+        "axes": axes,
         "detected_defect_ids": sorted(item["defect_id"] for item in matches),
         "false_positive_finding_ids": sorted(
             finding["id"] for finding in findings if finding["id"] not in matched_finding_ids
@@ -575,6 +651,11 @@ def evaluate_review_benchmark(benchmark: dict[str, Any], results: dict[str, Any]
         **benchmark,
         "defects": sorted(benchmark["defects"], key=lambda defect: defect["id"]),
     }
+    if len({_review_axis(item) for item in benchmark["defects"]}) > MAX_REVIEW_AXES:
+        raise InputError(f"review benchmark may use at most {MAX_REVIEW_AXES} axes")
+    for run in results["runs"]:
+        if len({_review_axis(item) for item in run["findings"]}) > MAX_REVIEW_AXES:
+            raise InputError(f"review run {run['id']!r} may use at most {MAX_REVIEW_AXES} axes")
     total_comparisons = sum(len(run["findings"]) for run in results["runs"]) * len(benchmark["defects"])
     if total_comparisons > MAX_MATCH_COMPARISONS:
         raise InputError(
@@ -605,6 +686,9 @@ def evaluate_review_benchmark(benchmark: dict[str, Any], results: dict[str, Any]
             "precision", "recall", "f1", "false_positives", "evidence_valid_rate",
             "reviewed_file_coverage",
         )
+        axis_names = sorted(
+            {axis for item in reviewer_runs for axis in item["axes"]}
+        )
         reviewers.append({
             "reviewer": reviewer,
             "run_count": len(reviewer_runs),
@@ -614,6 +698,21 @@ def evaluate_review_benchmark(benchmark: dict[str, Any], results: dict[str, Any]
                        / sum(run["metrics"][name] is not None for run in reviewer_runs)
                        if any(run["metrics"][name] is not None for run in reviewer_runs) else None)
                 for name in metric_names
+            },
+            "mean_by_axis": {
+                axis: {
+                    name: (
+                        sum(item["axes"][axis][name] for item in reviewer_runs
+                            if axis in item["axes"] and item["axes"][axis][name] is not None)
+                        / sum(1 for item in reviewer_runs
+                              if axis in item["axes"] and item["axes"][axis][name] is not None)
+                        if any(axis in item["axes"] and item["axes"][axis][name] is not None
+                               for item in reviewer_runs)
+                        else None
+                    )
+                    for name in ("precision", "recall", "f1", "false_positives", "evidence_valid_rate")
+                }
+                for axis in axis_names
             },
             "stability": {
                 "pairs": len(pairs),
@@ -627,7 +726,7 @@ def evaluate_review_benchmark(benchmark: dict[str, Any], results: dict[str, Any]
         "benchmark_id": benchmark["id"],
         "scope": "deterministic scoring on the declared source-diff fixtures; not a measure of general review quality",
         "definition": {
-            "match": "same file and category with overlapping 1-based line ranges",
+            "match": "same file, category, and review axis with overlapping 1-based line ranges",
             "evidence_valid": "at least one cited quote matches the source at a labelled evidence line",
             "reviewed_file_coverage": "self-reported reviewed file count divided by benchmark file count; null when not reported",
             "stability": "mean pairwise Jaccard similarity across repeated runs by reviewer",
@@ -642,6 +741,7 @@ def render_review_benchmark_html(report: dict[str, Any]) -> str:
     """Render a standalone, escaped HTML report without source or finding text."""
     safe = redact(report)
     cards = []
+    axis_rows = []
     rows = []
     for reviewer in safe["reviewers"]:
         mean = reviewer["mean"]
@@ -657,6 +757,15 @@ def render_review_benchmark_html(report: dict[str, Any]) -> str:
         )
     for run in safe["runs"]:
         metric = run["metrics"]
+        for axis, axis_metric in run.get("axes", {}).items():
+            axis_rows.append(
+                "<tr>" + "".join(f"<td>{html.escape(str(value))}</td>" for value in (
+                    run["reviewer"], run["id"], axis, axis_metric["true_positives"],
+                    axis_metric["false_positives"], axis_metric["false_negatives"],
+                    _percent(axis_metric["precision"]), _percent(axis_metric["recall"]),
+                    _percent(axis_metric["f1"]), _percent(axis_metric["evidence_valid_rate"]),
+                )) + "</tr>"
+            )
         rows.append(
             "<tr>" + "".join(f"<td>{html.escape(str(value))}</td>" for value in (
                 run["reviewer"], run["id"], metric["true_positives"], metric["false_positives"],
@@ -674,16 +783,19 @@ def render_review_benchmark_html(report: dict[str, Any]) -> str:
         "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\">",
         '<meta name="viewport" content="width=device-width,initial-scale=1">',
         "<title>TraceBench review benchmark</title>",
-        "<style>body{font:16px/1.5 system-ui,sans-serif;max-width:1100px;margin:2rem auto;padding:0 1rem;color:#18212f}h1{font-size:1.8rem}p{max-width:75ch;color:#465365}table{border-collapse:collapse;width:100%;margin:1rem 0 2rem}th,td{border:1px solid #cbd5e1;padding:.55rem;text-align:left}th{background:#eff6ff}caption{text-align:left;font-weight:700;padding:.5rem 0}</style>",
+        "<style>body{font:16px/1.5 system-ui,sans-serif;max-width:1100px;margin:2rem auto;padding:0 1rem;color:#18212f}h1{font-size:1.8rem}p{max-width:75ch;color:#465365}.table-scroll{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:1rem 0 2rem}.table-scroll:focus-visible{outline:2px solid #2563eb;outline-offset:2px}.scroll-hint{display:none}table{border-collapse:collapse;width:100%;margin:0}th,td{border:1px solid #cbd5e1;padding:.55rem;text-align:left}th{background:#eff6ff}caption{text-align:left;font-weight:700;padding:.5rem 0}@media(max-width:640px){.scroll-hint{display:block;margin:.35rem 0;color:#465365;font-size:.8rem}}</style>",
         "<body><h1>Review benchmark</h1><p>",
         html.escape(safe["scope"]),
         "</p><p>Benchmark: <code>", html.escape(safe["benchmark_id"]), "</code></p>",
-        "<table><caption>Reviewer means and repeated-run stability</caption>",
+        '<div class="table-scroll" role="region" aria-label="Reviewer means and repeated-run stability table" tabindex="0"><p class="scroll-hint">Scroll sideways to see all columns.</p><table><caption>Reviewer means and repeated-run stability</caption>',
         "<thead><tr><th>Reviewer</th><th>Runs</th><th>Precision</th><th>Recall</th><th>F1</th><th>Evidence valid</th><th>Reported file coverage</th><th>Finding stability</th><th>Defect stability</th></tr></thead><tbody>",
         "".join(cards),
-        "</tbody></table><table><caption>Run results</caption>",
+        '</tbody></table></div><div class="table-scroll" role="region" aria-label="Run results by review axis table" tabindex="0"><p class="scroll-hint">Scroll sideways to see all columns.</p><table><caption>Run results by review axis</caption>',
+        "<thead><tr><th>Reviewer</th><th>Run</th><th>Axis</th><th>Detected</th><th>False positives</th><th>Missed</th><th>Precision</th><th>Recall</th><th>F1</th><th>Evidence valid</th></tr></thead><tbody>",
+        "".join(axis_rows),
+        '</tbody></table></div><div class="table-scroll" role="region" aria-label="Run results table" tabindex="0"><p class="scroll-hint">Scroll sideways to see all columns.</p><table><caption>Run results</caption>',
         "<thead><tr><th>Reviewer</th><th>Run</th><th>Detected</th><th>False positives</th><th>Missed</th><th>Evidence valid</th><th>Files reported reviewed</th><th>False-positive findings</th><th>Missed defects</th></tr></thead><tbody>",
-        "".join(rows), "</tbody></table></body></html>\n",
+        "".join(rows), "</tbody></table></div></body></html>\n",
     ])
 
 
