@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "pi-telemetry-local-demo",
+  "cases": [
+    {
+      "id": "pi-sdk-demo",
+      "assertions": [
+        {
+          "id": "parent-links-valid",
+          "type": "no_orphan_spans"
+        }
+      ]
+    }
+  ]
+}

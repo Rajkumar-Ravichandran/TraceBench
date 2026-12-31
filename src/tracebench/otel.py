@@ -39,6 +39,7 @@ class Span:
     links: tuple[dict[str, Any], ...] = ()
     resource_schema_url: str | None = None
     scope_schema_url: str | None = None
+    schema_redact_keys: tuple[str, ...] = ()
 
     @property
     def tool_name(self) -> str | None:
@@ -54,28 +55,29 @@ class Span:
         return None
 
     def evidence(self, redact_keys: tuple[str, ...] = ()) -> dict[str, Any]:
+        effective_redact_keys = tuple(dict.fromkeys((*redact_keys, *self.schema_redact_keys)))
         evidence = {
             "trace_id": self.trace_id,
             "span_id": self.span_id,
             "parent_span_id": self.parent_span_id,
-            "name": redact(self.name, key="span.name", redact_keys=redact_keys),
-            "tool_name": redact(self.tool_name, key="tool.name", redact_keys=redact_keys),
+            "name": redact(self.name, key="span.name", redact_keys=effective_redact_keys),
+            "tool_name": redact(self.tool_name, key="tool.name", redact_keys=effective_redact_keys),
             "start_ns": self.start_ns,
             "end_ns": self.end_ns,
             "status": self.status,
-            "attributes": redact(self.attributes, redact_keys=redact_keys),
-            "resource": redact(self.resource, redact_keys=redact_keys),
-            "instrumentation_scope": redact(self.instrumentation_scope, redact_keys=redact_keys),
-            "events": redact(list(self.events), redact_keys=redact_keys),
-            "links": redact(list(self.links), redact_keys=redact_keys),
+            "attributes": redact(self.attributes, redact_keys=effective_redact_keys),
+            "resource": redact(self.resource, redact_keys=effective_redact_keys),
+            "instrumentation_scope": redact(self.instrumentation_scope, redact_keys=effective_redact_keys),
+            "events": redact(list(self.events), redact_keys=effective_redact_keys),
+            "links": redact(list(self.links), redact_keys=effective_redact_keys),
         }
         if self.resource_schema_url is not None:
             evidence["resource_schema_url"] = redact(
-                self.resource_schema_url, key="schema_url", redact_keys=redact_keys
+                self.resource_schema_url, key="schema_url", redact_keys=effective_redact_keys
             )
         if self.scope_schema_url is not None:
             evidence["scope_schema_url"] = redact(
-                self.scope_schema_url, key="schema_url", redact_keys=redact_keys
+                self.scope_schema_url, key="schema_url", redact_keys=effective_redact_keys
             )
         return evidence
 
@@ -354,7 +356,7 @@ def load_otlp(path: str | Path) -> list[Trace]:
 
 
 def load_trace_file(path: str | Path) -> list[Trace]:
-    """Read OTLP JSON, Monocle spans, MLflow, ATIF v2, or AG-UI exports."""
+    """Read OTLP JSON, Monocle spans, MLflow, ATIF v2, AG-UI, or Pi telemetry."""
     source = Path(path)
     try:
         with source.open(encoding="utf-8") as stream:
@@ -374,6 +376,21 @@ def load_trace_file(path: str | Path) -> list[Trace]:
         header = json.loads(line) if line and line != "[DONE]" else None
     except json.JSONDecodeError:
         header = None
+    if header is None and first_line.lstrip().startswith("{"):
+        # Versioned interchange envelopes can use ordinary multi-line JSON.
+        # Parse only this fallback path; line-oriented formats use the fast path.
+        try:
+            candidate = json.loads(source.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError, RecursionError):
+            candidate = None
+        if isinstance(candidate, dict):
+            header = candidate
+    if isinstance(header, dict) and isinstance(header.get("format"), str) and header["format"].startswith(
+        "tracebench.pi-telemetry/"
+    ):
+        from .pi_telemetry import load_pi_telemetry
+
+        return load_pi_telemetry(source)
     if isinstance(header, dict) and header.get("type") == "meta":
         meta = header.get("meta")
         if isinstance(meta, dict) and meta.get("document_type") == "events":
