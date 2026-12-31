@@ -1112,6 +1112,30 @@ def _score_assertion(
             matches = _tools(trace, tool)
             if not matches:
                 return result(assertion, "not_evaluable", f"tool {tool!r} is absent; ordering cannot be checked", sequence)
+            if trace.source_format == "deepseek-harness-session":
+                previous_end = sequence[-1].attributes.get("dsh.result_seq") if sequence else None
+                if sequence and type(previous_end) is not int:
+                    return result(
+                        assertion,
+                        "not_evaluable",
+                        "an earlier tool call has no recorded result boundary",
+                        sequence,
+                    )
+                available = [
+                    span for span in matches
+                    if span not in sequence
+                    and type(span.attributes.get("dsh.call_seq")) is int
+                    and (not sequence or span.attributes["dsh.call_seq"] > previous_end)
+                ]
+                if not available:
+                    return result(
+                        assertion,
+                        "not_evaluable",
+                        "session event sequence does not establish non-overlapping tool order",
+                        sequence,
+                    )
+                sequence.append(min(available, key=lambda span: span.attributes["dsh.call_seq"]))
+                continue
             if trace.source_format == "ag-ui-v1":
                 previous_end = (
                     sequence[-1].attributes.get("tracebench.agui.event_order_end")

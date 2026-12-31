@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "id": "deepseek-harness-demo",
+  "cases": [
+    {
+      "id": "synthetic-session-001",
+      "assertions": [
+        { "id": "search-ran", "type": "required_tool", "tool": "inventory.search" },
+        { "id": "no-recorded-tool-errors", "type": "no_tool_errors" }
+      ]
+    }
+  ]
+}
