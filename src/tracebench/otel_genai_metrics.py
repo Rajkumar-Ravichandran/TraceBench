@@ -19,17 +19,22 @@ COUNTERS = frozenset({
     "gen_ai.client.inference.usage.cache_write.input_tokens",
     "gen_ai.client.inference.usage.reasoning.output_tokens",
 })
+AGENT_CALL_METRIC_UNITS = {
+    "gen_ai.invoke_agent.inference_calls": "{inference_call}",
+    "gen_ai.invoke_agent.tool_calls": "{tool_call}",
+}
 HISTOGRAMS = frozenset({
     "gen_ai.client.inference.operation.input_tokens",
     "gen_ai.client.inference.operation.output_tokens",
     "gen_ai.client.embeddings.operation.input_tokens",
-})
+}) | frozenset(AGENT_CALL_METRIC_UNITS)
 LEGACY_METRIC = "gen_ai.client.token.usage"
 SAFE_ATTRIBUTES = frozenset({
     "gen_ai.operation.name",
     "gen_ai.provider.name",
     "gen_ai.request.model",
     "gen_ai.response.model",
+    "gen_ai.agent.name",
     "gen_ai.token.modality",
     "error.type",
 })
@@ -66,7 +71,7 @@ def _safe_attributes(raw: Any) -> dict[str, Any]:
     }
 
 
-def summarize_genai_token_metrics(path: str | Path) -> dict[str, Any]:
+def summarize_genai_metrics(path: str | Path) -> dict[str, Any]:
     """Return validated metric points; do not aggregate or join them to traces."""
     raw = _read(path)
     resources = raw.get("resourceMetrics")
@@ -101,6 +106,12 @@ def summarize_genai_token_metrics(path: str | Path) -> dict[str, Any]:
                     continue
                 recognized_count += 1
                 is_counter = name in COUNTERS
+                unit = metric.get("unit")
+                if unit is not None and not isinstance(unit, str):
+                    raise InputError(f"{name} unit must be a string")
+                expected_unit = AGENT_CALL_METRIC_UNITS.get(name)
+                if expected_unit is not None and unit != expected_unit:
+                    raise InputError(f"{name} unit must be {expected_unit}")
                 data_key = "sum" if is_counter else "histogram"
                 payload = metric.get(data_key)
                 metric_data_fields = (
@@ -121,16 +132,23 @@ def summarize_genai_token_metrics(path: str | Path) -> dict[str, Any]:
                 for point in data_points:
                     if not isinstance(point, dict):
                         raise InputError(f"{name} data point must be an object")
+                    safe_attributes = _safe_attributes(point.get("attributes", []))
+                    if name in AGENT_CALL_METRIC_UNITS:
+                        operation = safe_attributes.get("gen_ai.operation.name")
+                        if not isinstance(operation, str) or not operation.strip():
+                            raise InputError(f"{name} data point requires gen_ai.operation.name")
                     item: dict[str, Any] = {
                         "name": name,
                         "kind": "counter" if is_counter else "histogram",
                         "service_name": redact(service_name, "service.name")
                         if isinstance(service_name, str) else None,
-                        "attributes": _safe_attributes(point.get("attributes", [])),
+                        "attributes": safe_attributes,
                         "start_time_unix_nano": _timestamp(point["startTimeUnixNano"], "startTimeUnixNano")
                         if "startTimeUnixNano" in point else None,
                         "time_unix_nano": _timestamp(point.get("timeUnixNano"), "timeUnixNano"),
                     }
+                    if unit is not None:
+                        item["unit"] = unit
                     if is_counter:
                         key = "asInt" if "asInt" in point else "asDouble"
                         if key not in point:
@@ -179,7 +197,12 @@ def summarize_genai_token_metrics(path: str | Path) -> dict[str, Any]:
             "Reports metric data points separately; it does not infer trace or case links.",
             "Does not combine counter snapshots or add cache and reasoning subsets to totals.",
             "Histogram buckets are reported as supplied; exact percentiles are not inferred.",
+            "Agent inference and tool call histograms are per invocation; nested invocations remain separate.",
             "Does not estimate cost because provider prices and billing rules are not included.",
             "Only allowlisted metric attributes are copied to the report.",
         ],
     }
+
+
+# Keep the original public function name for callers that use token metrics only.
+summarize_genai_token_metrics = summarize_genai_metrics

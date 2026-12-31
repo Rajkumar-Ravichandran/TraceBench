@@ -48,6 +48,60 @@
                   }
                 ]
               }
+            },
+            {
+              "name": "gen_ai.invoke_agent.inference_calls",
+              "unit": "{inference_call}",
+              "histogram": {
+                "aggregationTemporality": 2,
+                "dataPoints": [
+                  {
+                    "startTimeUnixNano": "1767139200000000000",
+                    "timeUnixNano": "1767139260000000000",
+                    "count": "1",
+                    "sum": 4,
+                    "explicitBounds": [1, 2, 4, 8, 16, 32, 64, 128],
+                    "bucketCounts": [0, 0, 1, 0, 0, 0, 0, 0, 0],
+                    "attributes": [
+                      {"key": "gen_ai.operation.name", "value": {"stringValue": "invoke_agent"}},
+                      {"key": "gen_ai.agent.name", "value": {"stringValue": "coordinator"}}
+                    ]
+                  },
+                  {
+                    "startTimeUnixNano": "1767139200000000000",
+                    "timeUnixNano": "1767139260000000000",
+                    "count": "1",
+                    "sum": 2,
+                    "explicitBounds": [1, 2, 4, 8, 16, 32, 64, 128],
+                    "bucketCounts": [0, 1, 0, 0, 0, 0, 0, 0, 0],
+                    "attributes": [
+                      {"key": "gen_ai.operation.name", "value": {"stringValue": "invoke_agent"}},
+                      {"key": "gen_ai.agent.name", "value": {"stringValue": "researcher"}}
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "gen_ai.invoke_agent.tool_calls",
+              "unit": "{tool_call}",
+              "histogram": {
+                "aggregationTemporality": 2,
+                "dataPoints": [
+                  {
+                    "startTimeUnixNano": "1767139200000000000",
+                    "timeUnixNano": "1767139260000000000",
+                    "count": "1",
+                    "sum": 1,
+                    "explicitBounds": [1, 2, 4, 8, 16, 32, 64, 128],
+                    "bucketCounts": [1, 0, 0, 0, 0, 0, 0, 0, 0],
+                    "attributes": [
+                      {"key": "gen_ai.operation.name", "value": {"stringValue": "invoke_agent"}},
+                      {"key": "gen_ai.agent.name", "value": {"stringValue": "coordinator"}}
+                    ]
+                  }
+                ]
+              }
             }
           ]
         }
