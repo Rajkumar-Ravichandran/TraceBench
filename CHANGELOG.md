@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 
+- Added a bounded offline sandbox-conformance version comparison. It checks comparable scope and complete coverage, reports per-contract transitions, and fails on candidate blockers, missing contained results, or scope drift.
 - Added a local Pi Telemetry `StoredTrace` interchange importer with span, event, link, timing, status, and schema-driven evidence redaction support.
 - Kept multi-line envelope detection inside the shared trace-file size limit.
 - Added synthetic Pi trace and scoring examples, plus validation coverage for malformed and unsafe inputs.
