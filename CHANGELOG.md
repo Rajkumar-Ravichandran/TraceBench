@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 
+- Report unresolved Git merge conflicts and their stage modes in `tracebench worktree-audit`; fail the worker audit until the conflict is resolved.
 - Extended `tracebench worktree-audit` to report renamed paths and staged or unstaged file-mode changes, including file-type changes such as regular files replaced by symlinks.
 - Added the OpenTelemetry GenAI per-invocation inference-call and tool-call histograms to the offline metric report. The report preserves each invocation separately, including nested agents, and validates the convention units and required operation name.
 - Added a bounded local importer for native DeepSeek Harness v4 JSONL session logs. It validates event order and tool-result pairing, maps failures, excludes prompt and tool payloads from reports, and uses log sequence for ordered-tool checks without inventing timestamp precision. Missing result status stays unknown.
