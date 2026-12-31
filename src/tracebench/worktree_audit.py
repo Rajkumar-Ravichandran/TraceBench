@@ -111,6 +111,7 @@ def _working_tree_changes(path: Path) -> dict[str, object]:
     staged: set[str] = set()
     unstaged: set[str] = set()
     untracked: set[str] = set()
+    unmerged: set[str] = set()
     change_details: list[dict[str, object]] = []
     records = result.stdout.split(b"\0")
     index = 0
@@ -152,6 +153,21 @@ def _working_tree_changes(path: Path) -> dict[str, object]:
             if y != b".":
                 unstaged.add(previous_path)
         if kind == b"u":
+            unmerged.add(changed_path)
+            stage_modes = [os.fsdecode(value) for value in fields[3:7]]
+            change_details.append(
+                {
+                    "kind": "unmerged_conflict",
+                    "path": changed_path,
+                    "status": os.fsdecode(fields[1]),
+                    "stage_modes": {
+                        "stage_1": stage_modes[0],
+                        "stage_2": stage_modes[1],
+                        "stage_3": stage_modes[2],
+                        "worktree": stage_modes[3],
+                    },
+                }
+            )
             continue
 
         head_mode, index_mode, worktree_mode = (
@@ -195,13 +211,14 @@ def _working_tree_changes(path: Path) -> dict[str, object]:
         "staged": sorted(staged),
         "unstaged": sorted(unstaged),
         "untracked": sorted(untracked),
+        "unmerged": sorted(unmerged),
         "change_details": sorted(change_details, key=lambda item: (item["path"], item["kind"])),
     }
 
 
 def _working_tree_paths(changes: dict[str, object]) -> set[str]:
     return set().union(
-        *(set(changes[name]) for name in ("staged", "unstaged", "untracked"))
+        *(set(changes[name]) for name in ("staged", "unstaged", "untracked", "unmerged"))
     )
 
 
@@ -351,6 +368,7 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
                 "planned_scope": planned_scope,
                 "status": "pass"
                 if all(value is True for value in checks.values())
+                and not (working_tree and working_tree["unmerged"])
                 and (planned_scope is None or planned_scope["status"] == "pass")
                 else "fail",
             }

@@ -183,6 +183,7 @@ def test_reports_staged_unstaged_and_untracked_changes(tmp_path: Path) -> None:
         "staged": ["file.txt"],
         "unstaged": ["file.txt"],
         "untracked": ["new folder/notes.txt"],
+        "unmerged": [],
         "change_details": [],
         "clean": False,
     }
@@ -209,8 +210,8 @@ def test_reports_uncommitted_overlap_between_registered_worktrees(tmp_path: Path
         "workers": ["worker-a", "worker-b"],
         "overlapping_paths": ["shared draft.txt"],
         "changes": {
-            "worker-a": {"staged": [], "unstaged": [], "untracked": ["shared draft.txt"], "change_details": []},
-            "worker-b": {"staged": [], "unstaged": [], "untracked": ["shared draft.txt"], "change_details": []},
+            "worker-a": {"staged": [], "unstaged": [], "untracked": ["shared draft.txt"], "unmerged": [], "change_details": []},
+            "worker-b": {"staged": [], "unstaged": [], "untracked": ["shared draft.txt"], "unmerged": [], "change_details": []},
         },
         "reason": "Both worktrees have uncommitted changes to these paths; review before integration.",
     }]
@@ -286,6 +287,42 @@ def test_reports_regular_file_replaced_by_symlink(tmp_path: Path) -> None:
             "kind": "file_type_change",
             "path": "file.txt",
             "staged_mode_change": {"from": "100644", "to": "120000"},
+        }
+    ]
+
+
+def test_reports_unresolved_merge_conflict_and_fails_worker(tmp_path: Path) -> None:
+    repo, manifest, _, _ = _fixture(tmp_path)
+    competing_path = repo / "file.txt"
+    competing_path.write_text("competing first\nbase second\nbase third\nbase fourth\n", encoding="utf-8")
+    _git(repo, "add", "file.txt")
+    _git(repo, "commit", "-m", "competing change")
+    _git(repo, "branch", "competing", "HEAD")
+    merge = subprocess.run(
+        ["git", "-C", str(tmp_path / "worker space"), "merge", "competing"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert merge.returncode != 0
+
+    result = audit_worktrees(manifest)
+    worker = result["workers"][0]
+
+    assert result["status"] == "fail"
+    assert worker["status"] == "fail"
+    assert worker["working_tree"]["unmerged"] == ["file.txt"]
+    assert worker["working_tree"]["change_details"] == [
+        {
+            "kind": "unmerged_conflict",
+            "path": "file.txt",
+            "status": "UU",
+            "stage_modes": {
+                "stage_1": "100644",
+                "stage_2": "100644",
+                "stage_3": "100644",
+                "worktree": "100644",
+            },
         }
     ]
 
