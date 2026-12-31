@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 
+- Preserve Open Code Review elapsed time and token measurements in source-review benchmark results. Reports show run values and reviewer means with measured-run counts; missing values remain unknown and no monetary cost is inferred.
 - Added optional review axes to the source-review benchmark. Reports score each axis separately and prevent findings on one axis from matching defects on another; omitted axes use the `general` default. Mobile HTML reports keep wide tables in keyboard-accessible scroll regions.
 - Added an offline OTLP report for current OpenTelemetry GenAI token counters and histograms. It keeps points separate, limits copied attributes, and reports legacy metric presence without guessing its meaning.
 - Validate OTLP metric type and aggregation temporality, and retain histogram temporality in each data point.

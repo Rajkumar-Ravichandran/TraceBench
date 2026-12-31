@@ -188,6 +188,131 @@ class ReviewBenchmarkTests(unittest.TestCase):
         self.assertEqual(scored["metrics"]["reviewed_file_coverage"], 1)
         self.assertEqual(scored["metrics"]["evidence_valid_rate"], 0)
 
+    def test_open_code_review_import_preserves_time_and_token_measurements(self):
+        report = {
+            "status": "complete",
+            "summary": {
+                "files_reviewed": 3,
+                "elapsed": "1m2.5s",
+                "input_tokens": 1200,
+                "output_tokens": 80,
+                "total_tokens": 1280,
+                "cache_read_tokens": 500,
+                "cache_write_tokens": 20,
+            },
+            "comments": [],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ocr-report.json"
+            path.write_text(json.dumps(report), encoding="utf-8")
+            results = import_open_code_review_report(
+                path, self.benchmark, reviewer="ocr/fixture", run_id="measured"
+            )
+
+        self.assertEqual(
+            results["runs"][0]["measurements"],
+            {
+                "duration_seconds": 62.5,
+                "input_tokens": 1200,
+                "output_tokens": 80,
+                "total_tokens": 1280,
+                "cache_read_tokens": 500,
+                "cache_write_tokens": 20,
+            },
+        )
+        scored = evaluate_review_benchmark(self.benchmark, results)
+        metrics = scored["runs"][0]["metrics"]["measurements"]
+        self.assertEqual(metrics["duration_seconds"], 62.5)
+        self.assertEqual(metrics["total_tokens"], 1280)
+        means = scored["reviewers"][0]["measurement_means"]
+        self.assertEqual(means["duration_seconds"], {"mean": 62.5, "measured_runs": 1})
+        self.assertEqual(means["total_tokens"], {"mean": 1280, "measured_runs": 1})
+        rendered = render_review_benchmark_html(scored)
+        self.assertIn("Mean seconds", rendered)
+        self.assertIn("Input tokens", rendered)
+        self.assertIn("Cache read tokens", rendered)
+        self.assertIn("1,280", rendered)
+        self.assertIn("500", rendered)
+
+    def test_open_code_review_short_elapsed_values_are_preserved(self):
+        for elapsed, expected in (("250µs", 0.00025), ("250ns", 0.00000025)):
+            report = {
+                "status": "complete",
+                "summary": {"files_reviewed": 3, "elapsed": elapsed},
+                "comments": [],
+            }
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "ocr-report.json"
+                path.write_text(json.dumps(report), encoding="utf-8")
+                results = import_open_code_review_report(
+                    path, self.benchmark, reviewer="ocr/fixture", run_id="short-duration"
+                )
+            self.assertAlmostEqual(
+                results["runs"][0]["measurements"]["duration_seconds"], expected
+            )
+
+    def test_review_measurements_reject_invalid_values(self):
+        invalid_measurements = (
+            ({"input_tokens": True}, "input_tokens"),
+            ({"total_tokens": -1}, "total_tokens"),
+            ({"duration_seconds": float("nan")}, "duration_seconds"),
+            ({"duration_seconds": "1s2m"}, "descending"),
+            ({"unknown": 1}, "unknown measurement"),
+        )
+        for measurements, message in invalid_measurements:
+            value = {
+                "schema_version": 1,
+                "benchmark_id": self.benchmark["id"],
+                "runs": [{
+                    "id": "invalid-measurement",
+                    "reviewer": "reviewer",
+                    "findings": [],
+                    "measurements": measurements,
+                }],
+            }
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "results.json"
+                path.write_text(json.dumps(value), encoding="utf-8")
+                with (
+                    self.subTest(measurements=measurements),
+                    self.assertRaisesRegex(InputError, message),
+                ):
+                    load_review_results(path, self.benchmark)
+
+    def test_missing_review_measurements_stay_unknown_in_reviewer_means(self):
+        first = {
+            "id": "measured",
+            "reviewer": "same-reviewer",
+            "reported_files_reviewed": 1,
+            "findings": [],
+            "measurements": {"total_tokens": 500},
+        }
+        second = {
+            "id": "unmeasured",
+            "reviewer": "same-reviewer",
+            "reported_files_reviewed": 1,
+            "findings": [],
+        }
+        report = evaluate_review_benchmark(
+            self.benchmark,
+            {"benchmark_id": self.benchmark["id"], "runs": [first, second]},
+        )
+        mean = report["reviewers"][0]["measurement_means"]["total_tokens"]
+        self.assertEqual(mean, {"mean": 500, "measured_runs": 1})
+
+    def test_html_renderer_keeps_support_for_older_scored_reports(self):
+        report = evaluate_review_benchmark(self.benchmark, self.results)
+        for reviewer in report["reviewers"]:
+            reviewer.pop("measurement_means")
+        for run in report["runs"]:
+            run["metrics"].pop("measurements")
+
+        rendered = render_review_benchmark_html(report)
+
+        self.assertIn("Mean seconds (measured runs)", rendered)
+        self.assertIn("— (0)", rendered)
+        self.assertIn("Cache write tokens", rendered)
+
     def test_open_code_review_report_rejects_incomplete_and_out_of_scope_data(self):
         base = {
             "status": "complete",
@@ -218,7 +343,7 @@ class ReviewBenchmarkTests(unittest.TestCase):
     def test_cli_imports_open_code_review_json_to_canonical_results(self):
         report = {
             "status": "success",
-            "summary": {"files_reviewed": 3},
+            "summary": {"files_reviewed": 3, "elapsed": "3s", "total_tokens": 77},
             "comments": [{
                 "path": "src/pricing.py",
                 "start_line": 2,
@@ -252,8 +377,13 @@ class ReviewBenchmarkTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(score_code, 0)
         self.assertEqual(results["runs"][0]["reported_files_reviewed"], 3)
+        self.assertEqual(results["runs"][0]["measurements"], {
+            "duration_seconds": 3.0,
+            "total_tokens": 77,
+        })
         self.assertEqual(len(results["runs"][0]["findings"]), 1)
         self.assertEqual(score["runs"][0]["metrics"]["reviewed_file_coverage"], 1)
+        self.assertEqual(score["runs"][0]["metrics"]["measurements"]["total_tokens"], 77)
 
     def test_reviewed_files_reject_unknown_and_duplicate_paths(self):
         for reviewed_files, message in (
