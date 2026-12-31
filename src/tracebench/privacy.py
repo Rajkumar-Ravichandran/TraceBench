@@ -77,7 +77,11 @@ def redact_text(value: str) -> str:
 
 
 def _sensitive_key(key: str) -> bool:
-    if key.casefold() in _SENSITIVE_GENAI_CONTENT_KEYS:
+    folded_key = key.casefold()
+    if any(
+        folded_key == sensitive_key or folded_key.startswith(f"{sensitive_key}.")
+        for sensitive_key in _SENSITIVE_GENAI_CONTENT_KEYS
+    ):
         return True
     # Normalize camelCase and acronym boundaries so common OTLP names such as
     # userEmail, phoneNumber, and HTTPAuthorizationHeader match the key rules.

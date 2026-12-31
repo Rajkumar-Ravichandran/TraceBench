@@ -1664,13 +1664,19 @@ class TracePipelineTests(unittest.TestCase):
     def test_genai_content_is_redacted_in_evidence_after_raw_trace_assertions(self):
         prompt = "private prompt payload 7Q9"
         answer = "private answer payload 4M2"
+        flattened_prompt = "private flattened prompt 8R1"
+        flattened_argument = "private flattened argument 2K6"
+        flattened_document = "private flattened document 5P3"
         trace_id = "e" * 32
         span = Span(trace_id, "1" * 16, None, "chat", 10, 20, "UNSET", {
             "gen_ai.input.messages": [{"role": "user", "content": prompt}],
+            "gen_ai.input.messages.0.content": flattened_prompt,
             "gen_ai.output.messages": json.dumps([{"role": "assistant", "content": answer}]),
             "gen_ai.system_instructions": "private system instruction",
             "gen_ai.tool.call.arguments": {"query": "private tool argument"},
+            "gen_ai.tool.call.arguments.query": flattened_argument,
             "gen_ai.retrieval.query.text": "private retrieval query",
+            "gen_ai.retrieval.documents.0.content": flattened_document,
             "gen_ai.memory.records": [{"text": "private memory record"}],
             "gen_ai.usage.input_tokens": 42,
             "final_response": answer,
@@ -1688,12 +1694,17 @@ class TracePipelineTests(unittest.TestCase):
             write_html(result, artifacts[1])
             write_junit(result, artifacts[2])
             serialized = "\n".join(path.read_text(encoding="utf-8") for path in artifacts)
+            json_serialized = artifacts[0].read_text(encoding="utf-8")
 
         self.assertEqual(result["summary"]["status"], "pass")
         self.assertEqual(evidence["gen_ai.usage.input_tokens"], 42)
+        self.assertIn('"gen_ai.usage.input_tokens": 42', json_serialized)
         for value in (
             prompt,
             answer,
+            flattened_prompt,
+            flattened_argument,
+            flattened_document,
             "private system instruction",
             "private tool argument",
             "private retrieval query",
@@ -1708,8 +1719,11 @@ class TracePipelineTests(unittest.TestCase):
             "gen_ai.tool.call.arguments",
             "gen_ai.retrieval.query.text",
             "gen_ai.memory.records",
+            "gen_ai.input.messages.0.content",
+            "gen_ai.tool.call.arguments.query",
+            "gen_ai.retrieval.documents.0.content",
         ):
-            self.assertEqual(evidence[key], "[REDACTED]")
+            self.assertEqual(evidence[key], "[REDACTED]", key)
 
     def test_genai_content_redaction_covers_legacy_event_content_and_references(self):
         cleaned = redact({
