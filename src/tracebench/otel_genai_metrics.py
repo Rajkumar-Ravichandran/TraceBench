@@ -103,16 +103,21 @@ def summarize_genai_token_metrics(path: str | Path) -> dict[str, Any]:
                 is_counter = name in COUNTERS
                 data_key = "sum" if is_counter else "histogram"
                 payload = metric.get(data_key)
-                expected_type = dict
-                if not isinstance(payload, expected_type):
+                metric_data_fields = (
+                    "gauge", "sum", "histogram", "exponentialHistogram", "summary"
+                )
+                present_data_fields = [field for field in metric_data_fields if field in metric]
+                if not isinstance(payload, dict) or present_data_fields != [data_key]:
                     raise InputError(f"{name} must use OTLP {data_key} data")
                 data_points = payload.get("dataPoints")
                 if not isinstance(data_points, list):
                     raise InputError(f"{name} dataPoints must be an array")
-                temporality = payload.get("aggregationTemporality") if is_counter else None
+                temporality = payload.get("aggregationTemporality")
                 monotonic = payload.get("isMonotonic") if is_counter else None
-                if is_counter and (temporality not in (1, 2) or monotonic is not True):
+                if is_counter and monotonic is not True:
                     raise InputError(f"{name} must be a monotonic OTLP counter")
+                if isinstance(temporality, bool) or temporality not in (1, 2):
+                    raise InputError(f"{name} must use delta or cumulative aggregation temporality")
                 for point in data_points:
                     if not isinstance(point, dict):
                         raise InputError(f"{name} data point must be an object")
@@ -154,6 +159,7 @@ def summarize_genai_token_metrics(path: str | Path) -> dict[str, Any]:
                             raise InputError("histogram bucketCounts must match bounds and count")
                         item.update({"count": count, "sum": total, "explicit_bounds": parsed_bounds,
                                      "bucket_counts": parsed_buckets})
+                        item["aggregation_temporality"] = "delta" if temporality == 1 else "cumulative"
                         for field in ("min", "max"):
                             if field in point:
                                 item[field] = _finite_number(point[field], f"histogram {field}")

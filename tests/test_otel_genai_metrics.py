@@ -35,6 +35,7 @@ def _counter(value: str = "12", attrs: list[dict] | None = None) -> dict:
 
 def _histogram() -> dict:
     return {"name": HISTOGRAM, "histogram": {
+        "aggregationTemporality": 2,
         "dataPoints": [{"startTimeUnixNano": "10", "timeUnixNano": "20",
                         "count": "3", "sum": 12.0, "explicitBounds": [2, 8],
                         "bucketCounts": [1, 1, 1]}],
@@ -76,13 +77,17 @@ def test_legacy_metrics_are_counted_but_not_interpreted(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("metric", [
     {"name": COUNTER, "sum": {"aggregationTemporality": 2, "isMonotonic": False, "dataPoints": []}},
+    {"name": COUNTER, "sum": {"aggregationTemporality": True, "isMonotonic": True, "dataPoints": []}},
+    {"name": COUNTER, "sum": {"aggregationTemporality": 2, "isMonotonic": True, "dataPoints": []},
+     "histogram": {"dataPoints": []}},
     {"name": COUNTER, "sum": {"aggregationTemporality": 2, "isMonotonic": True,
                                "dataPoints": [{"timeUnixNano": "1", "asInt": "-1"}]}},
     {"name": COUNTER, "sum": {"aggregationTemporality": 2, "isMonotonic": True,
                                "dataPoints": [{"timeUnixNano": "1", "asInt": "18446744073709551616"}]}},
-    {"name": HISTOGRAM, "histogram": {"dataPoints": [{"timeUnixNano": "1", "count": "2",
-                                                       "sum": 1, "explicitBounds": [2],
-                                                       "bucketCounts": [1, 2]}]}},
+    {"name": HISTOGRAM, "histogram": {"aggregationTemporality": 2,
+                                        "dataPoints": [{"timeUnixNano": "1", "count": "2",
+                                                        "sum": 1, "explicitBounds": [2],
+                                                        "bucketCounts": [1, 2]}]}},
 ])
 def test_rejects_invalid_metric_data_points(tmp_path: Path, metric: dict) -> None:
     with pytest.raises(InputError):
