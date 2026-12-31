@@ -3,6 +3,7 @@
 ## 2026-12-31
 
 - Added a local Pi Telemetry `StoredTrace` interchange importer with span, event, link, timing, status, and schema-driven evidence redaction support.
+- Kept multi-line envelope detection inside the shared trace-file size limit.
 - Added synthetic Pi trace and scoring examples, plus validation coverage for malformed and unsafe inputs.
 - Redact dotted descendants of sensitive GenAI content fields in reports while preserving non-content usage metadata.
 

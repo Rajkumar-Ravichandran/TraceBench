@@ -378,9 +378,12 @@ def load_trace_file(path: str | Path) -> list[Trace]:
         header = None
     if header is None and first_line.lstrip().startswith("{"):
         # Versioned interchange envelopes can use ordinary multi-line JSON.
-        # Parse only this fallback path; line-oriented formats use the fast path.
+        # Keep dispatch inside the same input bound used by the JSON readers.
         try:
-            candidate = json.loads(source.read_text(encoding="utf-8"))
+            if source.stat().st_size <= MAX_INPUT_BYTES:
+                candidate = json.loads(source.read_text(encoding="utf-8"))
+            else:
+                candidate = None
         except (OSError, UnicodeError, json.JSONDecodeError, RecursionError):
             candidate = None
         if isinstance(candidate, dict):
