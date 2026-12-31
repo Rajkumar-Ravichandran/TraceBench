@@ -1,0 +1,86 @@
+{
+  "format": "tracebench.pi-telemetry/v1",
+  "schemas": [
+    {
+      "version": 1,
+      "spans": {
+        "pi.ai.request": {
+          "description": "One synthetic Pi model request",
+          "parents": { "kind": "any" },
+          "startAttributes": {
+            "demo.customer_ref": {
+              "type": "string",
+              "required": false,
+              "sensitive": true,
+              "description": "Synthetic customer reference"
+            }
+          },
+          "endAttributes": {
+            "demo.output_items": {
+              "type": "number",
+              "description": "Synthetic output item count"
+            }
+          },
+          "events": {
+            "pi.ai.response": {
+              "description": "Synthetic model response event",
+              "attributes": {
+                "demo.response_note": {
+                  "type": "string",
+                  "required": false,
+                  "sensitive": true,
+                  "description": "Synthetic private note"
+                }
+              }
+            }
+          },
+          "status": {
+            "default": "ok",
+            "errorWhen": "The synthetic request fails"
+          }
+        }
+      }
+    }
+  ],
+  "traces": [
+    {
+      "traceId": "synthetic-recorder:1",
+      "spans": [
+        {
+          "id": "synthetic-recorder:1",
+          "traceId": "synthetic-recorder:1",
+          "name": "application.turn",
+          "startedMs": 1767200000000,
+          "endedMs": 1767200000320,
+          "attributes": { "tracebench.case_id": "pi-sdk-demo" },
+          "events": [],
+          "links": [],
+          "status": { "status": "ok" }
+        },
+        {
+          "id": "synthetic-recorder:2",
+          "traceId": "synthetic-recorder:1",
+          "parentId": "synthetic-recorder:1",
+          "name": "pi.ai.request",
+          "startedMs": 1767200000020,
+          "endedMs": 1767200000280,
+          "attributes": {
+            "demo.customer_ref": "synthetic-customer-42",
+            "demo.output_items": 3,
+            "gen_ai.usage.input_tokens": 125,
+            "gen_ai.usage.output_tokens": 38
+          },
+          "events": [
+            {
+              "name": "pi.ai.response",
+              "timeMs": 210,
+              "attributes": { "demo.response_note": "synthetic private text" }
+            }
+          ],
+          "links": [],
+          "status": { "status": "ok" }
+        }
+      ]
+    }
+  ]
+}

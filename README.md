@@ -144,6 +144,19 @@ tracebench score --suite examples/monocle/demo-suite.json \
 
 The reader enforces the shared 25 MiB file limit and rejects duplicate JSON keys, invalid IDs, invalid timestamps, and conflicting case IDs. Raw span attributes remain trace data. Do not score exports that contain data you do not want in local reports.
 
+### Pi Telemetry stored-trace input
+
+TraceBench reads SDK-produced [Pi Telemetry `StoredTrace` records](https://raw.githubusercontent.com/earendil-works/pi/main/packages/telemetry/README.md) through the versioned `tracebench.pi-telemetry/v1` JSON envelope. Put the records returned by the Pi telemetry store in the envelope's `traces` array. Add `schemas` when you want schema fields marked `sensitive` to be removed from report evidence. Put `tracebench.case_id` in a span's attributes to map the trace to a suite case.
+
+```bash
+tracebench validate examples/pi-telemetry-demo.json
+tracebench score --suite examples/pi-telemetry-demo-suite.json \
+  --traces examples/pi-telemetry-demo.json \
+  --json-out output/pi-telemetry-report.json
+```
+
+The reader maps stored spans, parent IDs, events, links, status, and millisecond timestamps into TraceBench spans. It hashes trace and span IDs into stable labels. This is not secure anonymization. Schema-marked values remain available to local assertions in memory and are redacted from report evidence. The envelope is a TraceBench interchange format; Pi does not define this file format. TraceBench does not connect to the Pi CLI, a model, or a telemetry service, and it does not import Pi metrics. You must provide the stored records. The bundled records are synthetic.
+
 ### ATIF v2.0 trajectory input
 
 TraceBench also reads consolidated ATIF v2.x `.atif.jsonl` files and `.atif.tar.zst` archives. It creates one trace per trajectory and keeps retries and subagents separate. Root trajectory IDs map to suite case IDs by default. To use another case ID, set `trajectory.extensions["com.tracebench"].case_id`. Branches without this extension stay in the report's `trajectory_lineage` and do not count as unexpected test cases. Archives need `atif.jsonl` as the first entry. TraceBench reads that file in memory. It does not extract files or hydrate blob references. It rejects unsafe paths and links. It also reads gzip (`.gz`) and Zstandard (`.zst`) wrappers. Decompressed content stays within the same 25 MiB input limit. Zstandard uses Python 3.14+ built-in support. On Python 3.13, install `tracebench[zstd]`.
