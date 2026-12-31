@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 
+- Added the OpenTelemetry GenAI per-invocation inference-call and tool-call histograms to the offline metric report. The report preserves each invocation separately, including nested agents, and validates the convention units and required operation name.
 - Added a bounded local importer for native DeepSeek Harness v4 JSONL session logs. It validates event order and tool-result pairing, maps failures, excludes prompt and tool payloads from reports, and uses log sequence for ordered-tool checks without inventing timestamp precision. Missing result status stays unknown.
 - Preserve Open Code Review elapsed time and token measurements in source-review benchmark results. Reports show run values and reviewer means with measured-run counts; missing values remain unknown and no monetary cost is inferred.
 - Added optional review axes to the source-review benchmark. Reports score each axis separately and prevent findings on one axis from matching defects on another; omitted axes use the `general` default. Mobile HTML reports keep wide tables in keyboard-accessible scroll regions.
