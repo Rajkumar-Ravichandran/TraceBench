@@ -6,6 +6,7 @@ import hashlib
 import heapq
 import html
 import json
+import math
 import re
 from itertools import combinations
 from pathlib import Path, PurePosixPath
@@ -32,6 +33,15 @@ MAX_FINDING_SUMMARY_BYTES = 4 * 1024
 MAX_ID_BYTES = 512
 MAX_TEXT_BYTES = 10 * 1024 * 1024
 _AXIS_PATTERN = re.compile(r"^[a-z][a-z0-9._-]{0,63}$")
+_DURATION_PART = re.compile(r"(\d+(?:\.\d+)?)(ms|us|µs|μs|ns|s|m|h)")
+_MEASUREMENT_KEYS = (
+    "duration_seconds",
+    "input_tokens",
+    "output_tokens",
+    "total_tokens",
+    "cache_read_tokens",
+    "cache_write_tokens",
+)
 
 
 def _read_json(path: str | Path, label: str) -> dict[str, Any]:
@@ -74,6 +84,67 @@ def _axis(value: Any, field: str) -> str:
             f"{field} must be a short identifier with letters, digits, '.', '_' or '-'."
         )
     return axis
+
+
+def _duration_seconds(value: Any, field: str) -> float:
+    """Parse a non-negative seconds value or a Go-style elapsed duration."""
+    if type(value) in (int, float):
+        seconds = float(value)
+        if math.isfinite(seconds) and seconds >= 0:
+            return seconds
+        raise InputError(f"{field} must be a finite non-negative duration")
+    if not isinstance(value, str) or not value:
+        raise InputError(f"{field} must be a non-negative number or duration string")
+
+    factors = {
+        "h": 3600.0,
+        "m": 60.0,
+        "s": 1.0,
+        "ms": 0.001,
+        "us": 0.000001,
+        "µs": 0.000001,
+        "μs": 0.000001,
+        "ns": 0.000000001,
+    }
+    ranks = {"h": 7, "m": 6, "s": 5, "ms": 4, "us": 3, "µs": 3, "μs": 3, "ns": 2}
+    parts = list(_DURATION_PART.finditer(value))
+    if not parts or "".join(part.group(0) for part in parts) != value:
+        raise InputError(f"{field} must use a valid duration such as '45s' or '1m2.5s'")
+    previous_rank = 8
+    seen: set[str] = set()
+    seconds = 0.0
+    for part in parts:
+        unit = part.group(2)
+        if ranks[unit] >= previous_rank or unit in seen:
+            raise InputError(f"{field} must use descending, unique duration units")
+        previous_rank = ranks[unit]
+        seen.add(unit)
+        seconds += float(part.group(1)) * factors[unit]
+    if not math.isfinite(seconds):
+        raise InputError(f"{field} must be a finite non-negative duration")
+    return seconds
+
+
+def _review_measurements(value: Any, field: str) -> dict[str, int | float | None]:
+    if not isinstance(value, dict):
+        raise InputError(f"{field} must be an object")
+    unknown = sorted(set(value) - set(_MEASUREMENT_KEYS))
+    if unknown:
+        raise InputError(f"{field} contains unknown measurement {unknown[0]!r}")
+    normalized: dict[str, int | float | None] = {}
+    for name in _MEASUREMENT_KEYS:
+        if name not in value:
+            continue
+        raw = value[name]
+        if raw is None:
+            continue
+        if name == "duration_seconds":
+            normalized[name] = _duration_seconds(raw, f"{field}.{name}")
+        elif type(raw) is int and 0 <= raw < 2**63:
+            normalized[name] = raw
+        else:
+            raise InputError(f"{field}.{name} must be a non-negative int64")
+    return normalized
 
 
 def _line_range(item: dict[str, Any], field: str, line_count: int) -> tuple[int, int]:
@@ -244,6 +315,12 @@ def _validate_review_results_object(
             raise InputError(
                 f"{field} reported_files_reviewed does not match reviewed_files"
             )
+        raw_measurements = run.get("measurements")
+        measurements = (
+            None
+            if raw_measurements is None
+            else _review_measurements(raw_measurements, f"{field} measurements")
+        )
         finding_ids: set[str] = set()
         normalized_findings = []
         for finding_index, finding in enumerate(findings, 1):
@@ -303,13 +380,16 @@ def _validate_review_results_object(
             raise InputError(
                 f"{field} exceeds the {MAX_MATCH_COMPARISONS_PER_RUN}-comparison scoring limit"
             )
-        normalized_runs.append({
+        normalized_run = {
             "id": run_id,
             "reviewer": reviewer,
             "findings": normalized_findings,
             "reviewed_files": normalized_reviewed_files,
             "reported_files_reviewed": reported_files_reviewed,
-        })
+        }
+        if measurements is not None:
+            normalized_run["measurements"] = measurements
+        normalized_runs.append(normalized_run)
     comparisons = sum(len(run["findings"]) for run in normalized_runs) * len(benchmark["defects"])
     if comparisons > MAX_MATCH_COMPARISONS:
         raise InputError(
@@ -371,6 +451,22 @@ def import_open_code_review_report(
         raise InputError(
             "Open Code Review summary.files_reviewed must be between 0 and the benchmark file count"
         )
+    measurements: dict[str, int | float | None] = {}
+    if "elapsed" in summary and summary["elapsed"] is not None:
+        measurements["duration_seconds"] = _duration_seconds(
+            summary["elapsed"], "Open Code Review summary.elapsed"
+        )
+    for key in (
+        "input_tokens",
+        "output_tokens",
+        "total_tokens",
+        "cache_read_tokens",
+        "cache_write_tokens",
+    ):
+        if key in summary and summary[key] is not None:
+            measurements[key] = _review_measurements(
+                {key: summary[key]}, "Open Code Review summary"
+            )[key]
     comments = report.get("comments")
     if not isinstance(comments, list) or len(comments) > MAX_FINDINGS_PER_RUN:
         raise InputError(
@@ -400,6 +496,7 @@ def import_open_code_review_report(
             "id": _text(run_id, "review run id"),
             "reviewer": _text(reviewer, "reviewer"),
             "reported_files_reviewed": files_reviewed,
+            **({"measurements": measurements} if measurements else {}),
             "findings": findings,
         }],
     }
@@ -624,6 +721,10 @@ def _score_run(run: dict[str, Any], benchmark: dict[str, Any]) -> dict[str, Any]
                 if reported_file_count is not None
                 else None
             ),
+            "measurements": {
+                name: (run.get("measurements") or {}).get(name)
+                for name in _MEASUREMENT_KEYS
+            },
         },
         "matches": matches,
         "axes": axes,
@@ -714,6 +815,31 @@ def evaluate_review_benchmark(benchmark: dict[str, Any], results: dict[str, Any]
                 }
                 for axis in axis_names
             },
+            "measurement_means": {
+                name: {
+                    "mean": (
+                        sum(
+                            run["metrics"]["measurements"][name]
+                            for run in reviewer_runs
+                            if run["metrics"]["measurements"][name] is not None
+                        )
+                        / sum(
+                            run["metrics"]["measurements"][name] is not None
+                            for run in reviewer_runs
+                        )
+                        if any(
+                            run["metrics"]["measurements"][name] is not None
+                            for run in reviewer_runs
+                        )
+                        else None
+                    ),
+                    "measured_runs": sum(
+                        run["metrics"]["measurements"][name] is not None
+                        for run in reviewer_runs
+                    ),
+                }
+                for name in _MEASUREMENT_KEYS
+            },
             "stability": {
                 "pairs": len(pairs),
                 "finding_jaccard": sum(finding_stability) / len(finding_stability) if pairs else None,
@@ -746,6 +872,7 @@ def render_review_benchmark_html(report: dict[str, Any]) -> str:
     for reviewer in safe["reviewers"]:
         mean = reviewer["mean"]
         stability = reviewer["stability"]
+        measurement_means = reviewer.get("measurement_means", {})
         cards.append(
             "<tr>" + "".join(f"<td>{html.escape(str(value))}</td>" for value in (
                 reviewer["reviewer"], reviewer["run_count"],
@@ -753,6 +880,8 @@ def render_review_benchmark_html(report: dict[str, Any]) -> str:
                 _percent(mean["f1"]), _percent(mean["evidence_valid_rate"]),
                 _percent(mean["reviewed_file_coverage"]),
                 _percent(stability["finding_jaccard"]), _percent(stability["detected_defect_jaccard"]),
+                _measurement_summary(measurement_means.get("duration_seconds"), "seconds"),
+                _measurement_summary(measurement_means.get("total_tokens"), "count"),
             )) + "</tr>"
         )
     for run in safe["runs"]:
@@ -770,6 +899,12 @@ def render_review_benchmark_html(report: dict[str, Any]) -> str:
             "<tr>" + "".join(f"<td>{html.escape(str(value))}</td>" for value in (
                 run["reviewer"], run["id"], metric["true_positives"], metric["false_positives"],
                 metric["false_negatives"], _percent(metric["evidence_valid_rate"]),
+                _measurement_value((metric.get("measurements") or {}).get("duration_seconds"), "seconds"),
+                _measurement_value((metric.get("measurements") or {}).get("input_tokens"), "count"),
+                _measurement_value((metric.get("measurements") or {}).get("output_tokens"), "count"),
+                _measurement_value((metric.get("measurements") or {}).get("total_tokens"), "count"),
+                _measurement_value((metric.get("measurements") or {}).get("cache_read_tokens"), "count"),
+                _measurement_value((metric.get("measurements") or {}).get("cache_write_tokens"), "count"),
                 (
                     f"{metric['reviewed_file_count']}/{metric['benchmark_file_count']}"
                     if metric["reviewed_file_count"] is not None
@@ -788,16 +923,31 @@ def render_review_benchmark_html(report: dict[str, Any]) -> str:
         html.escape(safe["scope"]),
         "</p><p>Benchmark: <code>", html.escape(safe["benchmark_id"]), "</code></p>",
         '<div class="table-scroll" role="region" aria-label="Reviewer means and repeated-run stability table" tabindex="0"><p class="scroll-hint">Scroll sideways to see all columns.</p><table><caption>Reviewer means and repeated-run stability</caption>',
-        "<thead><tr><th>Reviewer</th><th>Runs</th><th>Precision</th><th>Recall</th><th>F1</th><th>Evidence valid</th><th>Reported file coverage</th><th>Finding stability</th><th>Defect stability</th></tr></thead><tbody>",
+        "<thead><tr><th>Reviewer</th><th>Runs</th><th>Precision</th><th>Recall</th><th>F1</th><th>Evidence valid</th><th>Reported file coverage</th><th>Finding stability</th><th>Defect stability</th><th>Mean seconds (measured runs)</th><th>Mean tokens (measured runs)</th></tr></thead><tbody>",
         "".join(cards),
         '</tbody></table></div><div class="table-scroll" role="region" aria-label="Run results by review axis table" tabindex="0"><p class="scroll-hint">Scroll sideways to see all columns.</p><table><caption>Run results by review axis</caption>',
         "<thead><tr><th>Reviewer</th><th>Run</th><th>Axis</th><th>Detected</th><th>False positives</th><th>Missed</th><th>Precision</th><th>Recall</th><th>F1</th><th>Evidence valid</th></tr></thead><tbody>",
         "".join(axis_rows),
         '</tbody></table></div><div class="table-scroll" role="region" aria-label="Run results table" tabindex="0"><p class="scroll-hint">Scroll sideways to see all columns.</p><table><caption>Run results</caption>',
-        "<thead><tr><th>Reviewer</th><th>Run</th><th>Detected</th><th>False positives</th><th>Missed</th><th>Evidence valid</th><th>Files reported reviewed</th><th>False-positive findings</th><th>Missed defects</th></tr></thead><tbody>",
+        "<thead><tr><th>Reviewer</th><th>Run</th><th>Detected</th><th>False positives</th><th>Missed</th><th>Evidence valid</th><th>Seconds</th><th>Input tokens</th><th>Output tokens</th><th>Total tokens</th><th>Cache read tokens</th><th>Cache write tokens</th><th>Files reported reviewed</th><th>False-positive findings</th><th>Missed defects</th></tr></thead><tbody>",
         "".join(rows), "</tbody></table></div></body></html>\n",
     ])
 
 
 def _percent(value: Any) -> str:
     return "—" if value is None else f"{value:.1%}"
+
+
+def _measurement_value(value: Any, kind: str) -> str:
+    if value is None:
+        return "—"
+    if kind == "seconds":
+        return f"{value:.2f}"
+    return f"{value:,.0f}"
+
+
+def _measurement_summary(value: dict[str, Any] | None, kind: str) -> str:
+    if value is None:
+        return "— (0)"
+    mean = _measurement_value(value["mean"], kind)
+    return f"{mean} ({value['measured_runs']})"
