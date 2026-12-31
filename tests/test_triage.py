@@ -76,6 +76,58 @@ class TriageTests(unittest.TestCase):
         self.assertNotIn("private reason", rendered)
         self.assertIn("aggregate view, not a causal diagnosis", rendered)
 
+    def test_case_ids_require_opt_in_and_html_escapes_them(self):
+        with tempfile.TemporaryDirectory() as temp:
+            first, second = Path(temp) / "first.json", Path(temp) / "second.json"
+            first_report, second_report = _report(1), _report(2)
+            first_report["cases"][0]["case_id"] = "<private-case>"
+            first.write_text(json.dumps(first_report), encoding="utf-8")
+            second.write_text(json.dumps(second_report), encoding="utf-8")
+
+            default = triage_comparisons([first, second])
+            detailed = triage_comparisons([first, second], include_case_ids=True)
+
+        self.assertFalse(default["case_ids_included"])
+        self.assertNotIn("case_references", default["patterns"][0])
+        self.assertTrue(detailed["case_ids_included"])
+        approval = next(
+            row for row in detailed["patterns"]
+            if row["assertion_type"] == "approval_before_tool"
+        )
+        self.assertEqual(
+            approval["case_references"],
+            [
+                {"run": 1, "case_id": "<private-case>"},
+                {"run": 1, "case_id": "private-case-b"},
+                {"run": 2, "case_id": "private-case-a"},
+            ],
+        )
+        rendered = render_triage_html(detailed)
+        self.assertIn("Case IDs were explicitly requested", rendered)
+        self.assertIn("&lt;private-case&gt;", rendered)
+        self.assertNotIn("<private-case>", rendered)
+
+    def test_case_references_are_bounded_and_oversized_ids_are_omitted(self):
+        with tempfile.TemporaryDirectory() as temp:
+            paths = []
+            for index in range(27):
+                path = Path(temp) / f"run-{index}.json"
+                report = _report()
+                report["run_token"] = index
+                if index == 0:
+                    report["cases"][0]["case_id"] = "x" * 257
+                path.write_text(json.dumps(report), encoding="utf-8")
+                paths.append(path)
+
+            result = triage_comparisons(paths, include_case_ids=True)
+
+        approval = next(
+            row for row in result["patterns"]
+            if row["assertion_type"] == "approval_before_tool"
+        )
+        self.assertEqual(len(approval["case_references"]), 25)
+        self.assertEqual(approval["case_references_omitted"], 29)
+
     def test_rejects_one_report_and_reports_from_different_suites(self):
         with tempfile.TemporaryDirectory() as temp:
             first, second = Path(temp) / "first.json", Path(temp) / "second.json"
@@ -121,15 +173,17 @@ class TriageTests(unittest.TestCase):
                 str(output_json),
                 "--html-out",
                 str(output_html),
+                "--include-case-ids",
             ])
 
             self.assertEqual(status, 0)
             saved = json.loads(output_json.read_text(encoding="utf-8"))
             self.assertEqual(saved["run_count"], 2)
+            self.assertTrue(saved["case_ids_included"])
             self.assertIn("Run rate", output_html.read_text(encoding="utf-8"))
             self.assertIn("Case rate", output_html.read_text(encoding="utf-8"))
             self.assertTrue(output_html.read_text(encoding="utf-8").startswith("<!doctype html>"))
-            self.assertNotIn("private-case-a", output_json.read_text(encoding="utf-8"))
+            self.assertIn("private-case-a", output_json.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

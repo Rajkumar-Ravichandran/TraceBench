@@ -1890,6 +1890,11 @@ def _parser() -> argparse.ArgumentParser:
     )
     triage.add_argument("--json-out", type=Path)
     triage.add_argument("--html-out", type=Path)
+    triage.add_argument(
+        "--include-case-ids",
+        action="store_true",
+        help="include up to 25 case IDs per pattern; case IDs may contain sensitive data",
+    )
     return parser
 
 
@@ -1972,7 +1977,7 @@ def main(argv: list[str] | None = None) -> int:
                 None,
                 {f"--report-{index}": path for index, path in enumerate(args.reports, start=1)},
             )
-            report = triage_comparisons(args.reports)
+            report = triage_comparisons(args.reports, include_case_ids=args.include_case_ids)
             try:
                 if args.json_out:
                     write_json(report, args.json_out)

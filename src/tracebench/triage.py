@@ -14,6 +14,8 @@ from .jsonutil import DuplicateJSONKeyError, check_json_nesting, reject_duplicat
 
 _BAD_STATUSES = {"fail", "not_evaluable"}
 _MAX_REPORT_BYTES = 32 * 1024 * 1024
+_MAX_CASE_REFERENCES_PER_PATTERN = 25
+_MAX_CASE_ID_LENGTH = 256
 
 
 def _load_comparison(path: Path) -> dict[str, Any]:
@@ -41,8 +43,10 @@ def _load_comparison(path: Path) -> dict[str, Any]:
     return report
 
 
-def triage_comparisons(paths: list[str | Path]) -> dict[str, Any]:
-    """Report repeated candidate assertion failures without copying trace text or IDs."""
+def triage_comparisons(
+    paths: list[str | Path], *, include_case_ids: bool = False
+) -> dict[str, Any]:
+    """Report repeated failures, with bounded case IDs only when explicitly requested."""
     if len(paths) < 2:
         raise InputError("triage needs at least two comparison reports")
     reports = [_load_comparison(Path(path)) for path in paths]
@@ -61,6 +65,8 @@ def triage_comparisons(paths: list[str | Path]) -> dict[str, Any]:
 
     run_indexes: dict[tuple[str, str], set[int]] = {}
     case_occurrences: Counter[tuple[str, str]] = Counter()
+    case_references: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    case_references_omitted: Counter[tuple[str, str]] = Counter()
     total_issue_cases = 0
     total_missing_candidate_cases = 0
     total_cases = 0
@@ -121,6 +127,16 @@ def triage_comparisons(paths: list[str | Path]) -> dict[str, Any]:
         for keys in run_case_keys.values():
             for key in keys:
                 case_occurrences[key] += 1
+        if include_case_ids:
+            for case_id, keys in run_case_keys.items():
+                for key in keys:
+                    references = case_references[key]
+                    if len(case_id) > _MAX_CASE_ID_LENGTH:
+                        case_references_omitted[key] += 1
+                    elif len(references) < _MAX_CASE_REFERENCES_PER_PATTERN:
+                        references.append({"run": run_index, "case_id": case_id})
+                    else:
+                        case_references_omitted[key] += 1
 
     patterns = []
     ordered_keys = sorted(
@@ -132,7 +148,7 @@ def triage_comparisons(paths: list[str | Path]) -> dict[str, Any]:
         fingerprint = hashlib.sha256(
             json.dumps([assertion_type, status], separators=(",", ":")).encode()
         ).hexdigest()[:16]
-        patterns.append({
+        pattern = {
             "pattern_id": f"failure-{fingerprint}",
             "assertion_type": assertion_type,
             "status": status,
@@ -141,7 +157,11 @@ def triage_comparisons(paths: list[str | Path]) -> dict[str, Any]:
             "run_rate": len(run_indexes[key]) / len(reports),
             "case_occurrences": case_occurrences[key],
             "case_rate": case_occurrences[key] / total_cases if total_cases else 0.0,
-        })
+        }
+        if include_case_ids:
+            pattern["case_references"] = case_references[key]
+            pattern["case_references_omitted"] = case_references_omitted[key]
+        patterns.append(pattern)
     return {
         "schema_version": 1,
         "suite_id": next(iter(suite_ids)),
@@ -150,8 +170,12 @@ def triage_comparisons(paths: list[str | Path]) -> dict[str, Any]:
         "candidate_issue_pattern_count": len(patterns),
         "candidate_issue_case_occurrences": total_issue_cases,
         "missing_candidate_case_occurrences": total_missing_candidate_cases,
+        "case_ids_included": include_case_ids,
         "privacy": (
-            "Aggregate counts only; no trace evidence, case IDs, assertion IDs, "
+            "Case IDs were explicitly requested. Trace evidence, assertion IDs, and failure "
+            "messages are not included. Review case IDs before sharing this report."
+            if include_case_ids
+            else "Aggregate counts only; no trace evidence, case IDs, assertion IDs, "
             "or failure messages are included."
         ),
         "patterns": patterns,
@@ -160,18 +184,32 @@ def triage_comparisons(paths: list[str | Path]) -> dict[str, Any]:
 
 def render_triage_html(report: dict[str, Any]) -> str:
     """Render an aggregate-only, standalone report."""
-    rows = "".join(
-        "<tr>"
-        f"<td><code>{html.escape(pattern['pattern_id'])}</code></td>"
-        f"<td>{html.escape(pattern['assertion_type'])}</td>"
-        f"<td>{html.escape(pattern['status'])}</td>"
-        f"<td>{pattern['run_count']} / {report['run_count']}</td>"
-        f"<td>{pattern['case_occurrences']}</td>"
-        f"<td>{pattern['run_rate']:.1%}</td>"
-        f"<td>{pattern['case_rate']:.1%}</td>"
-        "</tr>"
-        for pattern in report["patterns"]
-    ) or '<tr><td colspan="7">No candidate failures found.</td></tr>'
+    include_case_ids = report.get("case_ids_included") is True
+    reference_header = "<th>Case references</th>" if include_case_ids else ""
+    rows = []
+    for pattern in report["patterns"]:
+        cells = [
+            f"<td><code>{html.escape(pattern['pattern_id'])}</code></td>",
+            f"<td>{html.escape(pattern['assertion_type'])}</td>",
+            f"<td>{html.escape(pattern['status'])}</td>",
+            f"<td>{pattern['run_count']} / {report['run_count']}</td>",
+            f"<td>{pattern['case_occurrences']}</td>",
+            f"<td>{pattern['run_rate']:.1%}</td>",
+            f"<td>{pattern['case_rate']:.1%}</td>",
+        ]
+        if include_case_ids:
+            references = ", ".join(
+                f"run {reference['run']}: <code>{html.escape(reference['case_id'])}</code>"
+                for reference in pattern.get("case_references", [])
+            )
+            omitted = pattern.get("case_references_omitted", 0)
+            if omitted:
+                references += f"<br>{omitted} more omitted"
+            cells.append(f"<td>{references}</td>")
+        rows.append("<tr>" + "".join(cells) + "</tr>")
+    rendered_rows = "".join(rows) or (
+        f'<tr><td colspan="{8 if include_case_ids else 7}">No candidate failures found.</td></tr>'
+    )
     return f"""<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
@@ -192,9 +230,9 @@ code {{ font-size: .9em; }}
 Cases with issues: {report['candidate_issue_case_occurrences']} of {report['case_count']}.
 Run and case rates use all supplied runs and cases as their denominators.</p>
 <p class="note">Patterns group by assertion type and status. They combine assertions with the
-same type and status. The report contains no case IDs, assertion IDs, failure messages,
-or trace evidence. It is an aggregate view, not a causal diagnosis.</p>
+same type and status. {"Case IDs were explicitly requested. Review them before sharing this report." if include_case_ids else "The report contains no case IDs."}
+Assertion IDs, failure messages, and trace evidence are not included. This is an aggregate view, not a causal diagnosis.</p>
 <table><thead><tr><th>Pattern</th><th>Assertion type</th><th>Status</th><th>Runs</th>
-<th>Case occurrences</th><th>Run rate</th><th>Case rate</th></tr></thead><tbody>{rows}</tbody></table>
+<th>Case occurrences</th><th>Run rate</th><th>Case rate</th>{reference_header}</tr></thead><tbody>{rendered_rows}</tbody></table>
 </html>
 """

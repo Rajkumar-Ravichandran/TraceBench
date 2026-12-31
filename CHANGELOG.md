@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 
+- Added an explicit opt-in to include up to 25 case references per recurring failure pattern in local triage reports. Default reports remain aggregate-only; long and over-limit references are counted as omitted.
 - Added a bounded offline sandbox-conformance version comparison. It checks comparable scope and complete coverage, reports per-contract transitions, and fails on candidate blockers, missing contained results, or scope drift.
 - Added a local Pi Telemetry `StoredTrace` interchange importer with span, event, link, timing, status, and schema-driven evidence redaction support.
 - Kept multi-line envelope detection inside the shared trace-file size limit.

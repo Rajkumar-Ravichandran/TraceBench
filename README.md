@@ -98,6 +98,8 @@ tracebench triage \
 
 Triage reports the assertion type, fail or not-evaluable status, affected run positions, case counts, and run/case rates. Rates use all supplied runs and cases as denominators. It omits case IDs, assertion IDs, failure text, and span evidence. It groups all failures with the same assertion type and status. The input order defines run positions. Triage is an aggregate recurrence view. It does not infer causes, propose fixes, or set a quality gate. It needs at least two distinct comparison reports from the same suite.
 
+For local debugging, add `--include-case-ids` to include up to 25 case references per pattern. A reference contains the input report position and case ID. IDs longer than 256 characters and references after the cap are omitted and counted. Case IDs can contain sensitive data. Review the output before sharing it. Assertion IDs, failure messages, and trace evidence remain excluded.
+
 The `tracebench capabilities` command prints stable JSON for every supported assertion, its required and optional fields, and the limits of its recorded evidence. Integrations can use this command to discover suite capabilities without parsing README text. It needs no trace file or model API.
 
 ### Score source-code review findings
