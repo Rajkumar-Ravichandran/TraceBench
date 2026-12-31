@@ -91,12 +91,12 @@ def _planned_scope_report(actual_paths: set[str], planned_paths: list[str]) -> d
     }
 
 
-def _working_tree_changes(path: Path) -> dict[str, list[str]]:
-    """Return tracked staged/unstaged paths and untracked paths for one worktree."""
+def _working_tree_changes(path: Path) -> dict[str, object]:
+    """Return staged/unstaged paths and metadata changes for one worktree."""
     try:
         result = subprocess.run(
             [
-                "git", "-C", str(path), "status", "--porcelain=v1", "-z",
+                "git", "-C", str(path), "status", "--porcelain=v2", "-z",
                 "--untracked-files=all", "--ignored=no",
             ],
             check=False,
@@ -111,36 +111,98 @@ def _working_tree_changes(path: Path) -> dict[str, list[str]]:
     staged: set[str] = set()
     unstaged: set[str] = set()
     untracked: set[str] = set()
+    change_details: list[dict[str, object]] = []
     records = result.stdout.split(b"\0")
     index = 0
     while index < len(records) and records[index]:
         record = records[index]
         index += 1
-        if len(record) < 4 or record[2:3] != b" ":
-            raise InputError(f"cannot parse Git status in {path}")
-        x, y = record[0:1], record[1:2]
-        changed_path = record[3:]
-        if x == b"?" and y == b"?":
-            untracked.add(os.fsdecode(changed_path))
+        if record.startswith(b"? "):
+            untracked.add(os.fsdecode(record[2:]))
             continue
-        if x not in {b".", b" "}:
-            staged.add(os.fsdecode(changed_path))
-        if y not in {b".", b" "}:
-            unstaged.add(os.fsdecode(changed_path))
-        if b"R" in (x, y) or b"C" in (x, y):
+        kind = record[:1]
+        if kind == b"1":
+            fields = record.split(b" ", 8)
+            expected_fields = 9
+        elif kind == b"2":
+            fields = record.split(b" ", 9)
+            expected_fields = 10
+        elif kind == b"u":
+            fields = record.split(b" ", 10)
+            expected_fields = 11
+        else:
+            raise InputError(f"cannot parse Git status in {path}")
+        if len(fields) != expected_fields or len(fields[1]) != 2:
+            raise InputError(f"cannot parse Git status in {path}")
+        x, y = fields[1][:1], fields[1][1:]
+        changed_path = os.fsdecode(fields[-1])
+        previous_path = None
+        if kind == b"2":
             if index >= len(records) or not records[index]:
                 raise InputError(f"cannot parse renamed Git path in {path}")
-            source_path = os.fsdecode(records[index])
+            previous_path = os.fsdecode(records[index])
             index += 1
-            if x != b"." and x != b" ":
-                staged.add(source_path)
-            if y != b"." and y != b" ":
-                unstaged.add(source_path)
+        if x != b".":
+            staged.add(changed_path)
+        if y != b".":
+            unstaged.add(changed_path)
+        if previous_path is not None:
+            if x != b".":
+                staged.add(previous_path)
+            if y != b".":
+                unstaged.add(previous_path)
+        if kind == b"u":
+            continue
+
+        head_mode, index_mode, worktree_mode = (
+            os.fsdecode(value) for value in fields[3:6]
+        )
+        staged_mode_change = (
+            {"from": head_mode, "to": index_mode}
+            if x != b"." and head_mode != index_mode
+            else None
+        )
+        unstaged_mode_change = (
+            {"from": index_mode, "to": worktree_mode}
+            if y != b"." and index_mode != worktree_mode
+            else None
+        )
+        if previous_path is None and staged_mode_change is None and unstaged_mode_change is None:
+            continue
+        file_type_changed = any(
+            change["from"][:3] != change["to"][:3]
+            for change in (staged_mode_change, unstaged_mode_change)
+            if change is not None
+        )
+        operation = fields[8][:1] if kind == b"2" else b""
+        detail: dict[str, object] = {
+            "kind": (
+                "rename" if operation == b"R"
+                else "copy" if operation == b"C"
+                else "file_type_change" if file_type_changed
+                else "mode_change"
+            ),
+            "path": changed_path,
+        }
+        if previous_path is not None:
+            detail["previous_path"] = previous_path
+        if staged_mode_change is not None:
+            detail["staged_mode_change"] = staged_mode_change
+        if unstaged_mode_change is not None:
+            detail["unstaged_mode_change"] = unstaged_mode_change
+        change_details.append(detail)
     return {
         "staged": sorted(staged),
         "unstaged": sorted(unstaged),
         "untracked": sorted(untracked),
+        "change_details": sorted(change_details, key=lambda item: (item["path"], item["kind"])),
     }
+
+
+def _working_tree_paths(changes: dict[str, object]) -> set[str]:
+    return set().union(
+        *(set(changes[name]) for name in ("staged", "unstaged", "untracked"))
+    )
 
 
 def _merge_status(repo: Path, left_head: str, right_head: str) -> str:
@@ -192,7 +254,7 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
     branches: set[str] = set()
     results: list[dict] = []
     comparable_workers: list[tuple[str, str, str, set[str]]] = []
-    working_trees: list[tuple[str, dict[str, list[str]]]] = []
+    working_trees: list[tuple[str, dict[str, object]]] = []
     total_planned_paths = 0
     for index, worker in enumerate(workers):
         if not isinstance(worker, dict):
@@ -269,9 +331,7 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
                         )
                     )
                     if planned_paths is not None and working_tree is not None:
-                        observed_paths = committed_paths | set().union(
-                            *(set(items) for items in working_tree.values())
-                        )
+                        observed_paths = committed_paths | _working_tree_paths(working_tree)
                         planned_scope = _planned_scope_report(observed_paths, planned_paths)
             else:
                 checks["base_is_ancestor"] = None
@@ -285,7 +345,7 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
                 "expected_head": head.lower(),
                 "checks": checks,
                 "working_tree": (
-                    {**working_tree, "clean": not any(working_tree.values())}
+                    {**working_tree, "clean": not _working_tree_paths(working_tree)}
                     if working_tree is not None else None
                 ),
                 "planned_scope": planned_scope,
@@ -315,9 +375,9 @@ def audit_worktrees(manifest_path: Path, repo_override: Path | None = None) -> d
                 )
     uncommitted_risks = []
     for index, (left_id, left_changes) in enumerate(working_trees):
-        left_paths = set().union(*(set(paths) for paths in left_changes.values()))
+        left_paths = _working_tree_paths(left_changes)
         for right_id, right_changes in working_trees[index + 1 :]:
-            right_paths = set().union(*(set(paths) for paths in right_changes.values()))
+            right_paths = _working_tree_paths(right_changes)
             overlapping_paths = sorted(left_paths & right_paths)
             if overlapping_paths:
                 uncommitted_risks.append(
