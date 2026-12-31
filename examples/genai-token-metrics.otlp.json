@@ -1,0 +1,57 @@
+{
+  "resourceMetrics": [
+    {
+      "resource": {
+        "attributes": [
+          {"key": "service.name", "value": {"stringValue": "sample-agent"}},
+          {"key": "host.name", "value": {"stringValue": "local-example-host"}}
+        ]
+      },
+      "scopeMetrics": [
+        {
+          "scope": {"name": "example.instrumentation", "version": "1.0.0"},
+          "metrics": [
+            {
+              "name": "gen_ai.client.inference.usage.input_tokens",
+              "unit": "{token}",
+              "sum": {
+                "aggregationTemporality": 2,
+                "isMonotonic": true,
+                "dataPoints": [
+                  {
+                    "startTimeUnixNano": "1767139200000000000",
+                    "timeUnixNano": "1767139260000000000",
+                    "asInt": "420",
+                    "attributes": [
+                      {"key": "gen_ai.operation.name", "value": {"stringValue": "chat"}},
+                      {"key": "gen_ai.provider.name", "value": {"stringValue": "openai"}},
+                      {"key": "gen_ai.token.modality", "value": {"stringValue": "text"}},
+                      {"key": "gen_ai.request.model", "value": {"stringValue": "example-model"}}
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "gen_ai.client.inference.operation.input_tokens",
+              "unit": "{token}",
+              "histogram": {
+                "aggregationTemporality": 2,
+                "dataPoints": [
+                  {
+                    "startTimeUnixNano": "1767139200000000000",
+                    "timeUnixNano": "1767139260000000000",
+                    "count": "3",
+                    "sum": 740,
+                    "explicitBounds": [1, 4, 16, 64, 256, 1024],
+                    "bucketCounts": [0, 0, 0, 1, 1, 1, 0]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

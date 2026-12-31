@@ -654,6 +654,18 @@ tracebench evaluation-events run-logs.json --json-out output/evaluation-summary.
 tracebench evaluation-events-export output/score.json --otlp-out output/evaluation-events.otlp.json
 ```
 
+TraceBench can summarize the OpenTelemetry GenAI token metrics from the standalone v0.1.0
+conventions. It keeps each counter and histogram data point separate, copies only allowlisted
+attributes, and notes legacy `gen_ai.client.token.usage` metrics. It does not join metric points to
+cases, add subset counters to totals, or estimate cost. The conventions remain in development.
+
+```bash
+tracebench genai-token-metrics examples/genai-token-metrics.otlp.json
+tracebench genai-token-metrics usage.otlp.json --json-out output/token-metrics.json
+```
+
+See the [metric report format and limits](integrations/OTEL_GENAI_TOKEN_METRICS.md).
+
 TraceBench can also summarize saved OpenAI Agents API outcome-evaluation events. It groups
 revision checks by session and outcome ID, counts `pass` and `needs_revision` verdicts, and records
 when an outcome passes after a revision. It omits evaluator feedback and task content. It does not call
