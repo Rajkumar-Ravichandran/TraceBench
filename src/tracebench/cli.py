@@ -82,6 +82,7 @@ from .openai_outcomes import summarize_openai_outcomes
 from .otel import load_trace_file
 from .otel_evaluations import summarize_evaluation_events
 from .otel_evaluation_export import export_score_report
+from .otel_genai_metrics import summarize_genai_token_metrics
 from .pr_evidence import render_context_validation_markdown
 from .privacy import redact
 from .relai_export import export_relai_trace_audit
@@ -194,6 +195,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     evaluation_events.add_argument("logs", type=Path)
     evaluation_events.add_argument("--json-out", type=Path)
+
+    genai_metrics = commands.add_parser(
+        "genai-token-metrics",
+        help="summarize current OpenTelemetry GenAI token metric data points",
+    )
+    genai_metrics.add_argument("metrics", type=Path)
+    genai_metrics.add_argument("--json-out", type=Path)
 
     evaluation_events_export = commands.add_parser(
         "evaluation-events-export",
@@ -2012,6 +2020,19 @@ def main(argv: list[str] | None = None) -> int:
             if args.json_out:
                 write_json(report, args.json_out)
                 print(json.dumps({"status": "written", "event_count": report["event_count"]}, sort_keys=True))
+            else:
+                print(json.dumps(report, indent=2, sort_keys=True))
+            return 0
+        if args.command == "genai-token-metrics":
+            _validate_output_paths(args.json_out, None, None, {"--metrics": args.metrics})
+            report = summarize_genai_token_metrics(args.metrics)
+            if args.json_out:
+                write_json(report, args.json_out)
+                print(json.dumps({
+                    "status": "written",
+                    "data_point_count": report["data_point_count"],
+                    "legacy_metric_count": report["legacy_metric_count"],
+                }, sort_keys=True))
             else:
                 print(json.dumps(report, indent=2, sort_keys=True))
             return 0
