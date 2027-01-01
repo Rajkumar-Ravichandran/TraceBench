@@ -235,7 +235,12 @@ class ReviewBenchmarkTests(unittest.TestCase):
         self.assertIn("500", rendered)
 
     def test_open_code_review_short_elapsed_values_are_preserved(self):
-        for elapsed, expected in (("250µs", 0.00025), ("250ns", 0.00000025)):
+        for elapsed, expected in (
+            ("250us", 0.00025),
+            ("250µs", 0.00025),
+            ("250μs", 0.00025),
+            ("250ns", 0.00000025),
+        ):
             report = {
                 "status": "complete",
                 "summary": {"files_reviewed": 3, "elapsed": elapsed},
@@ -250,6 +255,51 @@ class ReviewBenchmarkTests(unittest.TestCase):
             self.assertAlmostEqual(
                 results["runs"][0]["measurements"]["duration_seconds"], expected
             )
+
+    def test_html_reviewer_means_include_every_token_measurement(self):
+        measured = {
+            "id": "measured",
+            "reviewer": "same-reviewer",
+            "reported_files_reviewed": 1,
+            "findings": [],
+            "measurements": {
+                "input_tokens": 1200,
+                "output_tokens": 80,
+                "total_tokens": 1280,
+                "cache_read_tokens": 500,
+                "cache_write_tokens": 20,
+            },
+        }
+        unmeasured = {
+            "id": "unmeasured",
+            "reviewer": "same-reviewer",
+            "reported_files_reviewed": 1,
+            "findings": [],
+        }
+        report = evaluate_review_benchmark(
+            self.benchmark,
+            {"benchmark_id": self.benchmark["id"], "runs": [measured, unmeasured]},
+        )
+
+        means = report["reviewers"][0]["measurement_means"]
+        self.assertEqual(means["input_tokens"], {"mean": 1200, "measured_runs": 1})
+        self.assertEqual(means["output_tokens"], {"mean": 80, "measured_runs": 1})
+        self.assertEqual(means["total_tokens"], {"mean": 1280, "measured_runs": 1})
+        self.assertEqual(means["cache_read_tokens"], {"mean": 500, "measured_runs": 1})
+        self.assertEqual(means["cache_write_tokens"], {"mean": 20, "measured_runs": 1})
+
+        rendered = render_review_benchmark_html(report)
+
+        for label in (
+            "Mean input tokens (measured runs)",
+            "Mean output tokens (measured runs)",
+            "Mean total tokens (measured runs)",
+            "Mean cache read tokens (measured runs)",
+            "Mean cache write tokens (measured runs)",
+        ):
+            self.assertIn(label, rendered)
+        for value in ("1,200 (1)", "80 (1)", "1,280 (1)", "500 (1)", "20 (1)"):
+            self.assertIn(value, rendered)
 
     def test_review_measurements_reject_invalid_values(self):
         invalid_measurements = (
