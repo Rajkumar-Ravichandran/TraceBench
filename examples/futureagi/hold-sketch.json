@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "fagi_schema": "futureagi.sim_rollup/v1",
+  "run_id": "futureagi-hold-sketch-v1",
+  "simulation_label": "support-bot-persona-sketch",
+  "agent_label": "ecommerce-agent-sketch",
+  "summary": {
+    "gate_verdict": "fail",
+    "scenario_count": 3,
+    "scenarios_fulfilled": 1,
+    "goal_shortfall_count": 2
+  },
+  "scenario_results": [
+    {
+      "scenario_id": "refund-happy-path",
+      "goals_required": 2,
+      "goals_graded": 2,
+      "goals_passed": 2,
+      "passed": true
+    },
+    {
+      "scenario_id": "angry-chargeback",
+      "goals_required": 3,
+      "goals_graded": 3,
+      "goals_passed": 2,
+      "passed": false,
+      "gap_verdict": "goal_shortfall",
+      "failure_summary": "Goal resolve-without-escalation failed after persona pushed for chargeback."
+    },
+    {
+      "scenario_id": "voice-handoff-mock",
+      "goals_required": 2,
+      "goals_graded": 1,
+      "goals_passed": 1,
+      "passed": false,
+      "gap_verdict": "persona_dropout",
+      "failure_summary": "Voice persona ended session before second goal could be graded."
+    }
+  ]
+}

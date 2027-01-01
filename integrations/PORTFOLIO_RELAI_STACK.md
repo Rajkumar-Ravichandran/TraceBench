@@ -65,6 +65,7 @@ flowchart LR
   CP["cyberplayground-discover-import"] --> DISC
   CPW["cyberplayground-web-discover-import"] --> DISC
   SB["skillsbench-discover-import"] --> DISC
+  FAGI["futureagi-discover-import"] --> DISC
   NG["nemogym-discover-import"] --> DISC
   AE["agentenv-discover-import"] --> DISC
   CB["clawbench-discover-import"] --> DISC

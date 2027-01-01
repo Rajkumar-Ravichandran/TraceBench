@@ -65,6 +65,7 @@ CI smoke inputs for offline `*-discover-import` CLIs (no API keys or sandboxes i
 | [`../cyberplayground/hold-sketch.json`](../cyberplayground/hold-sketch.json) | `cyberplayground-discover-import` | [CYBERPLAYGROUND_DISCOVER.md](../../integrations/CYBERPLAYGROUND_DISCOVER.md) |
 | [`../cyberplayground-web/hold-sketch.json`](../cyberplayground-web/hold-sketch.json) | `cyberplayground-web-discover-import` | [CYBERPLAYGROUND_WEB_DISCOVER.md](../../integrations/CYBERPLAYGROUND_WEB_DISCOVER.md) |
 | [`../skillsbench/hold-sketch.json`](../skillsbench/hold-sketch.json) | `skillsbench-discover-import` | [SKILLSBENCH_DISCOVER.md](../../integrations/SKILLSBENCH_DISCOVER.md) |
+| [`../futureagi/hold-sketch.json`](../futureagi/hold-sketch.json) | `futureagi-discover-import` | [FUTUREAGI_DISCOVER.md](../../integrations/FUTUREAGI_DISCOVER.md) |
 | [`../nemogym/hold-sketch.json`](../nemogym/hold-sketch.json) | `nemogym-discover-import` | [NEMOGYM_DISCOVER.md](../../integrations/NEMOGYM_DISCOVER.md) |
 | [`../agentenv/hold-sketch.json`](../agentenv/hold-sketch.json) | `agentenv-discover-import` | [AGENTENV_DISCOVER.md](../../integrations/AGENTENV_DISCOVER.md) |
 | [`../clawbench/hold-sketch.json`](../clawbench/hold-sketch.json) | `clawbench-discover-import` | [CLAWBENCH_DISCOVER.md](../../integrations/CLAWBENCH_DISCOVER.md) |
@@ -187,7 +188,7 @@ ACG also ships a multi-fixture portfolio sketch ([`../acg/summary-portfolio.json
 
 Harbor / Terminal-Bench path picker: [`integrations/TERMINAL_BENCH_COMPOSE.md`](../../integrations/TERMINAL_BENCH_COMPOSE.md). Terminal-Bench-only sketches: [`../terminal-bench/README.md`](../terminal-bench/README.md).
 
-**Importer count:** 173 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
+**Importer count:** 174 offline `*-discover-import` sketch rows (enforced by `tests.test_portfolio_discover_smoke.EXPECTED_DISCOVER_IMPORTERS`; includes KGA AutoFA export).
 
 **Ship gate:** after import, `tracebench discover-ship-gate` — see [`integrations/DISCOVER_SHIP_COMPOSE.md`](../../integrations/DISCOVER_SHIP_COMPOSE.md).
 

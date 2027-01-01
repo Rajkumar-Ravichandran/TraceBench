@@ -70,6 +70,7 @@ TraceBench is the **deterministic regression hub** for agent traces, tool-output
 | CyberPlayground memory grade | [CYBERPLAYGROUND_DISCOVER.md](CYBERPLAYGROUND_DISCOVER.md) | `cyberplayground-discover-import` (tools/grade result.json rollup) |
 | CyberPlayground web judge | [CYBERPLAYGROUND_WEB_DISCOVER.md](CYBERPLAYGROUND_WEB_DISCOVER.md) | `cyberplayground-web-discover-import` (case.py judge rollup) |
 | SkillsBench skill composition | [SKILLSBENCH_DISCOVER.md](SKILLSBENCH_DISCOVER.md) | `skillsbench-discover-import` (BenchFlow eval rollup) |
+| Future AGI simulations | [FUTUREAGI_DISCOVER.md](FUTUREAGI_DISCOVER.md) | `futureagi-discover-import` (scenario rollup) |
 | NeMo Gym environment eval | [NEMOGYM_DISCOVER.md](NEMOGYM_DISCOVER.md) | `nemogym-discover-import` (repeat-aware eval rollup) |
 | AgentEnv bundle tasks | [AGENTENV_DISCOVER.md](AGENTENV_DISCOVER.md) | `agentenv-discover-import` (verifier episode rollup) |
 | ClawBench live-site browser tasks | [CLAWBENCH_DISCOVER.md](CLAWBENCH_DISCOVER.md) | `clawbench-discover-import` (request-check + judge rollup) |
@@ -217,7 +218,7 @@ tracebench skillevaluator-discover-import examples/skillevaluator/summary-sketch
 tracebench cloudflare-security-audit-import examples/cloudflare-security-audit/findings-sketch.json --json-out /tmp/cloudflare-security-discover.json
 tracebench verdict-discover-import examples/verdict/summary-sketch.json --json-out /tmp/verdict-discover.json
 tracebench abstain-discover-import examples/abstain/summary-sketch.json --json-out /tmp/abstain-discover.json
-# unittest: tests.test_portfolio_discover_smoke (173 offline discover-import rows; examples/portable-discover/README.md)
+# unittest: tests.test_portfolio_discover_smoke (174 offline discover-import rows; examples/portable-discover/README.md)
 # unittest: tests.test_discover_ship_gate (discover-ship-gate CLI; DISCOVER_SHIP_COMPOSE.md)
 ```
 

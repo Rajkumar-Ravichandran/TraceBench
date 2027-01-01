@@ -30,6 +30,7 @@ Its focus is **trace evidence**: compare the tool actions and recorded outcomes 
 - **MCPMark** (MCP Verified task summaries): failed tasks → RELAI discover — [integrations/MCPMARK.md](integrations/MCPMARK.md).
 - **EvalView** (golden tool-sequence diff): portable TOOLS_CHANGED/REGRESSION → discover — [integrations/EVALVIEW.md](integrations/EVALVIEW.md).
 - **Portable harness discover (offline summaries):** Skillgrade · agent-skills-eval · Harbor run · RSI Eval · DAB · SkillEvaluator · τ-bench · claw-eval Pass^3 · FrontierHarness · SanityHarness — [integrations/PORTFOLIO_EVALS.md](integrations/PORTFOLIO_EVALS.md) (`*-discover-import` CLIs; no sandboxes or API keys in CI). Sketch index: [examples/portable-discover/README.md](examples/portable-discover/README.md). Terminal-Bench / Harbor map: [integrations/TERMINAL_BENCH_COMPOSE.md](integrations/TERMINAL_BENCH_COMPOSE.md).
+- **Future AGI simulation rollups:** validate scenario counts and export privacy-bounded failure evidence with [integrations/FUTUREAGI_DISCOVER.md](integrations/FUTUREAGI_DISCOVER.md) and `futureagi-discover-import`.
 
 ## Quick start
 
