@@ -201,9 +201,9 @@ def relai_audit_from_cloudflare_security_findings(value: Any) -> dict[str, Any]:
 
     confirmed_count = len(confirmed)
     candidate_count = len(candidates)
-    gate_status = (
-        "fail" if confirmed_count else "unknown" if candidate_count else "pass"
-    )
+    # The source audit stores coverage in a separate ledger. Findings alone cannot
+    # establish that the target was fully reviewed, including when the array is empty.
+    gate_status = "fail" if confirmed_count else "unknown"
     benchmark_signature = [
         {
             "confidence": row["confidence"],
@@ -225,6 +225,10 @@ def relai_audit_from_cloudflare_security_findings(value: Any) -> dict[str, Any]:
             ).encode("utf-8")
         ).hexdigest()[:20],
         "gate_status": gate_status,
+        "coverage_assessment": {
+            "status": "not_assessed",
+            "reason": "The findings import does not include or validate the audit coverage ledger.",
+        },
         "summary": {
             "confirmed": confirmed_count,
             "needs_validation": candidate_count,

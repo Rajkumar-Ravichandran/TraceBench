@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 
+- Keep Cloudflare security-audit imports at `unknown` when no confirmed finding exists, because the separate coverage ledger is not imported or validated; report coverage as `not_assessed`.
 - Add paired task-bootstrap intervals for Pass^3 rates and show the results in the harness benchmark HTML report.
 - Report unresolved Git merge conflicts and their stage modes in `tracebench worktree-audit`; fail the worker audit until the conflict is resolved.
 - Extended `tracebench worktree-audit` to report renamed paths and staged or unstaged file-mode changes, including file-type changes such as regular files replaced by symlinks.

@@ -16,6 +16,6 @@ The importer checks the verdict, stable fingerprint, severity or validation stat
 |---|---|---|
 | `confirmed` | `fail` | Finding with the source severity and confidence |
 | `needs_validation` | `unknown` when no confirmed item exists | Candidate finding and an open validation question |
-| `rejected` | Does not fail the gate | Preserved as a non-blocking contrast finding and counted in the summary |
+| `rejected` | `unknown` | Preserved as a non-blocking contrast finding and counted in the summary; rejected findings do not prove audit coverage |
 
-The example report is synthetic. An imported report records what its source tool reported. TraceBench does not independently verify the source audit and does not certify a skill or repository as safe.
+An empty findings file also produces `unknown`. The source audit stores coverage in a separate `coverage-ledger.json`; this importer does not read or validate that ledger. The output sets `coverage_assessment.status` to `not_assessed`. A confirmed finding still fails the gate. The example report is synthetic. An imported report records what its source tool reported. TraceBench does not independently verify the source audit and does not certify a skill or repository as safe.
