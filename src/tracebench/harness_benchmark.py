@@ -28,7 +28,9 @@ def _pass_cubed_task(task: dict[str, Any], harness: str) -> bool:
     return all(trial[harness]["success"] for trial in trials)
 
 
-def _pass_cubed_block(benchmark: dict[str, Any]) -> dict[str, Any]:
+def _pass_cubed_block(
+    benchmark: dict[str, Any], *, bootstrap_draws: int, seed: int
+) -> dict[str, Any]:
     tasks = benchmark["tasks"]
     if not tasks:
         return {"enabled": False, "reason": "no tasks"}
@@ -53,6 +55,37 @@ def _pass_cubed_block(benchmark: dict[str, Any]) -> dict[str, Any]:
             candidate: cand_ok,
         })
     total = len(tasks)
+    rates = {
+        baseline: 100.0 * baseline_pass / total,
+        candidate: 100.0 * candidate_pass / total,
+    }
+    rng = random.Random(seed ^ 0xC1A0B3)
+    rate_samples = {baseline: [], candidate: []}
+    difference_samples: list[float] = []
+    for _ in range(bootstrap_draws):
+        selected = [rng.choice(per_task) for _ in per_task]
+        baseline_rate = 100.0 * sum(row[baseline] for row in selected) / total
+        candidate_rate = 100.0 * sum(row[candidate] for row in selected) / total
+        rate_samples[baseline].append(baseline_rate)
+        rate_samples[candidate].append(candidate_rate)
+        difference_samples.append(candidate_rate - baseline_rate)
+
+    rate_intervals = {}
+    for name, values in rate_samples.items():
+        ordered = sorted(values)
+        rate_intervals[name] = {
+            "lower_95": round(_percentile(ordered, 0.025), 6),
+            "upper_95": round(_percentile(ordered, 0.975), 6),
+            "unit": "percentage_points",
+        }
+    ordered_differences = sorted(difference_samples)
+    difference_interval = {
+        "estimate": round(rates[candidate] - rates[baseline], 6),
+        "lower_95": round(_percentile(ordered_differences, 0.025), 6),
+        "upper_95": round(_percentile(ordered_differences, 0.975), 6),
+        "unit": "percentage_points",
+    }
+
     return {
         "enabled": True,
         "method": (
@@ -62,8 +95,19 @@ def _pass_cubed_block(benchmark: dict[str, Any]) -> dict[str, Any]:
         "trials_per_task": _PASS_CUBED_TRIALS,
         "tasks": per_task,
         "rates": {
-            baseline: round(100.0 * baseline_pass / total, 6),
-            candidate: round(100.0 * candidate_pass / total, 6),
+            baseline: round(rates[baseline], 6),
+            candidate: round(rates[candidate], 6),
+        },
+        "uncertainty": {
+            "method": "paired task bootstrap percentile interval; resample task outcomes with replacement",
+            "draws": bootstrap_draws,
+            "seed": seed,
+            "rates": rate_intervals,
+            "candidate_minus_baseline": difference_interval,
+            "limits": [
+                "The bootstrap resamples tasks, not the three recorded trials within each task.",
+                "Intervals can be unstable when the benchmark has few tasks.",
+            ],
         },
     }
 
@@ -314,7 +358,9 @@ def evaluate_harness_benchmark(
             ],
         },
         "local_only": True,
-        "pass_cubed": _pass_cubed_block(benchmark),
+        "pass_cubed": _pass_cubed_block(
+            benchmark, bootstrap_draws=bootstrap_draws, seed=seed
+        ),
     }
     return redact(report)
 
@@ -359,12 +405,46 @@ def render_harness_html(report: dict[str, Any]) -> str:
     limits = "".join(
         f"<li>{html.escape(item)}</li>" for item in report["uncertainty"]["limits"]
     )
+    pass_cubed = report["pass_cubed"]
+    pass_cubed_section = ""
+    if pass_cubed["enabled"]:
+        pass_intervals = pass_cubed["uncertainty"]["rates"]
+        pass_rows = "".join(
+            '<tr><th scope="row">'
+            + html.escape(name)
+            + f"</th><td>{pass_cubed['rates'][name]:.3f}%</td>"
+            + f"<td>[{pass_intervals[name]['lower_95']:.3f}%, {pass_intervals[name]['upper_95']:.3f}%]</td></tr>"
+            for name in names
+        )
+        effect = pass_cubed["uncertainty"]["candidate_minus_baseline"]
+        pass_rows += (
+            '<tr><th scope="row">Candidate minus baseline</th>'
+            + f"<td>{effect['estimate']:+.3f} percentage points</td>"
+            + f"<td>[{effect['lower_95']:+.3f}, {effect['upper_95']:+.3f}] percentage points</td></tr>"
+        )
+        pass_cubed_section = (
+            "<h2>Pass³ robustness</h2>"
+            "<p>A task passes only when the first three paired trials succeed. "
+            "Intervals resample tasks; they do not resample trials.</p>"
+            '<div class="scroll"><table><caption>Pass³ task rate and 95% paired task-bootstrap percentile interval</caption>'
+            '<thead><tr><th scope="col">Harness</th><th scope="col">Pass³ rate</th>'
+            '<th scope="col">95% interval</th></tr></thead><tbody>'
+            + pass_rows
+            + "</tbody></table></div>"
+        )
+    else:
+        pass_cubed_section = (
+            "<h2>Pass³ robustness</h2><p>Not available: "
+            + html.escape(pass_cubed["reason"])
+            + "</p>"
+        )
     return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Harness benchmark · {html.escape(report["benchmark_id"])}</title>
 <style>body{{font:16px/1.5 system-ui,sans-serif;max-width:1000px;margin:2rem auto;padding:0 1rem;color:#17212b}}table{{border-collapse:collapse;width:100%;margin:1rem 0 2rem}}caption{{text-align:left;font-weight:700;margin:.5rem 0}}th,td{{border:1px solid #aab7c4;padding:.55rem;text-align:left}}thead th{{background:#edf3f8}}.scroll{{overflow:auto}}p,li{{max-width:78ch}}</style>
 <h1>Paired harness benchmark</h1><p>{html.escape(report["benchmark"])} · {html.escape(report["model"])}</p>
 <h2>Overall results</h2><div class="scroll"><table><caption>Equal task weight; success is percent, cost is USD, and duration is seconds</caption><thead><tr><th scope="col">Harness</th><th scope="col">Success rate (%)</th><th scope="col">Mean cost (USD)</th><th scope="col">Mean duration (seconds)</th></tr></thead><tbody>{rows}</tbody></table></div>
 <h2>Candidate effect: {candidate} minus {baseline}</h2><div class="scroll"><table><caption>Hierarchical paired bootstrap percentile intervals</caption><thead><tr><th scope="col">Measure</th><th scope="col">Difference</th><th scope="col">95% interval</th><th scope="col">Unit</th></tr></thead><tbody>{effects}</tbody></table></div>
+{pass_cubed_section}
 <h2>Task-level results</h2><div class="scroll"><table><caption>Per-task means by harness</caption><thead><tr><th scope="col" rowspan="2">Task</th><th scope="colgroup" colspan="3">{baseline}</th><th scope="colgroup" colspan="3">{candidate}</th></tr><tr><th scope="col">Pass %</th><th scope="col">Cost</th><th scope="col">Seconds</th><th scope="col">Pass %</th><th scope="col">Cost</th><th scope="col">Seconds</th></tr></thead><tbody>{task_rows}</tbody></table></div>
 <p>Bootstrap draws: {report["uncertainty"]["draws"]}; seed: {report["uncertainty"]["seed"]}.</p><h2>Limits</h2><ul>{limits}</ul>
 </html>"""
