@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "review-checkpoints-demo",
+  "checkpoints": [
+    {
+      "id": "initial",
+      "benchmark": "initial-benchmark.json",
+      "results": "initial-results.json"
+    },
+    {
+      "id": "revised",
+      "benchmark": "revised-benchmark.json",
+      "results": "revised-results.json"
+    }
+  ]
+}
