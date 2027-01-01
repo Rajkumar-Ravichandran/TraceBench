@@ -55,7 +55,7 @@ class CloudflareSecurityAuditImportTests(unittest.TestCase):
         self.assertIn("scripts/demo.js:14", serialized)
         self.assertIn("skills/demo/SKILL.md:8", serialized)
 
-    def test_needs_validation_is_unknown_and_rejected_only_report_passes(self) -> None:
+    def test_findings_without_coverage_cannot_produce_a_passing_gate(self) -> None:
         candidate_only = [
             row for row in self.raw if row["verdict"] == "needs_validation"
         ]
@@ -68,14 +68,20 @@ class CloudflareSecurityAuditImportTests(unittest.TestCase):
         )
         self.assertEqual(
             relai_audit_from_cloudflare_security_findings(rejected_only)["gate_status"],
-            "pass",
+            "unknown",
+        )
+        self.assertEqual(
+            relai_audit_from_cloudflare_security_findings(rejected_only)[
+                "coverage_assessment"
+            ]["status"],
+            "not_assessed",
         )
         rejected_audit = relai_audit_from_cloudflare_security_findings(rejected_only)
         self.assertEqual(len(rejected_audit["findings"]), 1)
         self.assertEqual(rejected_audit["findings"][0]["kind"], "contrast")
         self.assertEqual(rejected_audit["priority_shortlist"], [])
         self.assertEqual(
-            relai_audit_from_cloudflare_security_findings([])["gate_status"], "pass"
+            relai_audit_from_cloudflare_security_findings([])["gate_status"], "unknown"
         )
 
     def test_output_is_deterministic_for_reordered_input(self) -> None:
