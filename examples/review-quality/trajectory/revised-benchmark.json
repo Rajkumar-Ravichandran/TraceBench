@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "revised-review",
+  "files": [
+    {
+      "path": "src/pricing.py",
+      "content": "def total(price, tax):\n    if price < 0 or tax < 0:\n        raise ValueError('amounts must be non-negative')\n    return price + tax\n",
+      "changed_ranges": [{"start_line": 1, "end_line": 4}]
+    }
+  ],
+  "defects": [
+    {
+      "id": "validate-input",
+      "file": "src/pricing.py",
+      "start_line": 1,
+      "end_line": 4,
+      "category": "validation",
+      "evidence_lines": [2]
+    },
+    {
+      "id": "reject-nan",
+      "file": "src/pricing.py",
+      "start_line": 2,
+      "end_line": 3,
+      "category": "numeric-boundary",
+      "evidence_lines": [2]
+    }
+  ]
+}

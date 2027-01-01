@@ -2,6 +2,7 @@
 
 ## 2027-01-01
 
+- Add `review-trajectory` to compare labelled source-review results across ordered checkpoints. It reports overall, newly introduced, and persistent-defect recall, plus new, persistent, and resolved label counts. Inputs stay local and use stable user-defined defect IDs; the command does not import SlopCodeBench data or claim to measure code erosion.
 - Add dependency-aware execution waves to `worktree-plan`. Validate dependency references and cycles, and serialize known literal path conflicts in its deterministic schedule proposal.
 - Add `futureagi-discover-import` for portable Future AGI simulation rollups. The importer validates scenario and goal counts, checks reported gate status, bounds failure-summary input, and omits labels and free-text failure details from audits. Add an offline sketch, CLI tests, and portfolio documentation.
 - Replace GitHub workflow instructions in the main guide and portfolio integrations with local pre-merge checks. Add a test that rejects `.github/workflows/` recommendations in TraceBench docs.

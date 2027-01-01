@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "initial-review",
+  "files": [
+    {
+      "path": "src/pricing.py",
+      "content": "def total(price, tax):\n    return price + tax\n",
+      "changed_ranges": [{"start_line": 1, "end_line": 2}]
+    }
+  ],
+  "defects": [
+    {
+      "id": "validate-input",
+      "file": "src/pricing.py",
+      "start_line": 1,
+      "end_line": 2,
+      "category": "validation",
+      "evidence_lines": [1]
+    }
+  ]
+}

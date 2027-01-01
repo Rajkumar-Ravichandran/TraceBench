@@ -32,6 +32,21 @@ tracebench review-benchmark \
   --html-out output/review-axes.html
 ```
 
+### Compare review results across checkpoints
+
+Use `tracebench review-trajectory` when each revision has its own labelled benchmark and structured reviewer results. The manifest lists checkpoint IDs in chronological order and points to files relative to the manifest. Paths cannot escape the manifest directory. Each checkpoint uses the existing review benchmark schema.
+
+```bash
+tracebench review-trajectory \
+  examples/review-quality/trajectory/manifest.json \
+  --json-out output/review-trajectory.json \
+  --html-out output/review-trajectory.html
+```
+
+Defect IDs are the link between adjacent checkpoints. Keep an ID only when it names the same defect. The report shows overall reviewer means, mean recall for newly introduced defects, mean recall for defects that persist from the prior checkpoint, and counts of new, persistent, and resolved labels. Recall for a subset is the mean per-run fraction of that subset detected. Subset recall is `null` when its denominator is empty. The first checkpoint has no transition metrics.
+
+This report measures only the supplied labels and review runs. It does not infer defect identity, code erosion, task completion, or general review quality. It does not import SlopCodeBench output. See [`trajectory/`](../examples/review-quality/trajectory/) for a complete offline example.
+
 ## Metric definitions
 
 - **True positive** means one finding matches one defect by exact file path, case-insensitive category and axis, and overlapping line ranges.

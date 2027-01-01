@@ -101,6 +101,7 @@ from .review_benchmark import (
     load_review_results,
     render_review_benchmark_html,
 )
+from .review_trajectory import load_review_trajectory, render_review_trajectory_html
 from .rsi_eval_discover_import import relai_audit_from_rsi_eval_summary
 from .resolvelab_discover_import import relai_audit_from_resolvelab_summary
 from .tracely_discover_import import relai_audit_from_tracely_gate
@@ -343,6 +344,14 @@ def _parser() -> argparse.ArgumentParser:
     review_benchmark.add_argument("results", type=Path, help="structured reviewer runs JSON")
     review_benchmark.add_argument("--json-out", type=Path)
     review_benchmark.add_argument("--html-out", type=Path)
+
+    review_trajectory = commands.add_parser(
+        "review-trajectory",
+        help="compare structured review scores across ordered source checkpoints",
+    )
+    review_trajectory.add_argument("manifest", type=Path, help="checkpoint trajectory JSON")
+    review_trajectory.add_argument("--json-out", type=Path)
+    review_trajectory.add_argument("--html-out", type=Path)
 
     review_import_ocr = commands.add_parser(
         "review-import-ocr",
@@ -2300,6 +2309,32 @@ def main(argv: list[str] | None = None) -> int:
                 "benchmark_id": report["benchmark_id"],
                 "reviewers": report["reviewers"],
             }), sort_keys=True))
+            return 0
+        if args.command == "review-trajectory":
+            _validate_output_paths(
+                args.json_out,
+                args.html_out,
+                None,
+                {"--manifest": args.manifest},
+            )
+            report = load_review_trajectory(args.manifest)
+            try:
+                if args.json_out:
+                    write_json(report, args.json_out)
+                if args.html_out:
+                    write_atomic(args.html_out, render_review_trajectory_html(report))
+            except OSError as exc:
+                reason = exc.strerror or "filesystem error"
+                raise InputError(f"cannot write review trajectory report: {reason}") from exc
+            print(json.dumps({
+                "trajectory_id": report["trajectory_id"],
+                "checkpoint_count": len(report["checkpoints"]),
+                "reviewers": sorted({
+                    reviewer["reviewer"]
+                    for checkpoint in report["checkpoints"]
+                    for reviewer in checkpoint["reviewers"]
+                }),
+            }, sort_keys=True))
             return 0
         if args.command == "review-import-ocr":
             _validate_output_paths(
