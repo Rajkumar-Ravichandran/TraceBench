@@ -881,7 +881,11 @@ def render_review_benchmark_html(report: dict[str, Any]) -> str:
                 _percent(mean["reviewed_file_coverage"]),
                 _percent(stability["finding_jaccard"]), _percent(stability["detected_defect_jaccard"]),
                 _measurement_summary(measurement_means.get("duration_seconds"), "seconds"),
+                _measurement_summary(measurement_means.get("input_tokens"), "count"),
+                _measurement_summary(measurement_means.get("output_tokens"), "count"),
                 _measurement_summary(measurement_means.get("total_tokens"), "count"),
+                _measurement_summary(measurement_means.get("cache_read_tokens"), "count"),
+                _measurement_summary(measurement_means.get("cache_write_tokens"), "count"),
             )) + "</tr>"
         )
     for run in safe["runs"]:
@@ -923,7 +927,7 @@ def render_review_benchmark_html(report: dict[str, Any]) -> str:
         html.escape(safe["scope"]),
         "</p><p>Benchmark: <code>", html.escape(safe["benchmark_id"]), "</code></p>",
         '<div class="table-scroll" role="region" aria-label="Reviewer means and repeated-run stability table" tabindex="0"><p class="scroll-hint">Scroll sideways to see all columns.</p><table><caption>Reviewer means and repeated-run stability</caption>',
-        "<thead><tr><th>Reviewer</th><th>Runs</th><th>Precision</th><th>Recall</th><th>F1</th><th>Evidence valid</th><th>Reported file coverage</th><th>Finding stability</th><th>Defect stability</th><th>Mean seconds (measured runs)</th><th>Mean tokens (measured runs)</th></tr></thead><tbody>",
+        "<thead><tr><th>Reviewer</th><th>Runs</th><th>Precision</th><th>Recall</th><th>F1</th><th>Evidence valid</th><th>Reported file coverage</th><th>Finding stability</th><th>Defect stability</th><th>Mean seconds (measured runs)</th><th>Mean input tokens (measured runs)</th><th>Mean output tokens (measured runs)</th><th>Mean total tokens (measured runs)</th><th>Mean cache read tokens (measured runs)</th><th>Mean cache write tokens (measured runs)</th></tr></thead><tbody>",
         "".join(cards),
         '</tbody></table></div><div class="table-scroll" role="region" aria-label="Run results by review axis table" tabindex="0"><p class="scroll-hint">Scroll sideways to see all columns.</p><table><caption>Run results by review axis</caption>',
         "<thead><tr><th>Reviewer</th><th>Run</th><th>Axis</th><th>Detected</th><th>False positives</th><th>Missed</th><th>Precision</th><th>Recall</th><th>F1</th><th>Evidence valid</th></tr></thead><tbody>",

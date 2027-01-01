@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-01
+
+- Show reviewer means for input, output, total, cache-read, and cache-write tokens in HTML benchmark reports. Each value includes its measured-run count.
+- Add duration-parser regression coverage for `us`, `µs`, `μs`, and `ns` elapsed-time units.
+
 ## 2026-12-31
 
 - Keep Cloudflare security-audit imports at `unknown` when no confirmed finding exists, because the separate coverage ledger is not imported or validated; report coverage as `not_assessed`.
