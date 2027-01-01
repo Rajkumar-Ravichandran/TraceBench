@@ -4,13 +4,13 @@
 
 ## Portfolio twist: deterministic gates only
 
-TraceBench already scores OTLP and context benchmarks **without API keys**. We reuse promptfoo’s **CI orchestration shape** while keeping graders offline:
+TraceBench already scores OTLP and context benchmarks **without API keys**. We use promptfoo as a local runner while keeping graders offline:
 
 | promptfoo idea | TraceBench implementation |
 |----------------|---------------------------|
 | `trace` / `tool-call` assertions | OTLP suite + `context-benchmark` gates |
 | `javascript` assertion | `scripts/promptfoo_deterministic_gates.js` shells to `tracebench` |
-| Non-zero exit blocks merge | Same as `.github/workflows/ci.yml` |
+| Non-zero exit blocks merge | Run the command locally before review; include its result in the PR description |
 
 No model providers are configured in the example config — echo provider satisfies the runner; assertions do the real work.
 

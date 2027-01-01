@@ -2,6 +2,7 @@
 
 ## 2027-01-01
 
+- Replace GitHub workflow instructions in the main guide and portfolio integrations with local pre-merge checks. Add a test that rejects `.github/workflows/` recommendations in TraceBench docs.
 - Show reviewer means for input, output, total, cache-read, and cache-write tokens in HTML benchmark reports. Each value includes its measured-run count.
 - Add duration-parser regression coverage for `us`, `µs`, `μs`, and `ns` elapsed-time units.
 

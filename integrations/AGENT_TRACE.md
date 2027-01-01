@@ -21,16 +21,16 @@ tracebench context-pr-evidence examples/kga-sql-context-smoke.json
 ```
 
 3. Paste the printed markdown into the PR description **below** the `agent-strace review` comment (or attach via your template).
-4. In CI, keep `agent-strace` Action for session evidence; add a job that fails when `context-pr-evidence` exits non-zero:
+4. Before you merge, run the local checks and include their results in the review:
 
 ```yaml
 - name: TraceBench context gate
   run: |
-    pip install -e .
+    python -m pip install -e .
     tracebench context-pr-evidence examples/kga-sql-context-smoke.json
 ```
 
-Exit code follows the benchmark gate (`0` pass, `1` fail), same as `context-benchmark`.
+The command exits `0` when the evidence benchmark passes and `1` when it fails. It runs on your machine and does not need GitHub Actions.
 
 ## Pair with KGA exports
 

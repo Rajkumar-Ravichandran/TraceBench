@@ -54,7 +54,7 @@ python scripts/demo.py --output output
 
 The bundled baseline passes all 15 checks. The demo compares it with a deliberately regressed candidate, identifies three failing workflow cases (approval bypass, repeated document fetches and missing summarization, and a failed tool), and writes redacted JSON, standalone HTML, and JUnit XML reports. The demo exits successfully only when it catches the expected regressions.
 
-To use the comparison as a CI gate on your own captured exports:
+To use the comparison as a local pre-merge gate on your own captured exports:
 
 ```bash
 tracebench compare \
