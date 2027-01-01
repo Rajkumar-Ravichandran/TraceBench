@@ -38,3 +38,7 @@
 - Added `tracebench worktree-plan` to report exact and parent/child overlaps in declared worker write scopes before parallel work starts. An optional strict mode returns non-zero when scopes overlap. Reports cap path examples and keep the full overlap count. The check is local and deterministic. It does not create worktrees or enforce file ownership.
 - Extended `tracebench worktree-audit` to compare committed and uncommitted worker changes with declared `planned_paths`, and fail when a worker changes paths outside its scope.
 - Made the offline demo print the IDs of regressed cases so users can find failures from the terminal summary.
+
+## 2026-12-29
+
+- Add local skill-audit freshness checks with optional trust policies and Ed25519 attestations. Reports bind audit results to skill content and state when freshness or signature checks cannot establish trust.
