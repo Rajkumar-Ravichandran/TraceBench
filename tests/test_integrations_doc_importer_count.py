@@ -10,7 +10,7 @@ from tests.test_portfolio_discover_smoke import EXPECTED_DISCOVER_IMPORTERS
 ROOT = Path(__file__).resolve().parents[1]
 
 # Locked for portfolio_weekly_tick.sh (unittest tests.test_integrations_doc_importer_count).
-EXPECTED_INTEGRATION_DOC_TEST_METHODS = 480
+EXPECTED_INTEGRATION_DOC_TEST_METHODS = 481
 EXPECTED_HUB_TREND_COMPOSE_GUIDES = 165
 EXPECTED_HUB_MANIFEST_SKETCHES = 175
 
@@ -402,6 +402,14 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
     def test_skillsbench_integration_compose_link(self) -> None:
         text = (ROOT / "integrations" / "SKILLSBENCH_DISCOVER.md").read_text(encoding="utf-8")
         self.assertIn("SKILLSBENCH_DISCOVER_COMPOSE.md", text)
+
+    def test_futureagi_discover_integration_and_portfolio_links(self) -> None:
+        text = (ROOT / "integrations" / "FUTUREAGI_DISCOVER.md").read_text(encoding="utf-8")
+        self.assertIn("futureagi-discover-import", text)
+        self.assertIn("discover-ship-gate", text)
+        self.assertIn("FUTUREAGI_DISCOVER_COMPOSE.md", text)
+        portfolio = (ROOT / "integrations" / "PORTFOLIO_RELAI_STACK.md").read_text(encoding="utf-8")
+        self.assertIn("futureagi-discover-import", portfolio)
 
     def test_nemogym_discover_integration_doc(self) -> None:
         text = (ROOT / "integrations" / "NEMOGYM_DISCOVER.md").read_text(encoding="utf-8")

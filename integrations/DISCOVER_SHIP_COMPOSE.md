@@ -20,7 +20,7 @@ Logic mirrors `dsal.relai_discover_ship_receipt.grade_relai_discover_for_ship` (
 3. `discover-ship-gate` — release-shaped decision without LLM judges.
 4. ds-decision causal / abstain simulators — ground truth for *when* agents should abstain ([`TRACE_DISCOVER_COMPOSE`](https://github.com/Rajkumar-Ravichandran/ds-decision-agents/blob/main/docs/integrations/TRACE_DISCOVER_COMPOSE.md)).
 
-Local tests: `tests.test_discover_ship_gate`, `tests.test_portfolio_discover_smoke` (**173** portable importers), and `tests.test_portfolio_discover_ship_smoke` (compose contracts + harbor/inspect/langextract **hold**). Run them with `python -m unittest tests.test_discover_ship_gate tests.test_portfolio_discover_smoke tests.test_portfolio_discover_ship_smoke`. This repo does not use GitHub Actions.
+Local tests: `tests.test_discover_ship_gate`, `tests.test_portfolio_discover_smoke` (**174** portable importers), and `tests.test_portfolio_discover_ship_smoke` (compose contracts + harbor/inspect/langextract **hold**). Run them with `python -m unittest tests.test_discover_ship_gate tests.test_portfolio_discover_smoke tests.test_portfolio_discover_ship_smoke`. This repo does not use GitHub Actions.
 
 ## Hub compose (agent-evals-lab)
 

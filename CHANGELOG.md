@@ -2,6 +2,7 @@
 
 ## 2027-01-01
 
+- Add `futureagi-discover-import` for portable Future AGI simulation rollups. The importer validates scenario and goal counts, checks reported gate status, bounds failure-summary input, and omits labels and free-text failure details from audits. Add an offline sketch, CLI tests, and portfolio documentation.
 - Replace GitHub workflow instructions in the main guide and portfolio integrations with local pre-merge checks. Add a test that rejects `.github/workflows/` recommendations in TraceBench docs.
 - Show reviewer means for input, output, total, cache-read, and cache-write tokens in HTML benchmark reports. Each value includes its measured-run count.
 - Add duration-parser regression coverage for `us`, `µs`, `μs`, and `ns` elapsed-time units.

@@ -12,7 +12,7 @@ from tracebench.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 
 # Keep in sync with examples/portable-discover/README.md sketch table.
-EXPECTED_DISCOVER_IMPORTERS = 173
+EXPECTED_DISCOVER_IMPORTERS = 174
 
 CASES: list[tuple[str, list[str]]] = [
     (
@@ -394,6 +394,13 @@ CASES: list[tuple[str, list[str]]] = [
         [
             "skillsbench-discover-import",
             str(ROOT / "examples" / "skillsbench" / "hold-sketch.json"),
+        ],
+    ),
+    (
+        "futureagi",
+        [
+            "futureagi-discover-import",
+            str(ROOT / "examples" / "futureagi" / "hold-sketch.json"),
         ],
     ),
     (
