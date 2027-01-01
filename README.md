@@ -409,12 +409,25 @@ The command returns a non-zero status for a worktree mismatch or a declared-scop
 
 Before parallel agents start, `tracebench worktree-plan agents.json` checks whether their declared write scopes overlap. Each worker has a unique `id` and a non-empty `planned_paths` list of literal, repo-relative paths. Exact matches and parent/child paths appear in `planned_scope_risks`; sibling files do not count as overlaps. Check `review_required` before work starts. This report does not create worktrees or enforce the plan. Use the same manifest with `worktree-audit` after workers finish to detect paths outside their declared scopes.
 
+Workers can also name prerequisite worker IDs in `depends_on`. The report adds deterministic
+`execution_waves` that respect those dependencies and place workers with overlapping literal
+paths in different waves. The planner rejects unknown dependencies and dependency cycles. This
+is a greedy schedule proposal: it does not infer semantic dependencies or enforce process
+isolation. Review `planned_scope_risks` even when a schedule is present.
+
 ```json
 {
   "schema_version": 1,
   "workers": [
-    {"id": "agent-a", "planned_paths": ["src/metrics.py", "tests/test_metrics.py"]},
-    {"id": "agent-b", "planned_paths": ["src/alerts.py", "tests/test_alerts.py"]}
+    {
+      "id": "agent-a",
+      "planned_paths": ["src/metrics.py", "tests/test_metrics.py"]
+    },
+    {
+      "id": "agent-b",
+      "planned_paths": ["src/alerts.py", "tests/test_alerts.py"],
+      "depends_on": ["agent-a"]
+    }
   ]
 }
 ```
@@ -434,7 +447,7 @@ tracebench worktree-plan workers.json --fail-on-overlap
 tracebench worktree-audit workers.json --json-out /tmp/worktree-audit-report.json
 ```
 
-The check supports up to 128 workers, 256 paths per worker, and 8,192 paths per manifest. It limits each path to 1,024 characters and 64 segments. Each worker-pair risk includes the total overlap count and up to 100 path-pair examples. A valid report can still contain review risks. It does not expand globs, infer dependencies, or prove that agents will stay within the declared paths. Review every reported overlap before assigning parallel work.
+The check supports up to 128 workers, 256 paths per worker, and 8,192 paths per manifest. It limits each path to 1,024 characters and 64 segments. Each worker-pair risk includes the total overlap count and up to 100 path-pair examples. A valid report can still contain review risks. It does not expand globs, infer undeclared dependencies from paths or task meaning, or prove that agents will stay within the declared paths. Review every reported overlap before assigning parallel work.
 
 The `cross_span_value_not_contains` assertion supports deterministic privacy regression checks across recorded channels. For example, select `memory.store` and `record.value` as the source, then select `logger.*` and `log.message` as the target:
 
