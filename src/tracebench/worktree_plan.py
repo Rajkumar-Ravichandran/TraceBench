@@ -13,6 +13,7 @@ _MAX_MANIFEST_BYTES = 1_048_576
 _MAX_WORKERS = 128
 _MAX_PATHS_PER_WORKER = 256
 _MAX_TOTAL_PATHS = 8_192
+_MAX_TOTAL_DEPENDENCIES = 8_192
 _MAX_PATH_LENGTH = 1_024
 _MAX_PATH_SEGMENTS = 64
 _MAX_WORKER_ID_LENGTH = 128
@@ -38,7 +39,9 @@ def validate_planned_path(value: Any, where: str) -> str:
     if len(parts) > _MAX_PATH_SEGMENTS:
         raise InputError(f"{where} exceeds the {_MAX_PATH_SEGMENTS}-segment path limit")
     if any(char in value for char in "*?[]"):
-        raise InputError(f"{where} must be a literal path; glob patterns are not supported")
+        raise InputError(
+            f"{where} must be a literal path; glob patterns are not supported"
+        )
     if posix.as_posix() != value:
         raise InputError(f"{where} must use a normalized repo-relative path")
     return value
@@ -83,33 +86,89 @@ def audit_worktree_plan(manifest_path: Path) -> dict[str, Any]:
         or type(raw.get("schema_version")) is not int
         or raw["schema_version"] != 1
     ):
-        raise InputError("worktree plan manifest must be an object with schema_version 1")
+        raise InputError(
+            "worktree plan manifest must be an object with schema_version 1"
+        )
     workers = raw.get("workers")
     if not isinstance(workers, list) or not workers:
         raise InputError("worktree plan workers must be a non-empty array")
     if len(workers) > _MAX_WORKERS:
-        raise InputError(f"worktree plan cannot contain more than {_MAX_WORKERS} workers")
+        raise InputError(
+            f"worktree plan cannot contain more than {_MAX_WORKERS} workers"
+        )
 
     ids: set[str] = set()
     normalized_workers: list[dict[str, Any]] = []
     total_paths = 0
+    total_dependencies = 0
     for index, worker in enumerate(workers):
         where = f"workers[{index}]"
         if not isinstance(worker, dict):
             raise InputError(f"{where} must be an object")
         worker_id = worker.get("id")
-        if not isinstance(worker_id, str) or not worker_id.strip() or worker_id != worker_id.strip():
+        if (
+            not isinstance(worker_id, str)
+            or not worker_id.strip()
+            or worker_id != worker_id.strip()
+        ):
             raise InputError(f"{where}.id must be a non-empty, trimmed string")
         if len(worker_id) > _MAX_WORKER_ID_LENGTH:
-            raise InputError(f"{where}.id exceeds the {_MAX_WORKER_ID_LENGTH}-character limit")
+            raise InputError(
+                f"{where}.id exceeds the {_MAX_WORKER_ID_LENGTH}-character limit"
+            )
         if worker_id in ids:
             raise InputError(f"duplicate worker id: {worker_id}")
         ids.add(worker_id)
-        paths = validate_planned_paths(worker.get("planned_paths"), f"{where}.planned_paths")
+        paths = validate_planned_paths(
+            worker.get("planned_paths"), f"{where}.planned_paths"
+        )
         total_paths += len(paths)
         if total_paths > _MAX_TOTAL_PATHS:
-            raise InputError(f"worktree plan cannot contain more than {_MAX_TOTAL_PATHS} paths")
-        normalized_workers.append({"id": worker_id, "planned_paths": sorted(paths)})
+            raise InputError(
+                f"worktree plan cannot contain more than {_MAX_TOTAL_PATHS} paths"
+            )
+        dependencies = worker.get("depends_on", [])
+        if not isinstance(dependencies, list):
+            raise InputError(f"{where}.depends_on must be an array of worker IDs")
+        if len(dependencies) > _MAX_WORKERS:
+            raise InputError(
+                f"{where}.depends_on cannot contain more than {_MAX_WORKERS} worker IDs"
+            )
+        if any(
+            not isinstance(dependency, str)
+            or not dependency
+            or dependency != dependency.strip()
+            for dependency in dependencies
+        ):
+            raise InputError(
+                f"{where}.depends_on must contain non-empty, trimmed worker IDs"
+            )
+        if len(dependencies) != len(set(dependencies)):
+            raise InputError(
+                f"{where}.depends_on must not contain duplicate worker IDs"
+            )
+        if worker_id in dependencies:
+            raise InputError(f"{where}.depends_on must not include its own worker ID")
+        total_dependencies += len(dependencies)
+        if total_dependencies > _MAX_TOTAL_DEPENDENCIES:
+            raise InputError(
+                "worktree plan cannot contain more than "
+                f"{_MAX_TOTAL_DEPENDENCIES} dependencies"
+            )
+        normalized_workers.append(
+            {
+                "id": worker_id,
+                "planned_paths": sorted(paths),
+                "depends_on": sorted(dependencies),
+            }
+        )
+
+    for worker in normalized_workers:
+        for dependency in worker["depends_on"]:
+            if dependency not in ids:
+                raise InputError(
+                    f"worker {worker['id']!r} depends on unknown worker {dependency!r}"
+                )
 
     # Store each prior path under all of its ancestors. This detects exact matches
     # and file/directory prefix overlaps without comparing every pair of paths.
@@ -162,18 +221,60 @@ def audit_worktree_plan(manifest_path: Path) -> dict[str, Any]:
         }
         for left_id, right_id in overlap_counts
     ]
+    execution_waves = _execution_waves(
+        normalized_workers,
+        {frozenset(pair) for pair in overlap_counts},
+    )
     return {
         "schema_version": 1,
         "status": "pass",
         "review_required": bool(risks),
         "workers": normalized_workers,
         "planned_scope_risks": risks,
+        "execution_waves": execution_waves,
+        "schedule_limit": (
+            "Waves respect declared dependencies and serialize detected literal path overlaps. "
+            "The deterministic greedy schedule does not infer semantic dependencies or enforce "
+            "process isolation."
+        ),
         "path_match_limit": (
             "Checks literal repo-relative paths for exact or parent/child overlap. "
-            "It does not expand globs or infer dependencies."
+            "It does not expand globs or infer undeclared dependencies."
         ),
         "evidence_limit": (
             "The plan is supplied by the user. This report does not prove that an agent "
             "will follow its planned paths or that disjoint paths have no semantic dependency."
         ),
     }
+
+
+def _execution_waves(
+    workers: list[dict[str, Any]], conflicts: set[frozenset[str]]
+) -> list[list[str]]:
+    """Build deterministic parallel waves from declared dependencies and path conflicts."""
+    dependencies = {worker["id"]: set(worker["depends_on"]) for worker in workers}
+    pending = set(dependencies)
+    completed: set[str] = set()
+    waves: list[list[str]] = []
+
+    while pending:
+        ready = sorted(
+            worker_id for worker_id in pending if dependencies[worker_id] <= completed
+        )
+        if not ready:
+            cycle_members = ", ".join(sorted(pending))
+            raise InputError(
+                f"worktree plan dependencies contain a cycle among workers: {cycle_members}"
+            )
+
+        wave: list[str] = []
+        for worker_id in ready:
+            if all(
+                frozenset((worker_id, selected)) not in conflicts for selected in wave
+            ):
+                wave.append(worker_id)
+        waves.append(wave)
+        completed.update(wave)
+        pending.difference_update(wave)
+
+    return waves
