@@ -8,8 +8,9 @@ TraceBench does not run claw-eval’s 300 tasks. When a `harness-benchmark` (or 
 
 - Per-task credit for baseline and candidate harness names
 - Macro **Pass^3 rate** (% of tasks with three consecutive trial successes)
+- A paired task-bootstrap interval for each rate and for the candidate-minus-baseline difference
 
-Use alongside mean success rate (which treats trials independently). Pass^3 is stricter and matches claw-eval’s robustness story for harness A/B comparisons.
+Use alongside mean success rate (which treats trials independently). Pass^3 is stricter and matches claw-eval’s robustness story for harness A/B comparisons. The interval resamples task outcomes, not the three trials inside each task. It can be unstable for small task sets and does not prove general performance. Both JSON and HTML reports show the estimates and intervals.
 
 ```bash
 tracebench harness-benchmark examples/harness-benchmark.json --json-out /tmp/report.json
