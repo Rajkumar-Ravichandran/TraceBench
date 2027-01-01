@@ -15,7 +15,7 @@ flowchart LR
 
 | Step | Location |
 |------|----------|
-| Tier-1 validate | [KGA `skillevaluator-tier1.yml`](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent/blob/main/.github/workflows/skillevaluator-tier1.yml) |
+| Tier-1 validate | Run the KGA tier-1 matrix locally with [`run_skillevaluator_tier1_matrix.py`](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent/blob/main/eval/run_skillevaluator_tier1_matrix.py). |
 | Rows rollup | [`run_skillevaluator_tier1_matrix.py`](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent/blob/main/eval/run_skillevaluator_tier1_matrix.py) |
 | AutoFA export | [`build_autofa_discover_export.py`](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent/blob/main/eval/build_autofa_discover_export.py) |
 | RELAI discover | `tracebench autofa-discover-import` ([`autofa_discover_import.py`](../src/tracebench/autofa_discover_import.py)) |

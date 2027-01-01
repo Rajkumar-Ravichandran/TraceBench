@@ -10,7 +10,7 @@ from tests.test_portfolio_discover_smoke import EXPECTED_DISCOVER_IMPORTERS
 ROOT = Path(__file__).resolve().parents[1]
 
 # Locked for portfolio_weekly_tick.sh (unittest tests.test_integrations_doc_importer_count).
-EXPECTED_INTEGRATION_DOC_TEST_METHODS = 479
+EXPECTED_INTEGRATION_DOC_TEST_METHODS = 480
 EXPECTED_HUB_TREND_COMPOSE_GUIDES = 165
 EXPECTED_HUB_MANIFEST_SKETCHES = 175
 
@@ -24,6 +24,16 @@ class IntegrationsDocImporterCountTests(unittest.TestCase):
             and callable(getattr(IntegrationsDocImporterCountTests, name))
         ]
         self.assertEqual(len(names), EXPECTED_INTEGRATION_DOC_TEST_METHODS)
+
+    def test_docs_do_not_recommend_github_workflows(self) -> None:
+        docs = [ROOT / "README.md", *sorted((ROOT / "integrations").glob("*.md"))]
+        references = [
+            f"{path.relative_to(ROOT)}:{line_number}"
+            for path in docs
+            for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1)
+            if ".github/workflows/" in line.casefold()
+        ]
+        self.assertEqual(references, [])
     def test_terminal_bench_compose_portable_count(self) -> None:
         text = (ROOT / "integrations" / "TERMINAL_BENCH_COMPOSE.md").read_text(encoding="utf-8")
         self.assertIn(f"({EXPECTED_DISCOVER_IMPORTERS})", text)
