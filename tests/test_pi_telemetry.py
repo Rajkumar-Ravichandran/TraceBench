@@ -83,6 +83,16 @@ def test_cli_validates_import_and_existing_evaluator_can_score_it(tmp_path: Path
         (lambda value: value.update(format="tracebench.pi-telemetry/v2"), "format"),
         (lambda value: value["traces"][0]["spans"][1].update(status={"status": "unknown"}), "status"),
         (lambda value: value["traces"][0]["spans"][1].update(endedMs=1), "earlier"),
+        (
+            lambda value: value["traces"][0]["spans"][1].update(startedMs=10**400),
+            "finite non-negative",
+        ),
+        (
+            lambda value: value["traces"][0]["spans"][1].update(
+                startedMs=(2**63 - 1) / 1_000_000
+            ),
+            "finite non-negative",
+        ),
         (lambda value: value["traces"][0]["spans"][1]["events"][0].update(timeMs=999), "outside"),
         (lambda value: value["traces"][0]["spans"][1]["attributes"].update(bad={"nested": True}), "scalar"),
         (lambda value: value["schemas"][0]["spans"]["pi.ai.request"]["startAttributes"]["demo.customer_ref"].update(sensitive="yes"), "boolean"),
