@@ -5,6 +5,7 @@
 - Reject oversized integer timestamps and rounded floats above the signed 64-bit nanosecond limit with a clear input error.
 - Add exact JSON Pointer value checks to context benchmarks. This can detect when tool-output reduction changes a structured value or its type, with optional recall gates and offline report details.
 - Add an offline SlopCodeBench checkpoint report for pass rates and code-quality measurements. Compare code-quality deltas only across adjacent checkpoints with the same scb-check version, and render maximum-complexity counts as integers.
+- Move the long integration-link list off the README opening screen into a grouped integration index. Put the quick start before the index link so new users can find setup steps faster.
 - Show mean overall precision and F1 beside recall in review checkpoint trajectory output. This exposes broad over-reporting in the same comparison and keeps the existing per-checkpoint scoring method.
 
 ## 2027-01-01

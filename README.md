@@ -4,33 +4,13 @@ TraceBench turns saved OpenTelemetry (OTLP JSON), Monocle, MLflow trace JSON, AT
 
 Its focus is **trace evidence**: compare the tool actions and recorded outcomes from two workflow versions, catch safety or orchestration regressions, and show the exact spans behind each result. It complements framework-specific evaluators by operating on exported traces rather than requiring a particular agent runtime.
 
-### Related repos
+### Related projects
 
-- **[rag-eval-bench](https://github.com/Rajkumar-Ravichandran/rag-eval-bench)** — evaluate retrieval coverage and answer citations against a fixed corpus and gold set.
-- **[context-sandbox-lab](https://github.com/Rajkumar-Ravichandran/context-sandbox-lab)** — test local tool-output retrieval with SQLite FTS5 and inspect evidence and output-size trade-offs. See the [TraceBench integration](integrations/CONTEXT_SANDBOX.md).
-- **Trend integration:** evidence-gated `log-dedupe` context strategy (vs naive compression). See [integrations/HEADROOM.md](integrations/HEADROOM.md).
-- **[knowledge-graph-data-agent](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent)** — export SQL/tool dumps to context benchmarks. See [integrations/KGA_TOOL_OUTPUT.md](integrations/KGA_TOOL_OUTPUT.md).
-- **OTel observability trend** (Langfuse/OpenLit): how live traces relate to pinned regression. See [integrations/OTEL_OBSERVABILITY.md](integrations/OTEL_OBSERVABILITY.md).
-- **agent-trace trend** (session validation before merge): pair with `context-pr-evidence`. See [integrations/AGENT_TRACE.md](integrations/AGENT_TRACE.md).
-- **Promptfoo trend** (declarative eval CI): offline bridge via [integrations/PROMPTFOO.md](integrations/PROMPTFOO.md) and `examples/promptfoo/deterministic-gates.yaml`.
-- **agent-eval-loop trend** (trace → frozen evals): redacted discover bundles via [integrations/AGENT_EVAL_LOOP.md](integrations/AGENT_EVAL_LOOP.md) and `tracebench context-relai-export`.
-- **WebsiteBench trend** (Harbor browser rebuild evals): paired trial import via [integrations/WEBSITE_BENCH.md](integrations/WEBSITE_BENCH.md) and `tracebench harness-import-harbor-paired`.
-- **claw-eval trend** (Pass^3 robustness): [integrations/CLAW_EVAL.md](integrations/CLAW_EVAL.md) on `harness-benchmark` reports with 3+ trials per task.
-- **Portfolio compose:** [integrations/PORTFOLIO_EVALS.md](integrations/PORTFOLIO_EVALS.md) (eval layer index) · [integrations/PORTFOLIO_RELAI_STACK.md](integrations/PORTFOLIO_RELAI_STACK.md) (discover exports + agent-strace).
-- **AutoFA trend** (failure discovery from agent traces): portable card import via [integrations/AUTOFA.md](integrations/AUTOFA.md) and `tracebench autofa-discover-import`.
-- **ProactiveInquirer trend** (need-graph proactivity, no LLM judge): optional `evidence_need_graph` on context benchmarks — [integrations/PROACTIVE_INQUIRER.md](integrations/PROACTIVE_INQUIRER.md).
-- **agent-crop trend** (local coding-agent friction JSONL): [integrations/AGENT_CROP.md](integrations/AGENT_CROP.md) and `tracebench agent-crop-discover-import`.
-- **Roller trend** (harness collect + bench-report): paired harness stats via [integrations/ROLLER.md](integrations/ROLLER.md) and existing `harness-import-harbor-paired`.
-- **Evidence Ledgers trend** (abstain vs false success on compressed GUI trajectories): deterministic scorer via [integrations/EVIDENCE_LEDGERS.md](integrations/EVIDENCE_LEDGERS.md) and `tracebench evidence-ledger-score`.
-- **GCPU branch-search trend** (visible selection vs oracle pass@k): offline quality and tool-call analysis via [integrations/GCPU_BRANCH_SEARCH.md](integrations/GCPU_BRANCH_SEARCH.md) and `tracebench branch-search-benchmark`.
-- **Hindsight trend** (isolated memory banks + session feedback): synthetic OTLP recall suites and offline session aggregates — [integrations/HINDSIGHT.md](integrations/HINDSIGHT.md).
-- **Tinman OpenClaw Eval** (security probe JSON): failed attack rows → RELAI discover — [integrations/TINMAN_OPENCLAW.md](integrations/TINMAN_OPENCLAW.md).
-- **Cloudflare security-audit skill** (verified findings JSON): preserve verdict and code-location evidence in an offline RELAI discover import — [integrations/CLOUDFLARE_SECURITY_AUDIT.md](integrations/CLOUDFLARE_SECURITY_AUDIT.md).
-- **Agent Evaluation Platform** (GeneralCase JSONL): `required_answer_facts` → context evidence gates — [integrations/AGENT_EVAL_PLATFORM.md](integrations/AGENT_EVAL_PLATFORM.md).
-- **MCPMark** (MCP Verified task summaries): failed tasks → RELAI discover — [integrations/MCPMARK.md](integrations/MCPMARK.md).
-- **EvalView** (golden tool-sequence diff): portable TOOLS_CHANGED/REGRESSION → discover — [integrations/EVALVIEW.md](integrations/EVALVIEW.md).
-- **Portable harness discover (offline summaries):** Skillgrade · agent-skills-eval · Harbor run · RSI Eval · DAB · SkillEvaluator · τ-bench · claw-eval Pass^3 · FrontierHarness · SanityHarness — [integrations/PORTFOLIO_EVALS.md](integrations/PORTFOLIO_EVALS.md) (`*-discover-import` CLIs; no sandboxes or API keys in CI). Sketch index: [examples/portable-discover/README.md](examples/portable-discover/README.md). Terminal-Bench / Harbor map: [integrations/TERMINAL_BENCH_COMPOSE.md](integrations/TERMINAL_BENCH_COMPOSE.md).
-- **Future AGI simulation rollups:** validate scenario counts and export privacy-bounded failure evidence with [integrations/FUTUREAGI_DISCOVER.md](integrations/FUTUREAGI_DISCOVER.md) and `futureagi-discover-import`.
+- [rag-eval-bench](https://github.com/Rajkumar-Ravichandran/rag-eval-bench) checks retrieval coverage and answer citations against a fixed corpus and gold set.
+- [context-sandbox-lab](https://github.com/Rajkumar-Ravichandran/context-sandbox-lab) tests local tool-output retrieval with SQLite FTS5. See the [TraceBench integration](integrations/CONTEXT_SANDBOX.md).
+- [knowledge-graph-data-agent](https://github.com/Rajkumar-Ravichandran/knowledge-graph-data-agent) exports SQL and tool dumps to context benchmarks. See [integrations/KGA_TOOL_OUTPUT.md](integrations/KGA_TOOL_OUTPUT.md).
+
+TraceBench also has guides for trace formats, agent frameworks, and benchmark importers. See the [integration index](integrations/README.md).
 
 ## Quick start
 
