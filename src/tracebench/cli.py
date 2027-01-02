@@ -107,6 +107,7 @@ from .resolvelab_discover_import import relai_audit_from_resolvelab_summary
 from .tracely_discover_import import relai_audit_from_tracely_gate
 from .tracerecheck_discover_import import relai_audit_from_tracerecheck_recheck
 from .sanityharness_discover_import import relai_audit_from_sanityharness_summary
+from .scbench_trajectory import load_scbench_trajectory, render_scbench_trajectory_html
 from .sequential_harness_benchmark import (
     evaluate_sequential_harness_benchmark,
     load_sequential_harness_benchmark,
@@ -1748,6 +1749,14 @@ def _parser() -> argparse.ArgumentParser:
         "--seed", type=int, default=42, help="seed for paired bootstrap sampling"
     )
 
+    scbench_trajectory = commands.add_parser(
+        "scbench-trajectory",
+        help="report per-problem checkpoint changes from SlopCodeBench results",
+    )
+    scbench_trajectory.add_argument("results", type=Path)
+    scbench_trajectory.add_argument("--json-out", type=Path)
+    scbench_trajectory.add_argument("--html-out", type=Path)
+
     harness2_import = commands.add_parser(
         "harness-import-harness2",
         help="convert TraceBench import manifests assembled from Harness² runs",
@@ -2309,6 +2318,43 @@ def main(argv: list[str] | None = None) -> int:
                 "benchmark_id": report["benchmark_id"],
                 "reviewers": report["reviewers"],
             }), sort_keys=True))
+            return 0
+        if args.command == "scbench-trajectory":
+            if args.json_out is None and args.html_out is None:
+                raise InputError("scbench-trajectory requires --json-out or --html-out")
+            _validate_output_paths(
+                args.json_out,
+                args.html_out,
+                None,
+                {"--results": args.results},
+            )
+            report = load_scbench_trajectory(args.results)
+            if args.json_out:
+                try:
+                    write_json(report, args.json_out)
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(
+                        f"cannot write JSON report {args.json_out}: {reason}"
+                    ) from exc
+            if args.html_out:
+                try:
+                    write_atomic(args.html_out, render_scbench_trajectory_html(report))
+                except OSError as exc:
+                    reason = exc.strerror or "filesystem error"
+                    raise InputError(
+                        f"cannot write HTML report {args.html_out}: {reason}"
+                    ) from exc
+            print(
+                json.dumps(
+                    {
+                            "problem_count": len(report["problems"]),
+                        "row_count": report["row_count"],
+                        "status": "ok",
+                    },
+                    sort_keys=True,
+                )
+            )
             return 0
         if args.command == "review-trajectory":
             _validate_output_paths(

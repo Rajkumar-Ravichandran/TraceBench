@@ -2,6 +2,7 @@
 
 ## 2027-01-02
 
+- Add an offline SlopCodeBench checkpoint report for pass rates and code-quality measurements. Compare code-quality deltas only across adjacent checkpoints with the same scb-check version.
 - Show mean overall precision and F1 beside recall in review checkpoint trajectory output. This exposes broad over-reporting in the same comparison and keeps the existing per-checkpoint scoring method.
 
 ## 2027-01-01
