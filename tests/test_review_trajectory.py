@@ -116,6 +116,8 @@ class ReviewTrajectoryTests(unittest.TestCase):
         self.assertEqual(second["persistent_defect_count"], 1)
         self.assertEqual(second["resolved_defect_count"], 1)
         reviewer = second["reviewers"][0]
+        self.assertEqual(reviewer["precision"], 0.5)
+        self.assertAlmostEqual(reviewer["f1"], 1 / 3)
         self.assertEqual(reviewer["new_defect_recall"], 0.0)
         self.assertEqual(reviewer["persistent_defect_recall"], 0.5)
         self.assertEqual(reviewer["run_count"], 2)
@@ -193,7 +195,7 @@ class ReviewTrajectoryTests(unittest.TestCase):
                     "reviewers": [
                         {
                             "reviewer": "<reviewer>",
-                            "mean": {"recall": None},
+                            "mean": {"precision": None, "recall": None, "f1": None},
                             "new_defect_recall": None,
                             "persistent_defect_recall": None,
                             "run_count": 1,
@@ -206,6 +208,8 @@ class ReviewTrajectoryTests(unittest.TestCase):
         self.assertIn("&lt;base&gt;", rendered)
         self.assertIn("&lt;reviewer&gt;", rendered)
         self.assertIn("Not available", rendered)
+        self.assertIn("Overall precision", rendered)
+        self.assertIn("Overall F1", rendered)
         self.assertNotIn("A <script> is not markup", rendered)
         self.assertIn(r"A \u003cscript\u003e is not markup.", rendered)
 

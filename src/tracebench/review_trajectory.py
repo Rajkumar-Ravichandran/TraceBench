@@ -102,6 +102,8 @@ def load_review_trajectory(path: str | Path) -> dict[str, Any]:
                     "run_count": len(runs),
                     "mean": summary["mean"],
                     "stability": summary["stability"],
+                    "precision": summary["mean"]["precision"],
+                    "f1": summary["mean"]["f1"],
                     "new_defect_count": len(new_ids) if scored else None,
                     "new_defect_recall": _subset_recall(runs, new_ids)
                     if scored
@@ -153,7 +155,9 @@ def render_review_trajectory_html(report: dict[str, Any]) -> str:
                 "<tr>"
                 f'<th scope="row">{escape(checkpoint["checkpoint_id"])}</th>'
                 f"<td>{escape(reviewer['reviewer'])}</td>"
+                f"<td>{metric(mean['precision'])}</td>"
                 f"<td>{metric(mean['recall'])}</td>"
+                f"<td>{metric(mean['f1'])}</td>"
                 f"<td>{metric(reviewer['new_defect_recall'])}</td>"
                 f"<td>{metric(reviewer['persistent_defect_recall'])}</td>"
                 f"<td>{reviewer['run_count']}</td></tr>"
@@ -173,7 +177,7 @@ h1{font-size:1.7rem}p{color:#465568;max-width:75ch}.table-wrap{overflow-x:auto;b
 table{border-collapse:collapse;width:100%;min-width:42rem}th,td{text-align:left;padding:.7rem .8rem;border-bottom:1px solid #dce3ea;font-variant-numeric:tabular-nums}
 thead{background:#f1f5f9}tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
 </style></head><body><main><h1>Review trajectory</h1><p id="scope"></p><div class="table-wrap"><table>
-<thead><tr><th>Checkpoint</th><th>Reviewer</th><th>Overall recall</th><th>New defect recall</th><th>Persistent defect recall</th><th>Runs</th></tr></thead>
+<thead><tr><th>Checkpoint</th><th>Reviewer</th><th>Overall precision</th><th>Overall recall</th><th>Overall F1</th><th>New defect recall</th><th>Persistent defect recall</th><th>Runs</th></tr></thead>
 <tbody>"""
         + "".join(rows)
         + (

@@ -43,9 +43,9 @@ tracebench review-trajectory \
   --html-out output/review-trajectory.html
 ```
 
-Defect IDs are the link between adjacent checkpoints. Keep an ID only when it names the same defect. The report shows overall reviewer means, mean recall for newly introduced defects, mean recall for defects that persist from the prior checkpoint, and counts of new, persistent, and resolved labels. Recall for a subset is the mean per-run fraction of that subset detected. Subset recall is `null` when its denominator is empty. The first checkpoint has no transition metrics.
+Defect IDs are the link between adjacent checkpoints. Keep an ID only when it names the same defect. The report shows mean overall precision, recall, and F1, mean recall for newly introduced defects, mean recall for defects that persist from the prior checkpoint, and counts of new, persistent, and resolved labels. Recall for a subset is the mean per-run fraction of that subset detected. Subset recall is `null` when its denominator is empty. The first checkpoint has no transition metrics.
 
-This report measures only the supplied labels and review runs. It does not infer defect identity, code erosion, task completion, or general review quality. It does not import SlopCodeBench output. See [`trajectory/`](../examples/review-quality/trajectory/) for a complete offline example.
+Precision and F1 make broad over-reporting visible beside detection recall. This report measures only the supplied labels and review runs. It does not infer defect identity, code erosion, task completion, or general review quality. It does not import SlopCodeBench output. See [`trajectory/`](../examples/review-quality/trajectory/) for a complete offline example.
 
 ## Metric definitions
 
