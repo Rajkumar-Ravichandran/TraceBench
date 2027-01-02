@@ -79,7 +79,8 @@ def load_skillevaluator_portable_summary(value: Any) -> dict[str, Any]:
             "success": success,
             "tier": tier,
             "severity": severity,
-            "failure_reason": failure_reason,
+            # Accepted for compatibility with older portable files, but never
+            # copied into audit output because native free text can hold secrets.
             "finding_id": finding_id,
         })
     return {
@@ -97,7 +98,7 @@ def relai_audit_from_skillevaluator_summary(report: dict[str, Any]) -> dict[str,
     for row in failures[:_MAX_FINDINGS]:
         skill_id = row["skill_id"]
         tier = row["tier"]
-        detail = row.get("failure_reason") or "SkillEvaluator gate did not pass"
+        detail = "SkillEvaluator gate did not pass"
         severity = row.get("severity")
         sev_note = f"; severity={severity}" if severity else ""
         finding_id = row.get("finding_id")
