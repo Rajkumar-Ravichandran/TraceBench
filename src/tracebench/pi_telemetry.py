@@ -68,13 +68,26 @@ def _text(value: Any, label: str) -> str:
 def _timestamp_ns(value: Any, label: str) -> int:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise InputError(f"Pi telemetry {label} must be a finite millisecond value")
+    if isinstance(value, int):
+        if value < 0 or value > _MAX_TIMESTAMP_NS // 1_000_000:
+            raise InputError(
+                f"Pi telemetry {label} must be a finite non-negative millisecond value"
+            )
+        return value * 1_000_000
     if not math.isfinite(value) or value < 0 or value > _MAX_TIMESTAMP_NS / 1_000_000:
-        raise InputError(f"Pi telemetry {label} must be a finite non-negative millisecond value")
-    return int(round(value * 1_000_000))
+        raise InputError(
+            f"Pi telemetry {label} must be a finite non-negative millisecond value"
+        )
+    timestamp_ns = round(value * 1_000_000)
+    if timestamp_ns > _MAX_TIMESTAMP_NS:
+        raise InputError(
+            f"Pi telemetry {label} must be a finite non-negative millisecond value"
+        )
+    return timestamp_ns
 
 
 def _attribute_value(value: Any, label: str) -> str | int | float | bool | list[Any]:
-    if isinstance(value, bool) or isinstance(value, str):
+    if isinstance(value, (bool, str)):
         return value
     if isinstance(value, int):
         return value
