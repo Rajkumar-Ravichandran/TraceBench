@@ -8,7 +8,9 @@ After local `skillevaluator validate skills/<name> --tiers 1`, map failing skill
 
 - `run_id`, `evaluator_version`
 - `summary`: `total_skills`, `failed_skills`, optional `successful_skills`
-- `skill_results[]`: `skill_id`, `success`, `tier` (1–3), optional `severity`, `finding_id`, `failure_reason`
+- `skill_results[]`: `skill_id`, `success`, `tier` (1–3), optional `severity`, `finding_id`
+
+Older files can include `failure_reason`. TraceBench accepts that field for compatibility but does not copy it into audits. Free-text validator output can contain private paths or credentials. The audit keeps only structured identifiers and severity.
 
 Sketch: [`examples/skillevaluator/summary-sketch.json`](../examples/skillevaluator/summary-sketch.json).
 

@@ -2,6 +2,7 @@
 
 ## 2027-01-02
 
+- Keep free-text SkillEvaluator failure reasons out of portable discover audits. Preserve structured finding IDs and severity.
 - Reject oversized integer timestamps and rounded floats above the signed 64-bit nanosecond limit with a clear input error.
 - Add exact JSON Pointer value checks to context benchmarks. This can detect when tool-output reduction changes a structured value or its type, with optional recall gates and offline report details.
 - Add an offline SlopCodeBench checkpoint report for pass rates and code-quality measurements. Compare code-quality deltas only across adjacent checkpoints with the same scb-check version, and render maximum-complexity counts as integers.
