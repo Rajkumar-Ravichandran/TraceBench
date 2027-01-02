@@ -184,6 +184,12 @@ class ScbenchTrajectoryTests(unittest.TestCase):
             with self.assertRaisesRegex(InputError, "invalid SlopCodeBench JSON"):
                 load_scbench_trajectory(path)
 
+    def test_html_renders_large_maximum_complexity_as_an_integer(self):
+        row = _row("alpha", "checkpoint_1", 1)
+        row["cc_max"] = 10**400
+        rendered = render_scbench_trajectory_html(self._load(row))
+        self.assertIn(str(10**400), rendered)
+
     def test_rejects_duplicate_checkpoint_indices(self):
         with self.assertRaisesRegex(InputError, "duplicate checkpoint indices"):
             self._load(

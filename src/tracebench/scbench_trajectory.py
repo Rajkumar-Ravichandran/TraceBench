@@ -409,7 +409,11 @@ def render_scbench_trajectory_html(report: dict[str, Any]) -> str:
         return "Not measured" if value is None else f"{value:.1%}"
 
     def number(value: Any, digits: int = 3) -> str:
-        return "Not measured" if value is None else f"{value:.{digits}f}"
+        if value is None:
+            return "Not measured"
+        if digits == 0 and type(value) is int:
+            return str(value)
+        return f"{value:.{digits}f}"
 
     def delta_rate(
         value: Any, status: str, detail: str, unavailable: str | None
