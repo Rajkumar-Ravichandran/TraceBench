@@ -100,6 +100,8 @@ class ContextBenchmarkTests(unittest.TestCase):
         structured = cases["structured-inventory"]["strategies"]
         self.assertEqual(structured["compact-two-calls"]["evidence_recall"], 1.0)
         self.assertEqual(structured["truncate-output"]["evidence_recall"], 2 / 3)
+        self.assertEqual(structured["compact-two-calls"]["json_value_recall"], 1.0)
+        self.assertEqual(structured["truncate-output"]["json_value_recall"], 0.0)
         self.assertEqual(
             cases["unicode-support-answer"]["strategies"]["compact-two-calls"]["evidence_recall"],
             1.0,
@@ -219,8 +221,8 @@ class ContextBenchmarkTests(unittest.TestCase):
         self.assertEqual(candidate["evidence_recall"], 0.9)
         self.assertEqual(candidate["macro_case_evidence_recall"], 0.5)
         self.assertEqual(candidate["worst_case_evidence_recall"], 0.0)
-        self.assertIn("Evidence recall, macro by case", render_context_html(report))
-        self.assertIn("Worst-case evidence recall", render_context_html(report))
+        self.assertIn("Text evidence recall, macro by case", render_context_html(report))
+        self.assertIn("Worst-case text evidence recall", render_context_html(report))
 
     def test_loader_rejects_duplicate_json_keys_and_mismatched_strategies(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -319,6 +321,102 @@ class ContextBenchmarkTests(unittest.TestCase):
             "minimum_evidence_recall": 1.0,
             "actual": 0.5,
         }])
+
+    def test_json_pointer_gate_checks_exact_values_and_types_across_calls(self):
+        benchmark = {
+            "schema_version": 1,
+            "id": "json-values",
+            "cases": [{
+                "id": "inventory",
+                "baseline": "full",
+                "required_evidence": ["item"],
+                "required_json_values": [
+                    {"pointer": "/items/0/sku", "value": "ZX/104"},
+                    {"pointer": "/items/0/available", "value": 0},
+                    {"pointer": "/items/0/active", "value": False},
+                    {"pointer": "/a~1b/~0key", "value": "retained"},
+                ],
+                "minimum_json_value_recall": {"compact": 1.0},
+                "strategies": {
+                    "full": {"calls": [
+                        '{"items":[{"sku":"ZX/104","available":0,"active":false}],"a/b":{"~key":"retained"}}'
+                    ]},
+                    "compact": {"calls": [
+                        '{"items":[{"sku":"ZX/104","available":false,"active":0}]}',
+                        '{"a/b":{"~key":"retained"}}',
+                    ]},
+                },
+            }],
+        }
+
+        report = evaluate_benchmark(benchmark)
+        compact = report["cases"][0]["strategies"]["compact"]
+
+        self.assertEqual(compact["json_value_recall"], 0.5)
+        self.assertEqual(
+            compact["missing_json_pointers"], ["/items/0/available", "/items/0/active"]
+        )
+        self.assertEqual(report["gate"]["status"], "fail")
+        self.assertEqual(
+            report["gate"]["failures"][0]["check"], "minimum_json_value_recall"
+        )
+        self.assertNotIn("ZX/104", json.dumps(report))
+        rendered = render_context_html(report)
+        self.assertIn("JSON value recall", rendered)
+        self.assertIn("/items/0/available", rendered)
+
+    def test_json_pointer_gate_ignores_malformed_ambiguous_and_over_limit_json(self):
+        benchmark = {
+            "schema_version": 1,
+            "id": "invalid-json-output",
+            "cases": [{
+                "id": "one",
+                "baseline": "full",
+                "required_evidence": ["value"],
+                "required_json_values": [{"pointer": "/value", "value": 1}],
+                "strategies": {
+                    "full": {"calls": ['{"value":1}']},
+                    "compact": {"calls": ['{"value":1,"value":2}', '{"value":']},
+                },
+            }],
+        }
+
+        result = evaluate_benchmark(benchmark)["cases"][0]["strategies"]["compact"]
+
+        self.assertEqual(result["json_value_recall"], 0.0)
+        benchmark["cases"][0]["strategies"]["compact"]["calls"] = [
+            '{"value":1}' + (" " * 1_048_576)
+        ]
+        result = evaluate_benchmark(benchmark)["cases"][0]["strategies"]["compact"]
+        self.assertEqual(result["json_value_recall"], 0.0)
+
+    def test_json_pointer_validation_rejects_bad_pointers_and_thresholds(self):
+        benchmark = {
+            "schema_version": 1,
+            "id": "bad-json-pointer",
+            "cases": [{
+                "id": "one",
+                "baseline": "full",
+                "required_evidence": ["value"],
+                "required_json_values": [{"pointer": "/bad~2escape", "value": 1}],
+                "strategies": {
+                    "full": {"calls": ['{"value":1}']},
+                    "compact": {"calls": ['{"value":1}']},
+                },
+            }],
+        }
+        with self.assertRaisesRegex(InputError, "valid pointer"):
+            evaluate_benchmark(benchmark)
+
+        benchmark["cases"][0]["required_json_values"] = [{"pointer": "/value", "value": 1}]
+        benchmark["cases"][0]["minimum_json_value_recall"] = {"compact": True}
+        with self.assertRaisesRegex(InputError, "between 0 and 1"):
+            evaluate_benchmark(benchmark)
+
+        benchmark["cases"][0].pop("minimum_json_value_recall")
+        benchmark["cases"][0]["required_json_values"][0]["value"] = (1,)
+        with self.assertRaisesRegex(InputError, "values must be JSON values"):
+            evaluate_benchmark(benchmark)
 
     def test_forbidden_content_gate_fails_only_for_the_gated_strategy(self):
         benchmark = {
@@ -495,7 +593,7 @@ class ContextBenchmarkTests(unittest.TestCase):
             + sum(len(case["strategies"]) for case in report["cases"])
         )
         self.assertEqual(rendered.count("<caption>"), table_count)
-        self.assertEqual(rendered.count('<th scope="col">'), (table_count - 1) * 9 + 6)
+        self.assertEqual(rendered.count('<th scope="col">'), (table_count - 1) * 10 + 6)
         self.assertEqual(rendered.count('<th scope="row">'), row_header_count)
         self.assertEqual(rendered.count('role="region"'), table_count)
         self.assertIn('role="region" aria-label="Scrollable aggregate strategy results"', rendered)
