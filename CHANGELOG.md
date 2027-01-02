@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027-01-02
+
+- Show mean overall precision and F1 beside recall in review checkpoint trajectory output. This exposes broad over-reporting in the same comparison and keeps the existing per-checkpoint scoring method.
+
 ## 2027-01-01
 
 - Add `review-trajectory` to compare labelled source-review results across ordered checkpoints. It reports overall, newly introduced, and persistent-defect recall, plus new, persistent, and resolved label counts. Inputs stay local and use stable user-defined defect IDs; the command does not import SlopCodeBench data or claim to measure code erosion.
