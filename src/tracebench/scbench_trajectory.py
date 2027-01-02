@@ -441,11 +441,16 @@ def render_scbench_trajectory_html(report: dict[str, Any]) -> str:
     problem_count = len(report["problems"])
     problem_label = "problem" if problem_count == 1 else "problems"
     body = []
-    for problem in report["problems"]:
+    for problem_index, problem in enumerate(report["problems"], start=1):
+        hint_id = f"scbench-scroll-hint-{problem_index}"
         body.append(
             f"<section><h2>{e(problem['problem'])}</h2>"
+            f'<p class="table-hint" id="{hint_id}">'
+            "Scroll horizontally to view all 16 columns. Focus the table below and use the arrow keys to scroll.</p>"
             f'<div class="table-wrap" role="region" tabindex="0" '
-            f'aria-label="Checkpoint metrics for {e(problem["problem"])}"><table>'
+            f'aria-label="Checkpoint metrics for {e(problem["problem"])}" '
+            f'aria-describedby="{hint_id}">'
+            "<table>"
         )
         body.append(
             "<thead><tr><th>Checkpoint</th><th>State</th><th>Strict pass</th><th>Core pass</th>"
@@ -485,11 +490,18 @@ def render_scbench_trajectory_html(report: dict[str, Any]) -> str:
         "h1{font-size:1.7rem}p{color:#465568;max-width:80ch}"
         ".table-wrap{overflow-x:auto;border:1px solid #cbd5df;border-radius:.5rem;margin:1rem 0 2rem}"
         ".table-wrap:focus-visible{outline:3px solid #2563eb;outline-offset:3px}"
+        ".table-hint{font-size:.875rem;margin:.75rem;color:#465568;max-width:none}"
         "table{border-collapse:collapse;width:100%;min-width:55rem}"
         "th,td{text-align:left;padding:.65rem .75rem;border-bottom:1px solid #dce3ea;"
         "font-variant-numeric:tabular-nums}thead{background:#f1f5f9}"
+        "thead th:first-child{position:sticky;left:0;z-index:2;background:#f1f5f9}"
+        "tbody th[scope=row]{position:sticky;left:0;z-index:1;background:#fff}"
         "tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}"
         "</style></head><body><main><h1>SCBench checkpoint trajectory</h1>"
         f"<p>{e(report['row_count'])} checkpoint rows across {e(problem_count)} {problem_label}.</p>"
-        f"<p>{e(report['scope'])}</p>{''.join(body)}</main></body></html>"
+        f"<p>{e(report['scope'])}</p>{''.join(body)}</main>"
+        "<script>document.querySelectorAll('.table-wrap').forEach(region=>region.addEventListener('keydown',event=>{"
+        "if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;"
+        "event.preventDefault();region.scrollBy({left:(event.key==='ArrowRight'?1:-1)*Math.max(80,region.clientWidth*.75)});"
+        "}));</script></body></html>"
     )

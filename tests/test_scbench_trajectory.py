@@ -245,6 +245,15 @@ class ScbenchTrajectoryTests(unittest.TestCase):
         self.assertIn("scb-check version", rendered)
         self.assertIn("Not compared: missing scb-check version for current", rendered)
         self.assertIn('role="region" tabindex="0"', rendered)
+        self.assertIn("Scroll horizontally to view all 16 columns", rendered)
+        self.assertIn(
+            "Focus the table below and use the arrow keys to scroll", rendered
+        )
+        self.assertIn('aria-describedby="scbench-scroll-hint-1"', rendered)
+        self.assertIn("thead th:first-child{position:sticky;left:0", rendered)
+        self.assertIn("tbody th[scope=row]{position:sticky;left:0", rendered)
+        self.assertIn("event.key!=='ArrowLeft'&&event.key!=='ArrowRight'", rendered)
+        self.assertIn("region.scrollBy", rendered)
 
     def test_cli_writes_json_and_html_reports(self):
         with tempfile.TemporaryDirectory() as directory:
