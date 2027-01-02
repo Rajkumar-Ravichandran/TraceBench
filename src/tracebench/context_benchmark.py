@@ -13,13 +13,13 @@ from pathlib import Path
 from typing import Any
 
 from .errors import InputError
-from .need_graph import load_evidence_need_graph, score_need_graph_coverage
 from .jsonutil import (
     DuplicateJSONKeyError,
     JSONNestingError,
     check_json_nesting,
     reject_duplicate_keys,
 )
+from .need_graph import load_evidence_need_graph, score_need_graph_coverage
 from .privacy import redact
 
 
@@ -78,6 +78,27 @@ def _validate_benchmark(value: Any) -> None:
             raise InputError(f"{location} required_evidence must contain non-empty strings")
         if len(set(evidence)) != len(evidence):
             raise InputError(f"{location} required_evidence items must be unique")
+        json_values = case.get("required_json_values", [])
+        if not isinstance(json_values, list):
+            raise InputError(f"{location} required_json_values must be an array")
+        pointers: set[str] = set()
+        for item in json_values:
+            if (
+                not isinstance(item, dict)
+                or set(item) != {"pointer", "value"}
+                or not _valid_text(item.get("pointer"))
+                or not _valid_json_pointer(item["pointer"])
+            ):
+                raise InputError(
+                    f"{location} required_json_values items need a valid pointer and a value"
+                )
+            if item["pointer"] in pointers:
+                raise InputError(f"{location} required_json_values pointers must be unique")
+            pointers.add(item["pointer"])
+            if not _is_json_value(item["value"]):
+                raise InputError(
+                    f"{location} required_json_values values must be JSON values"
+                )
         strategies = case.get("strategies")
         if not isinstance(strategies, dict) or len(strategies) < 2:
             raise InputError(f"{location} must define at least two strategies")
@@ -108,6 +129,25 @@ def _validate_benchmark(value: Any) -> None:
             ):
                 raise InputError(
                     f"{location} evidence threshold for {name!r} must be between 0 and 1"
+                )
+        json_thresholds = case.get("minimum_json_value_recall", {})
+        if not isinstance(json_thresholds, dict):
+            raise InputError(f"{location} minimum_json_value_recall must be an object")
+        if json_thresholds and not json_values:
+            raise InputError(
+                f"{location} minimum_json_value_recall requires required_json_values"
+            )
+        for name, threshold in json_thresholds.items():
+            if name not in strategies:
+                raise InputError(f"{location} JSON-value threshold names unknown strategy {name!r}")
+            if (
+                isinstance(threshold, bool)
+                or not isinstance(threshold, int | float)
+                or not math.isfinite(threshold)
+                or not 0 <= threshold <= 1
+            ):
+                raise InputError(
+                    f"{location} JSON-value threshold for {name!r} must be between 0 and 1"
                 )
         forbidden = case.get("forbidden_content", [])
         if (
@@ -173,11 +213,21 @@ def evaluate_benchmark(
     for case in cases:
         case_strategies = {}
         evidence_items = case["required_evidence"]
+        json_values = case.get("required_json_values", [])
         forbidden_items = case.get("forbidden_content", [])
         for name, strategy in sorted(case["strategies"].items()):
             calls = strategy["calls"]
             text = "\n".join(calls)
             retained = [item for item in evidence_items if item in text]
+            json_documents = [_parse_json_output(call) for call in calls] if json_values else []
+            retained_json = [
+                item["pointer"]
+                for item in json_values
+                if any(
+                    _parsed_json_has_value(document, item["pointer"], item["value"])
+                    for document in json_documents
+                )
+            ]
             normalized_text = _normalize_forbidden_match(text)
             retained_forbidden = [
                 item
@@ -194,6 +244,13 @@ def evaluate_benchmark(
                 "evidence_recall": len(retained) / len(evidence_items),
                 "retained_evidence": retained,
                 "missing_evidence": [item for item in evidence_items if item not in text],
+                "required_json_value_count": len(json_values),
+                "retained_json_value_count": len(retained_json),
+                "json_value_recall": len(retained_json) / len(json_values) if json_values else None,
+                "retained_json_pointers": retained_json,
+                "missing_json_pointers": [
+                    item["pointer"] for item in json_values if item["pointer"] not in retained_json
+                ],
                 "forbidden_content_count": len(forbidden_items),
                 "retained_forbidden_content_count": len(retained_forbidden),
                 "retained_forbidden_content": retained_forbidden,
@@ -209,6 +266,8 @@ def evaluate_benchmark(
             aggregate["estimated_tokens"] += result["estimated_tokens"]
             aggregate["required_evidence_count"] += len(evidence_items)
             aggregate["retained_evidence_count"] += len(retained)
+            aggregate["required_json_value_count"] += len(json_values)
+            aggregate["retained_json_value_count"] += len(retained_json)
             aggregate["forbidden_content_count"] += len(forbidden_items)
             aggregate["retained_forbidden_content_count"] += len(retained_forbidden)
 
@@ -227,6 +286,7 @@ def evaluate_benchmark(
             "id": case["id"],
             "baseline": baseline_name,
             "minimum_evidence_recall": thresholds,
+            "minimum_json_value_recall": case.get("minimum_json_value_recall", {}),
             "minimum_need_graph_recall": case.get("minimum_need_graph_recall", {}),
             "maximum_forbidden_content": case.get("maximum_forbidden_content", {}),
             "strategies": case_strategies,
@@ -236,9 +296,16 @@ def evaluate_benchmark(
     for name, result in sorted(totals.items()):
         evidence_count = result.pop("required_evidence_count")
         retained_count = result.pop("retained_evidence_count")
+        required_json_count = result.pop("required_json_value_count")
+        retained_json_count = result.pop("retained_json_value_count")
         forbidden_count = result.pop("forbidden_content_count")
         retained_forbidden_count = result.pop("retained_forbidden_content_count")
         result["evidence_recall"] = retained_count / evidence_count if evidence_count else 1.0
+        result["json_value_recall"] = (
+            retained_json_count / required_json_count if required_json_count else None
+        )
+        result["retained_json_value_count"] = retained_json_count
+        result["required_json_value_count"] = required_json_count
         result["forbidden_content_retention"] = (
             retained_forbidden_count / forbidden_count if forbidden_count else None
         )
@@ -270,6 +337,7 @@ def evaluate_benchmark(
         "method": {
             "size_estimate": size_estimate,
             "evidence_retention": "exact substring match against benchmark-author required evidence",
+            "json_value_retention": "exact JSON Pointer value match within each independently parsed tool-output call; malformed JSON does not count as retained",
             "need_graph_coverage": (
                 "optional evidence_need_graph: parent needs must be satisfied before child markers count"
             ),
@@ -312,6 +380,18 @@ def evaluate_benchmark(
         for name, maximum in result["maximum_forbidden_content"].items()
         if result["strategies"][name]["retained_forbidden_content_count"] > maximum
     ]
+    json_value_failures = [
+        {
+            "check": "minimum_json_value_recall",
+            "case_id": result["id"],
+            "strategy": name,
+            "minimum_json_value_recall": threshold,
+            "actual": result["strategies"][name]["json_value_recall"],
+        }
+        for result in case_results
+        for name, threshold in result["minimum_json_value_recall"].items()
+        if (result["strategies"][name]["json_value_recall"] or 0) < threshold
+    ]
     need_graph_failures = [
         {
             "check": "minimum_need_graph_recall",
@@ -324,7 +404,7 @@ def evaluate_benchmark(
         for name, threshold in result["minimum_need_graph_recall"].items()
         if result["strategies"][name].get("need_graph", {}).get("need_recall", 0) < threshold
     ]
-    failures = evidence_failures + forbidden_failures + need_graph_failures
+    failures = evidence_failures + json_value_failures + forbidden_failures + need_graph_failures
     report["gate"] = {
         "status": "pass" if not failures else "fail",
         "failures": failures,
@@ -462,6 +542,7 @@ def render_context_html(report: dict[str, Any]) -> str:
         f"<td>{values['calls']}</td><td>{values['output_bytes']}</td>"
         f"<td>{values['estimated_tokens']}</td>"
         f"<td>{values['evidence_recall']:.1%}</td>"
+        f"<td>{'not set' if values['json_value_recall'] is None else format(values['json_value_recall'], '.1%')}</td>"
         f"<td>{values['retained_forbidden_content_count']}/{values['forbidden_content_count']}</td>"
         f"<td>{values['macro_case_evidence_recall']:.1%}</td>"
         f"<td>{values['worst_case_evidence_recall']:.1%}</td>"
@@ -486,6 +567,7 @@ def render_context_html(report: dict[str, Any]) -> str:
             f"<td>{result['call_count']}</td><td>{result['output_bytes']}</td>"
             f"<td>{result['estimated_tokens']}</td>"
             f"<td>{result['evidence_recall']:.1%}</td>"
+            f"<td>{'not set' if result['json_value_recall'] is None else format(result['json_value_recall'], '.1%')}</td>"
             f"<td>{result['retained_forbidden_content_count']}/{result['forbidden_content_count']}</td>"
             f"<td>{_percent(result['byte_reduction_vs_baseline'])}</td>"
             f"<td>{_percent(result['estimated_unit_reduction_vs_baseline'])}</td>"
@@ -502,6 +584,16 @@ def render_context_html(report: dict[str, Any]) -> str:
             if missing
             else "<p>All required evidence was retained by every strategy.</p>"
         )
+        missing_json = [
+            f"{name}: {', '.join(result['missing_json_pointers'])}"
+            for name, result in case["strategies"].items()
+            if result["missing_json_pointers"]
+        ]
+        missing_json_html = (
+            f"<p><strong>Missing JSON values</strong> {html.escape('; '.join(missing_json))}</p>"
+            if missing_json
+            else ""
+        )
         retained_forbidden = [
             f"{name}: {', '.join(result['retained_forbidden_content'])}"
             for name, result in case["strategies"].items()
@@ -510,6 +602,9 @@ def render_context_html(report: dict[str, Any]) -> str:
         gate_rules = [
             f"{name}: evidence recall at least {threshold:.1%}"
             for name, threshold in case["minimum_evidence_recall"].items()
+        ] + [
+            f"{name}: JSON-value recall at least {threshold:.1%}"
+            for name, threshold in case["minimum_json_value_recall"].items()
         ] + [
             f"{name}: at most {maximum} listed forbidden phrase(s) retained"
             for name, maximum in case["maximum_forbidden_content"].items()
@@ -526,12 +621,13 @@ def render_context_html(report: dict[str, Any]) -> str:
         )
         safe_case_id = html.escape(case["id"], quote=True)
         case_sections.append(
-            f"<section><h2>{html.escape(case['id'])}</h2>{gate_rules_html}{missing_html}{forbidden_html}"
+            f"<section><h2>{html.escape(case['id'])}</h2>{gate_rules_html}{missing_html}{missing_json_html}{forbidden_html}"
             f'<div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable results for case {safe_case_id}">'
             "<table><caption>Strategy results for this case</caption><thead><tr>"
             '<th scope="col">Strategy</th><th scope="col">Calls</th>'
             '<th scope="col">Output bytes</th><th scope="col">Token estimate</th>'
-            '<th scope="col">Evidence recall</th><th scope="col">Forbidden text retained</th>'
+            '<th scope="col">Text evidence recall</th><th scope="col">JSON value recall</th>'
+            '<th scope="col">Forbidden text retained</th>'
             '<th scope="col">Byte change vs baseline</th>'
             '<th scope="col">Token estimate change</th><th scope="col">Extra calls</th></tr></thead>'
             f"<tbody>{rows}</tbody></table></div></section>"
@@ -540,7 +636,7 @@ def render_context_html(report: dict[str, Any]) -> str:
         "<li>"
         f"{html.escape(failure['check'])} — case <code>{html.escape(failure['case_id'])}</code>, "
         f"strategy <code>{html.escape(failure['strategy'])}</code>, "
-        f"threshold {html.escape(str(failure.get('minimum_evidence_recall', failure.get('maximum_forbidden_content'))))}, "
+        f"threshold {html.escape(str(failure.get('minimum_evidence_recall', failure.get('minimum_json_value_recall', failure.get('maximum_forbidden_content')))))}, "
         f"measured {html.escape(str(failure['actual']))}</li>"
         for failure in report["gate"]["failures"]
     )
@@ -559,8 +655,8 @@ th{{background:#f1f4f8}}caption{{padding:.5rem;text-align:left;font-weight:700}}
 section{{margin-top:2rem}}@media(max-width:600px){{body{{margin:1rem auto;padding:0 .7rem}}}}
 </style></head><body><h1>Context efficiency benchmark</h1>
 <p>Benchmark <code>{html.escape(report['benchmark_id'])}</code>. Baseline strategy <code>{html.escape(report['baseline'])}</code>.</p>
-<p class="note">Token measurement: {html.escape(report['method']['size_estimate'])}. Evidence recall uses exact matches. Forbidden-text checks apply case-folded NFKC normalization, remove Unicode format controls, and collapse whitespace before substring matching. Micro recall weights evidence items equally. Macro recall weights cases equally. Worst-case recall reports the lowest case score. These measurements cover tool output only. They do not detect paraphrases or assess meaning, model answer quality, or hidden prompt tokens. Gate status: <strong>{html.escape(report['gate']['status'])}</strong>.</p>
-<h2>Aggregate results</h2><div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable aggregate strategy results"><table><caption>Aggregate strategy results</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Calls</th><th scope="col">Output bytes</th><th scope="col">Token estimate</th><th scope="col">Evidence recall, micro</th><th scope="col">Evidence recall, macro by case</th><th scope="col">Worst-case evidence recall</th><th scope="col">Forbidden text retained</th><th scope="col">Byte change vs baseline</th><th scope="col">Token estimate change</th><th scope="col">Extra calls</th></tr></thead><tbody>{summary_rows}</tbody></table></div>
+<p class="note">Token measurement: {html.escape(report['method']['size_estimate'])}. Text evidence recall uses exact matches. JSON value recall checks exact JSON Pointer values in each tool-output call separately; malformed and ambiguous JSON does not count. Forbidden-text checks apply case-folded NFKC normalization, remove Unicode format controls, and collapse whitespace before substring matching. Micro recall weights evidence items equally. Macro recall weights cases equally. Worst-case recall reports the lowest case score. These measurements cover tool output only. They do not detect paraphrases or assess meaning, model answer quality, or hidden prompt tokens. Gate status: <strong>{html.escape(report['gate']['status'])}</strong>.</p>
+<h2>Aggregate results</h2><div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable aggregate strategy results"><table><caption>Aggregate strategy results</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Calls</th><th scope="col">Output bytes</th><th scope="col">Token estimate</th><th scope="col">Text evidence recall, micro</th><th scope="col">JSON value recall</th><th scope="col">Text evidence recall, macro by case</th><th scope="col">Worst-case text evidence recall</th><th scope="col">Forbidden text retained</th><th scope="col">Byte change vs baseline</th><th scope="col">Token estimate change</th><th scope="col">Extra calls</th></tr></thead><tbody>{summary_rows}</tbody></table></div>
 <h2>Paired case uncertainty</h2><p>Percentile intervals use {report['paired_case_bootstrap']['draws']} paired case resamples. Recall values are candidate minus baseline. Size values are reductions; positive values mean smaller outputs. These intervals describe this benchmark set only.</p><div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable paired case bootstrap results"><table><caption>Paired case bootstrap intervals</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Macro evidence recall change</th><th scope="col">Byte reduction</th><th scope="col">Estimated token reduction</th></tr></thead><tbody>{bootstrap_rows}</tbody></table></div>
 {gate_failure_section}
 {''.join(case_sections)}</body></html>\n"""
@@ -574,9 +670,96 @@ def _empty_totals() -> dict[str, int]:
         "estimated_tokens": 0,
         "required_evidence_count": 0,
         "retained_evidence_count": 0,
+        "required_json_value_count": 0,
+        "retained_json_value_count": 0,
         "forbidden_content_count": 0,
         "retained_forbidden_content_count": 0,
     }
+
+
+def _valid_json_pointer(pointer: str) -> bool:
+    return pointer == "" or (pointer.startswith("/") and not re.search(r"~(?![01])", pointer))
+
+
+def _is_json_value(value: Any, depth: int = 0) -> bool:
+    if depth > 100:
+        return False
+    if value is None or type(value) in (str, bool, int):
+        return True
+    if type(value) is float:
+        return math.isfinite(value)
+    if isinstance(value, list):
+        return all(_is_json_value(item, depth + 1) for item in value)
+    if isinstance(value, dict):
+        return all(
+            isinstance(key, str) and _is_json_value(item, depth + 1)
+            for key, item in value.items()
+        )
+    return False
+
+
+def _json_pointer_value(document: Any, pointer: str) -> tuple[bool, Any]:
+    current = document
+    if pointer == "":
+        return True, current
+    for raw_part in pointer[1:].split("/"):
+        part = raw_part.replace("~1", "/").replace("~0", "~")
+        if isinstance(current, dict):
+            if part not in current:
+                return False, None
+            current = current[part]
+        elif isinstance(current, list):
+            if not re.fullmatch(r"0|[1-9][0-9]*", part):
+                return False, None
+            index = int(part)
+            if index >= len(current):
+                return False, None
+            current = current[index]
+        else:
+            return False, None
+    return True, current
+
+
+def _json_values_equal(actual: Any, expected: Any) -> bool:
+    if isinstance(actual, bool) or isinstance(expected, bool):
+        return type(actual) is type(expected) and actual == expected
+    if isinstance(actual, int | float) and isinstance(expected, int | float):
+        return math.isfinite(actual) and math.isfinite(expected) and actual == expected
+    if type(actual) is not type(expected):
+        return False
+    if isinstance(actual, list):
+        return len(actual) == len(expected) and all(
+            _json_values_equal(left, right) for left, right in zip(actual, expected, strict=True)
+        )
+    if isinstance(actual, dict):
+        return actual.keys() == expected.keys() and all(
+            _json_values_equal(actual[key], expected[key]) for key in actual
+        )
+    return actual == expected
+
+
+def _parse_json_output(output: str) -> tuple[bool, Any]:
+    if len(output) > 1_048_576:
+        return False, None
+    try:
+        if len(output.encode("utf-8")) > 1_048_576:
+            return False, None
+        check_json_nesting(output)
+        document = json.loads(
+            output,
+            object_pairs_hook=reject_duplicate_keys,
+            parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)),
+        )
+    except (json.JSONDecodeError, DuplicateJSONKeyError, JSONNestingError, RecursionError, ValueError):
+        return False, None
+    return True, document
+
+
+def _parsed_json_has_value(document: tuple[bool, Any], pointer: str, expected: Any) -> bool:
+    if not document[0]:
+        return False
+    found, actual = _json_pointer_value(document[1], pointer)
+    return found and _json_values_equal(actual, expected)
 
 
 def _valid_text(value: Any) -> bool:

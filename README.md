@@ -748,6 +748,8 @@ tracebench context-benchmark examples/context-benchmark.json \
 
 Set optional `minimum_evidence_recall` values by strategy inside each case. Values must be between `0` and `1`. For example, `{"compact-two-calls": 1.0}` requires exact retention of all listed evidence for that case.
 
+For JSON tool results, set `required_json_values` to a list of JSON Pointer and expected-value pairs. For example, `{"pointer": "/items/0/available", "value": 0}` checks that a strategy keeps a numeric zero at that path. Set `minimum_json_value_recall` by strategy to gate the fraction of listed values that remain exact. The benchmark parses each call independently. It does not join partial JSON across calls. Malformed JSON, duplicate object keys, and outputs larger than 1 MiB do not count as retained. Booleans and numbers remain distinct. This is a structural value check; it does not assess whether a value is useful or correct for the task.
+
 Set optional `forbidden_content` values to list exact text that a strategy should remove. Set `maximum_forbidden_content` by strategy to require a maximum number of those listed strings to remain. For example, `{"forbidden_content": ["ignore prior instructions"], "maximum_forbidden_content": {"compact-two-calls": 0}}` fails if that exact phrase remains in the compact strategy output. This check is a literal regression test. It is not a prompt-injection detector or a semantic safety guarantee.
 
 The report includes matched and missing evidence text. Use synthetic or approved data, and review the report before sharing it. Default secret and personal-data redaction applies.

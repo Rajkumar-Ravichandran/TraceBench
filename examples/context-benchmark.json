@@ -137,8 +137,8 @@
         },
         "compact-two-calls": {
           "calls": [
-            "{\"sku\":\"ZX-104\",\"available\":0}",
-            "{\"backorder_eta\":\"2026-12-20\"}"
+            "{\"items\":[{\"sku\":\"ZX-104\",\"available\":0}]}",
+            "{\"items\":[{\"backorder_eta\":\"2026-12-20\"}]}"
           ]
         },
         "truncate-output": {
@@ -146,6 +146,23 @@
             "{\"sku\":\"ZX-104\",\"available\":0}"
           ]
         }
+      },
+      "required_json_values": [
+        {
+          "pointer": "/items/0/sku",
+          "value": "ZX-104"
+        },
+        {
+          "pointer": "/items/0/available",
+          "value": 0
+        },
+        {
+          "pointer": "/items/0/backorder_eta",
+          "value": "2026-12-20"
+        }
+      ],
+      "minimum_json_value_recall": {
+        "compact-two-calls": 1.0
       }
     },
     {
