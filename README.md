@@ -845,6 +845,20 @@ tracebench harness-sequence-benchmark examples/harness-sequence-benchmark.json \
 
 The bundled [sequence example](examples/harness-sequence-benchmark.json) is synthetic. TraceBench does not run a model, controller, verifier, or repository task. Record success, cost, and duration from the same task order for both harnesses. Randomize or interleave which harness runs first. Review the task verifier and the raw measurements before you trust the result.
 
+### Review SlopCodeBench checkpoint trajectories
+
+[SlopCodeBench](https://github.com/SprocketLab/slop-code-bench) evaluates coding agents as requirements change across ordered checkpoints. Its [evaluation command](https://github.com/SprocketLab/slop-code-bench/blob/main/docs/commands/eval.md) writes a `checkpoint_results.jsonl` export with test outcomes and code-quality measurements for each problem and checkpoint. TraceBench can turn that export into a local JSON and HTML report:
+
+```bash
+tracebench scbench-trajectory path/to/checkpoint_results.jsonl \
+  --json-out output/scbench-trajectory.json \
+  --html-out output/scbench-trajectory.html
+```
+
+The report keeps each problem separate. It shows state, strict, core, and regression-test pass rates, plus the supplied `verbosity`, `erosion`, and maximum cyclomatic-complexity values. Pass-rate changes use percentage points. It reports adjacent-checkpoint changes only when checkpoint indices are consecutive and both checkpoints ran. Code-quality changes require the same `scb_check_version` at both checkpoints; a version change or a missing version makes those deltas unavailable and shows the reason. A zero-test regression slice stays unavailable instead of appearing as a perfect rate. TraceBench omits the source run path and does not copy prompts or agent output.
+
+This command reads recorded measurements only. It does not run the agent or benchmark tests, verify the source measurements, or claim that the code is maintainable. The example in [examples/scbench](examples/scbench/README.md) is synthetic. See the [field mapping and comparison rules](integrations/SCBENCH_TRAJECTORY.md).
+
 #### Import native Harness² summaries
 
 `harness-import-harness2` can read the native per-task `summary.json` files written by Harness². It joins them to a separate measurement manifest. The manifest adds repository grouping, task fingerprints, experiment identity, and independent success, cost, duration, and evidence values. Harness² does not define these extra fields.
